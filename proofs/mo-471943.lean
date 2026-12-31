@@ -10,8 +10,7 @@ We prove all four parts purely constructively (zero `Classical.choice`):
 2. Any compatible cone `(V, F)` lifts uniquely to `I ×_B E`.
 3. Natural transformations `H₁ ⇒ H₂` into `I ×_B E` correspond bijectively to compatible pairs
    of natural transformations along `pbFst` and `pbSnd` (2-cartesianness).
-4. The discrete inclusion of `Bool` into the walking arrow category `false → true` is not a
-   Grothendieck fibration.
+4. A constant functor on the indiscrete two-object category has no lift of the arrow `false → true`.
 -/
 
 private theorem moveEq (C : SmallCat) {X Y Z : C.Obj} (e : X = Y)
@@ -55,87 +54,6 @@ private theorem natTrans_ext {C D : SmallCat}
   cases h
   rfl
 
-private def WalkHom : Bool → Bool → Type
-  | false, false => PUnit
-  | false, true  => PUnit
-  | true,  true  => PUnit
-  | true,  false => Empty
-
-private def walkId : (X : Bool) → WalkHom X X
-  | false => PUnit.unit
-  | true  => PUnit.unit
-
-private def walkComp : {X Y Z : Bool} → WalkHom X Y → WalkHom Y Z → WalkHom X Z
-  | false, false, false, _, _ => PUnit.unit
-  | false, false, true,  _, _ => PUnit.unit
-  | false, true,  true,  _, _ => PUnit.unit
-  | false, true,  false, _, g => Empty.elim g
-  | true,  true,  true,  _, _ => PUnit.unit
-  | true,  true,  false, _, g => Empty.elim g
-  | true,  false, _,     f, _ => Empty.elim f
-
-private def walkCat : SmallCat where
-  Obj := Bool
-  Hom := WalkHom
-  id := walkId
-  comp := walkComp
-  id_comp := by
-    intro X Y f
-    cases X <;> cases Y <;> first | rfl | exact Empty.elim f
-  comp_id := by
-    intro X Y f
-    cases X <;> cases Y <;> first | rfl | exact Empty.elim f
-  assoc := by
-    intro W X Y Z f g h
-    cases W <;> cases X <;> cases Y <;> cases Z <;>
-      first | rfl | exact Empty.elim f | exact Empty.elim g | exact Empty.elim h
-
-private def DiscHom : Bool → Bool → Type
-  | false, false => PUnit
-  | true,  true  => PUnit
-  | false, true  => Empty
-  | true,  false => Empty
-
-private def discId : (X : Bool) → DiscHom X X
-  | false => PUnit.unit
-  | true  => PUnit.unit
-
-private def discComp : {X Y Z : Bool} → DiscHom X Y → DiscHom Y Z → DiscHom X Z
-  | false, false, false, _, _ => PUnit.unit
-  | true,  true,  true,  _, _ => PUnit.unit
-  | false, false, true,  _, g => Empty.elim g
-  | false, true,  _,     f, _ => Empty.elim f
-  | true,  false, _,     f, _ => Empty.elim f
-  | true,  true,  false, _, g => Empty.elim g
-
-private def discCat : SmallCat where
-  Obj := Bool
-  Hom := DiscHom
-  id := discId
-  comp := discComp
-  id_comp := by
-    intro X Y f
-    cases X <;> cases Y <;> first | rfl | exact Empty.elim f
-  comp_id := by
-    intro X Y f
-    cases X <;> cases Y <;> first | rfl | exact Empty.elim f
-  assoc := by
-    intro W X Y Z f g h
-    cases W <;> cases X <;> cases Y <;> cases Z <;>
-      first | rfl | exact Empty.elim f | exact Empty.elim g | exact Empty.elim h
-
-private def discToWalk : Functor discCat walkCat where
-  obj := fun X => X
-  map := fun {X Y} f => match X, Y, f with
-    | false, false, _ => PUnit.unit
-    | true,  true,  _ => PUnit.unit
-    | false, true,  f => Empty.elim f
-    | true,  false, f => Empty.elim f
-  map_id := fun X => by cases X <;> rfl
-  map_comp := fun {X Y Z} f g => by
-    cases X <;> cases Y <;> cases Z <;>
-      first | rfl | exact Empty.elim f | exact Empty.elim g
-
 theorem OMA.solution : type_of% @OMA.S_mo_471943.main := by
   refine ⟨?_, ?_, ?_, ?_⟩
   · -- Part 1: Pullback of a Grothendieck fibration is a Grothendieck fibration
@@ -173,10 +91,10 @@ theorem OMA.solution : type_of% @OMA.S_mo_471943.main := by
   · -- Part 2: 1-cell universal property of pullback in Cat
     intro X I E B u p V F hobj hmap
     let H₀ : Functor X (pbCat u p) :=
-      { obj := fun x => ⟨V.obj x, F.obj x, hobj x⟩
-        map := fun f => ⟨V.map f, F.map f, hmap f⟩
-        map_id := fun x => pbHom_ext (V.map_id x) (F.map_id x)
-        map_comp := fun f g => pbHom_ext (V.map_comp f g) (F.map_comp f g) }
+      { obj := λ x ↦ ⟨V.obj x, F.obj x, hobj x⟩
+        map := λ f ↦ ⟨V.map f, F.map f, hmap f⟩
+        map_id := λ x ↦ pbHom_ext (V.map_id x) (F.map_id x)
+        map_comp := λ f g ↦ pbHom_ext (V.map_comp f g) (F.map_comp f g) }
     have hH₀_fst : functorComp H₀ (pbFst u p) = V := by
       cases V
       rfl
@@ -208,20 +126,20 @@ theorem OMA.solution : type_of% @OMA.S_mo_471943.main := by
   · -- Part 3: 2-cell (2-cartesian) universal property of pullback in Cat
     intro X I E B u p H₁ H₂
     refine ⟨{
-      toFun := fun γ =>
-        ⟨({ app := fun x => (γ.app x).fst
-            naturality := fun f => congrArg PbHom.fst (γ.naturality f) },
-          { app := fun x => (γ.app x).snd
-            naturality := fun f => congrArg PbHom.snd (γ.naturality f) }),
-          fun x => (γ.app x).compat⟩
-      invFun := fun pair =>
-        { app := fun x => ⟨pair.1.1.app x, pair.1.2.app x, pair.2 x⟩
-          naturality := fun f => pbHom_ext (pair.1.1.naturality f) (pair.1.2.naturality f) }
-      left_inv := fun γ => by
+      toFun := λ γ ↦
+        ⟨({ app := λ x ↦ (γ.app x).fst
+            naturality := λ f ↦ congrArg PbHom.fst (γ.naturality f) },
+          { app := λ x ↦ (γ.app x).snd
+            naturality := λ f ↦ congrArg PbHom.snd (γ.naturality f) }),
+          λ x ↦ (γ.app x).compat⟩
+      invFun := λ pair ↦
+        { app := λ x ↦ ⟨pair.1.1.app x, pair.1.2.app x, pair.2 x⟩
+          naturality := λ f ↦ pbHom_ext (pair.1.1.naturality f) (pair.1.2.naturality f) }
+      left_inv := λ γ ↦ by
         apply natTrans_ext
         funext x
         exact pbHom_ext rfl rfl
-      right_inv := fun pair => by
+      right_inv := λ pair ↦ by
         cases pair with
         | mk p1 p2 =>
           cases p1 with
@@ -229,12 +147,12 @@ theorem OMA.solution : type_of% @OMA.S_mo_471943.main := by
             cases β
             cases α
             rfl }⟩
-  · -- Part 4: Negative witness (discToWalk is not a Grothendieck fibration)
-    refine ⟨discCat, walkCat, discToWalk, fun hfib => ?_⟩
-    let e₂ : discCat.Obj := true
-    let b₁ : walkCat.Obj := false
-    let f : walkCat.Hom b₁ (discToWalk.obj e₂) := PUnit.unit
-    obtain ⟨e₁, he, g, _, _⟩ := hfib e₂ b₁ f
-    cases e₁ with
-    | false => exact Empty.elim g
-    | true => exact Bool.noConfusion he
+  · -- The constant functor misses the source of the arrow from false to true.
+    let C : SmallCat :=
+      ⟨Bool, λ _ _ ↦ Unit, λ _ ↦ (), λ _ _ ↦ (),
+        λ _ ↦ rfl, λ _ ↦ rfl, λ _ _ _ ↦ rfl⟩
+    let p : Functor C C :=
+      ⟨λ _ ↦ true, λ _ ↦ (), λ _ ↦ rfl, λ _ _ ↦ rfl⟩
+    refine ⟨C, C, p, λ h ↦ ?_⟩
+    obtain ⟨_, e, _⟩ := h true false ()
+    exact Bool.noConfusion e
