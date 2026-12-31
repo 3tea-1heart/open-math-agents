@@ -1,5 +1,5 @@
 import OMAStatements.S_oeis_a094187
-import Mathlib.Tactic.LinearCombination
+import Mathlib
 
 namespace OpenMath.A094187
 
@@ -7,17 +7,16 @@ open Finset
 
 open OMA.S_oeis_a094187 (moment integral oddprod a)
 
-private theorem moment_mul (k : ℕ) :
+lemma moment_mul (k : ℕ) :
     (1 - 2 * (k : ℚ)) * moment k = (9 / 8 : ℚ) * (64 / 81 : ℚ)^k - 1 := by
   have h : (1 - 2 * (k : ℚ)) ≠ 0 := by
     intro he
-    by_cases hk : k = 0
-    · subst k; norm_num at he
-    · have hc : (1 : ℚ) ≤ k := by exact_mod_cast Nat.one_le_iff_ne_zero.mpr hk
-      linarith
+    have := sub_eq_zero.mp he
+    norm_cast at this
+    omega
   rw [moment, mul_div, mul_comm (1 - 2 * (k : ℚ)), mul_div_cancel_right₀ _ h]
 
-private theorem integral_step (n : ℕ) :
+lemma integral_step (n : ℕ) :
     (2 * ((n : ℚ) + 1) - 1) * integral (n + 1) - 2 * ((n : ℚ) + 1) * integral n =
       -(9 / 8 : ℚ) * (17 / 81 : ℚ) ^ (n + 1) := by
   have hpad : integral n =
@@ -41,17 +40,17 @@ private theorem integral_step (n : ℕ) :
 
 private def boundary (n : ℕ) : ℚ := 17^(n + 1) * oddprod n
 
-private theorem oddprod_step (n : ℕ) : oddprod (n + 1) = oddprod n * (2 * (n : ℚ) + 1) := by
+lemma oddprod_step (n : ℕ) : oddprod (n + 1) = oddprod n * (2 * (n : ℚ) + 1) := by
   rw [oddprod, prod_range_succ]
   rfl
 
-private theorem boundary_step (n : ℕ) :
+lemma boundary_step (n : ℕ) :
     boundary (n + 1) = 17 * (2 * (n : ℚ) + 1) * boundary n := by
   unfold boundary
   rw [oddprod_step, pow_succ (17 : ℚ) (n + 1)]
   ring
 
-private theorem a_step (n : ℕ) :
+lemma a_step (n : ℕ) :
     a (n + 1) = 162 * ((n : ℚ) + 1) * a n - boundary n := by
   have hpow : (81 : ℚ)^(n+1) * (17 / 81 : ℚ)^(n+1) = 17^(n+1) := by
     rw [← mul_pow]
