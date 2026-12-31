@@ -50853,6 +50853,73 @@
     "CydeWeys"
    ],
    "issue": 259065
+  },
+  "mo-231742": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/231742",
+    "https://github.com/lefttosolve2/open-math-agents/issues/259077"
+   ],
+   "reason": "Community review (issue 259077): **The question.** https://mathoverflow.net/questions/231742 asks: \"Is there a generalization of [the divergence theorem] to the case that F is a vector-valued distribution on U?\", noting that \"one cannot integrate a distribution over a measurable set in general, but at least in the case that the distribution is induced by a (signed) Radon measure … this might be reasonable.\" The comments point to regularity classes where it works, e.g. \"having the coefficients of F be in the Sobolev space W^{1,1} suffices\", with the trace operator for the boundary term. This is an open-ended \"is there a generalisation\" question. **What is formalised.** `main` is a specific strawman: in dimension one, with G = [0,1], the sharp-boundary flux F(1) − F(0) is continuous with respect to distributional convergence of smooth F_k. The disproof uses F_k(x) = (1+x²)^{−k}. It tends to 0 in distributions by dominated convergence, but F_k(1) − F_k(0) = 2^{−k} − 1 → −1. That point evaluation is not continuous in the distributional topology is standard. It is exactly why the asker and the commenters look for extra regularity (measures, W^{1,1}, traces) instead of arbitrary distributions. Refuting it says nothing a…",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "JJYYY-JJY"
+   ],
+   "issue": 259077
+  },
+  "oeis-a179799": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/259099"
+   ],
+   "reason": "Community review (issue 259099): A179799's name has a word/formula clash: \"Values x for records of minima of the positive distance d between an 11th power of a positive integer x and a square of an integer y such that d = x^13 - y^2 (xk^2 and yk^13)\". The comment repeats \"11th power\" in words: \"Conjecture: For any positive number x = A179799(n) the distance d between the 11th power of x and the square of any y (such that xk^2 and yk^13) can't be less than A179798(n).\" All the data of the triple A179798/A179799/A179800 use exponent 13. A179800 even says so in words: \"the thirteenth power of a positive integer x\". My computation (y = isqrt(x^e)): [code] A179798 starts 92, 1679, 39281, ... and A179800 starts 90, 1262, 34938, .... These are the e = 13 values; the e = 11 values match neither entry. \"11th power\" is a leftover typo (it also clashes with the condition yk^13, which only makes sense for x^13). The statement mixes the two exponents. The record gaps use 13 (`recordGap x := x^13 - (Nat.sqrt (x^13))^2`) and the bound uses 11 (`recordGap z ≤ x^11 - y^2`). Its docstring admits this: \"The conjecture in A179799's comments uses exponent 11.\" The disproof uses only this clash: at x = 2, y = 45 it compares 2^11 − 45^2…",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys"
+   ],
+   "issue": 259099
+  },
+  "oeis-a137938": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/259112"
+   ],
+   "reason": "Community review (issue 259112): A137938 (G. McRae's comment, quoted in the statement) is about *interior* points of the regular 30k-gon where 6 or 7 diagonals meet, \"and no interior point other than the center where more than 7 diagonals meet\". The statement's docstring says `pts n` is the image of quadruples a b c d \"under the crossing point of the chords (a, c) and (b, d)\". The code does something else: [code] With q = ((a, b), (c, d)) and `chordMeet A B C D` = intersection of line A–C with line B–D, this intersects the lines through (a, b) and through (d, c), i.e. two non-crossing chords. Those lines meet outside the circle, or they are parallel. When they are parallel the denominator is 0, Lean's x/0 = 0 applies, and the \"point\" collapses to vertex a. So `pts n` contains no interior crossing point at all, only exterior points and vertices. My numeric check (same formula, x/0 := 0): [code] The disproof uses exactly this artefact. `vertexInPts` puts the vertex `vert 30 0` into `pts 30` via the quadruple (0, 1, 15, 16), whose \"chords\" (0,1) and (16,15) are parallel opposite sides; its comment says \"the zero denominator in the crossing formula gives the first vertex\". It then counts the 8 diagonals from vertex 0…",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys"
+   ],
+   "issue": 259112
+  },
+  "oeis-a181480": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/259123"
+   ],
+   "reason": "Community review (issue 259123): A181480: \"a(n) has generating function 1/((1-x)^k*(1-x^2)^(k*(k-1)/2)) for k=8.\" Comment: \"a(n-1,k) is conjectured to also be the count of monomials (or terms) in the Schur polynomials of k variables and degree n, summed over all partitions of n in at most k parts (zero-padded to length k).\" `main` takes \"a(n-1)\" literally. It also counts each distinct (shape, weight) pair once (`HasWeight`, \"each counted once\"). The disproof uses n = 1: coefficient(0) = 1, but the single-box Schur polynomial x_1 + ... + x_8 has 8 monomials. Both choices disagree with the entry's own data. The data match degree n with a(n), not a(n−1), and they count terms with multiplicity (the number of semistandard tableaux, i.e. s_λ(1,...,1)). My computation (hook-content formula for #SSYT with entries ≤ 8, plus a direct count of distinct monomials via dominance): [code] So \"a(n-1,k)\" is an index slip: no reading of \"monomials\" makes a(n−1) right even at n = 1. The reading the data support, a(n) = Σ_{|λ|=n, ℓ(λ)≤8} s_λ(1,...,1), is just the specialisation x_i = x of the classical Schur identity Σ_λ s_λ(x_1..x_k) = ∏_i (1−x_i)^{-1} ∏_{ij} (1−x_i x_j)^{-1}, which gives exactly 1/((1−x)^k (1−x^2)^{k(k−1)/2}). The…",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys"
+   ],
+   "issue": 259123
+  },
+  "mo-376361": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/376361.",
+    "https://github.com/lefttosolve2/open-math-agents/issues/259230"
+   ],
+   "reason": "Community review (issue 259230): `main` asserts that every 4-dimensional (associative, unital) ℚ-algebra is a quaternion algebra ℍ[ℚ, a, b]. The disproof takes the commutative algebra ℚ⁴, while i and j never commute in a quaternion algebra. The statement's own header explains where this comes from and that it is not the question: it formalises the side remark \"Let's restrict A to be a 4-dimensional Q-algebra, i.e. A is a quaternion algebra\" in https://mathoverflow.net/questions/376361. The header also says: \"Not covered: the question's main point (when the class set of a maximal order is a group); the 'i.e.' is a side remark, and the asker plainly means to restrict to quaternion algebras.\" So the accepted disproof refutes a loose \"i.e.\" in the setup (trivially false, since commutative 4-dimensional algebras such as ℚ⁴ exist), not the question about class sets of maximal orders. I suggest flagging the statement as mis-stated (a side remark formalised instead of the question).",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys"
+   ],
+   "issue": 259230
   }
  },
  "known": {
@@ -103989,6 +104056,102 @@
     "CydeWeys"
    ],
    "issue": 259073
+  },
+  "mo-391223": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/391223:",
+    "https://github.com/lefttosolve2/open-math-agents/issues/259135"
+   ],
+   "reason": "Community review (issue 259135): **The question.** https://mathoverflow.net/questions/391223: with A = gⁿ mod p^D and dlog = log_p(A)/log_p(g) at precision D, \"Is it true that dlog(p,g,A,D) mod p^{D−1} = n mod p^{D−1}?\" The asker insists \"the implementation works for arbitrary g\". **The page settles it.** The comments by reuns explain: - \"for D r … log(gⁿ+O(p^D))/log(g+O(p^D)) = n + O(p^{D−r}) where r = v_p(g−1) if p is odd\"; - \"You get n mod p^{D−r} not n mod p^{D−1}\"; - g must be ≡ 1 mod p. So the claimed recovery mod p^{D−1} fails as soon as v_p(g−1) ≥ 2. The second answer relays the PARI developer: \"Your function is not defined for all (p,g,A,D).\" **The formal disproof is this obstruction.** The proof takes p = 3, g = 10 (v₃(10−1) = 2) and D = 3: [code] So n = 0 and n = 3 give the same input A = 1, yet would need different answers mod 3² = 9. This is exactly the r ≥ 2 case the comments describe. It even refutes the weaker \"some decoder exists\" form, but the mathematical content, that only n mod p^{D−r} is recoverable, was stated on the page in 2021. I suggest classing the result as known.",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys"
+   ],
+   "issue": 259135
+  },
+  "mo-354148": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/354148",
+    "https://github.com/lefttosolve2/open-math-agents/issues/259136"
+   ],
+   "reason": "Community review (issue 259136): **The question.** https://mathoverflow.net/questions/354148 asks, after an edit, whether two theta divisors on an abelian variety A over ℂ (two principal polarizations) are \"the same, up to something\", i.e. \"is a principal polarization unique, if exists?\" **The page answers it negatively.** - A comment: \"Are you asking whether an abelian variety has a unique principal polarization, if one exists? The answer is no. You'll find examples by searching for non-isomorphic curves with isomorphic jacobians, for instance.\" - Another comment cites Narasimhan–Nori (Proc. Indian Acad. Sci. 1981): there are only finitely many principal polarizations up to isomorphism, generally more than one, with a reference for counting them (\"Abelian varieties with several principal polarizations\"). **The formal disproof is a classical instance of the same fact.** It takes A = E² with E = ℂ/(ℤ + ℤ√−2). Principal polarizations correspond to unimodular positive Hermitian 2×2 forms over ℤ[√−2], up to congruence. The proof exhibits the form (2, 1+√−2; 1−√−2, 2), of determinant 4 − 3 = 1, and shows it is not congruent to the product polarization. This is the standard Hermitian-lattice computation behind the known…",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys"
+   ],
+   "issue": 259136
+  },
+  "mo-215734": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/215734",
+    "https://github.com/lefttosolve2/open-math-agents/issues/259144"
+   ],
+   "reason": "Community review (issue 259144): **The question.** https://mathoverflow.net/questions/215734 asks: given P_X with E[X²] = 1 and X² ≤ n a.s., \"can I couple n copies of them onto the sphere\", i.e. Σ X_i² = n a.s.? `main` states the affirmative for every n and every such P. **The page answers it negatively.** A comment: \"You shouldn't expect to be able to do this for atomic distributions. If you had a distribution supported on values whose squares never sum to n, you would have a counterexample. The same would be true if the distribution is 'almost atomic' …\" The asker accepts this (\"These are good points\"). **The formal disproof is an instance of exactly that recipe.** P = (7/16)δ₀ + (9/16)δ_{4/3} has E[X²] = (9/16)(16/9) = 1 and X² ≤ 16/9 ≤ 2. With n = 2, the possible values of X₁² + X₂² are 0, 16/9 and 32/9, never 2, so no coupling exists. This is the comment's \"values whose squares never sum to n\" in its simplest form. The negative answer and its mechanism are on the page from 2015. The formal proof supplies a concrete atomic example, which is not a new resolution. I suggest classing it as known.",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "eltociear"
+   ],
+   "issue": 259144
+  },
+  "mo-222671": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/222671",
+    "https://github.com/lefttosolve2/open-math-agents/issues/259176"
+   ],
+   "reason": "Community review (issue 259176): **The question.** https://mathoverflow.net/questions/222671 notes that semisimple 𝔥 has H²(𝔥) = 0 (Whitehead's second lemma) and asks \"What about a converse\", i.e. whether vanishing second cohomology with trivial coefficients forces semisimplicity. `main` states that converse over algebraically closed k of characteristic 0. **The page's answer settles it negatively.** It cites Zusmanovich's converse to the Second Whitehead Lemma. Even with vanishing H² for all finite-dimensional modules, the algebra can be \"(i) an one-dimensional algebra; (ii) a semisimple algebra; (iii) the direct sum of a semisimple algebra and an one-dimensional algebra\". With trivial coefficients only, \"we have much less … It might be solvable\". In particular the one-dimensional (abelian) Lie algebra, case (i), has H² = 0 and is not semisimple. **The formal disproof is exactly case (i).** It takes L = ℂ with the commutator bracket, the one-dimensional abelian Lie algebra over ℂ. Every alternating bilinear form on a one-dimensional space is zero, so H² = 0, but L is not semisimple. This is the first item of the theorem quoted on the page in 2015, so I suggest classing the result as known.",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys"
+   ],
+   "issue": 259176
+  },
+  "oeis-a090496": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/259207"
+   ],
+   "reason": "Community review (issue 259207): `main` is Bacher's conjecture from A090496: \"Conjecture: all indices yielding a given prime p form an arithmetic progression of step ((p-1)/2)*p. See A092291. - _Roland Bacher_, Feb 04 2004\". The disproof uses p = 157 with indices n = 4789 and n = 8557, both with q(n) = 157. Their difference 3768 is not a multiple of 157·78 = 12246. This failure follows directly from the paper linked in the entry: Bernd C. Kellner, \"A conjecture about numerators of Bernoulli numbers related to Integer Sequence A092291\", arXiv:math/0410297 (2004). Its abstract says \"In this paper we disprove a conjecture about numerators of divided Bernoulli numbers Bn/n and Bn/n(n − 1) which was suggested by Roland Bacher\" (the conjecture disproved there is Bacher's formula for the first index, A092291, not literally the progression statement). Section 2 (\"Counterexamples\") then says: \"Because the conjecture does not cover all irregular pairs, we will extend our research to all of them. Note that for example (157, 62) and (157, 110) are irregular pairs and the index of irregularity is i(157) = 2.\" Its Theorem 2.1 gives, for every irregular pair (p, l) (under conditions that hold here, since l − 1 = 61 and 109 are r…",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys"
+   ],
+   "issue": 259207
+  },
+  "mo-280381": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/280381:",
+    "https://github.com/lefttosolve2/open-math-agents/issues/259229"
+   ],
+   "reason": "Community review (issue 259229): **The question.** https://mathoverflow.net/questions/280381: for f : Y → Z projective with connected fibres between smooth varieties, an effective, relatively ample divisor H and dim Y dim Z, \"is h⁰(Y, mH) 1 for some m?\" **The page's comments settle it negatively, with the same example.** One comment: \"Unfortunately that is not true. Let Z be a smooth, projective, genus 0 curve. Let f : Y → Z be a Hirzebruch surface fibered over Z whose 'directrix' H has negative self-intersection, i.e., any Hirzebruch surface other than P¹×P¹. The divisor class of H is …\". A second comment generalises it: Y = P(E) for a vector bundle E whose symmetric powers have no global sections, with the Serre tautological divisor. **The formal disproof is this Hirzebruch example.** In Cox coordinates on F_n, `main` asks for some multiple with at least two sections. The proof uses n = 1 and class (0, 1), the directrix. The only monomials of bidegree (0, m) are the fibre coordinate to the m-th power, so h⁰ = 1 for all m, although the class is effective and relatively ample. This is the comment's counterexample (2017), so I suggest classing the result as known.",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys"
+   ],
+   "issue": 259229
+  },
+  "oeis-a128277": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/259232"
+   ],
+   "reason": "Community review (issue 259232): `main` conjoins the A128277 comment \"1. a(6) 2*10^9\" (encoded as \"the terms ≤ 2·10^9 are exactly 93081, 449985, 1523705, 301921991, 899343761\") with Pomerance's k-tuple remark. The disproof refutes the first conjunct with m = 1581262341 ≤ 2·10^9. That value is the sixth term printed in the entry's own DATA: \"93081,449985,1523705,301921991,899343761,1581262341,7290929465,...\". It was added in 2010: \"%E Added missing term 899343761 and a(7)-a(16) from _Donovan Johnson_, Sep 06 2010\" (with \"a(17) 4*10^11. - _Donovan Johnson_, Sep 06 2010\"). Comment 1 (\"a(6) 2*10^9\") predates the missing term 899343761. Once that term was inserted, the old a(6) bound became stale, and the DATA since 2010 show a(6) = 1581262341 2·10^9. The statement docstring itself quotes Johnson's extension (\"16 terms below 4*10^11\") but still encodes the stale bound. My check (sympy): [code] So 1581262341 is a term ≤ 2·10^9, exactly as the OEIS has recorded since Sep 2010. The refutation of \"a(6) 2·10^9\" is not new. Pomerance's conditional infinitude claim (the second conjunct) is not addressed.",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys"
+   ],
+   "issue": 259232
   }
  },
  "checked": {
@@ -108560,6 +108723,19 @@
     "CydeWeys"
    ],
    "issue": 258824
+  },
+  "oeis-a230000": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/259169"
+   ],
+   "reason": "Community review (issue 259169): **Source.** A230000 (Clark Kimberling, Oct 11 2013): \"Triangular array read by rows: row n shows the coefficients of the polynomial u(n) ... which is the numerator of the n-th convergent of the continued fraction [1, 1/x, 1/x^2, ... ,1/x^n].\" Comment: \"Conjecture: every nonnegative integer occurs infinitely many times.\" **Fidelity.** The statement uses u(0) = 1, u(1) = 1 + x, u(n) = u(n−1) + x^(2n−1) u(n−2), derived from the entry's formula p(n) = p(n−1)/x^n + p(n−2) after clearing x^(n(n+1)/2). Rows are coefficient lists up to the degree. My recomputation with this recurrence reproduces the example rows: [code] `main` (every m occurs at infinitely many positions (n, i)) is the conjecture. **The disproof** shows m = 12 occurs only finitely often. From row 28 on, the first 36 and last 26 coefficients of each row are stable and never 12, and every coefficient in between is ≥ 13. Rows 28 and 29 are checked by kernel evaluation, followed by an induction on the recurrence. My independent count over rows 0..80: [code] For comparison, `m=13 occurs in 68 of rows 0..80; last row with it: 80`, and likewise m = 2, 3, 5, 8, 20 keep occurring. So 12 is one of the values that the stable ends ski…",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "JJYYY-JJY"
+   ],
+   "issue": 259169
   }
  }
 }
