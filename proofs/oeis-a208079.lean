@@ -179,29 +179,13 @@ theorem a3 : a 3 = 441 := by rw [a_succ]; rfl
 theorem gf :
     (1 + X) * (1 - 6 * X + X ^ 2) * PowerSeries.mk (fun n => if n = 0 then 0 else (a n : ℤ)) =
       (9 * X * (1 + 4 * X - X ^ 2) : PowerSeries ℤ) := by
-  set s : PowerSeries ℤ := PowerSeries.mk (fun n => if n = 0 then 0 else (a n : ℤ)) with hs
-  have hd : (1 + X) * (1 - 6 * X + X ^ 2) * s =
-      s - (s * C (5 : ℤ)) * X ^ 1 - (s * C (5 : ℤ)) * X ^ 2 + s * X ^ 3 := by
-    simp only [pow_one, map_ofNat]
-    ring
-  have hn : (9 * X * (1 + 4 * X - X ^ 2) : PowerSeries ℤ) =
-      C (9 : ℤ) * X ^ 1 + C (36 : ℤ) * X ^ 2 - C (9 : ℤ) * X ^ 3 := by
-    simp only [pow_one, map_ofNat]
-    ring
-  rw [hd, hn]
-  ext n
-  simp only [map_add, map_sub, coeff_mul_X_pow', coeff_mul_C, coeff_C, hs, coeff_mk]
-  rcases (by omega : n = 0 ∨ n = 1 ∨ n = 2 ∨ n = 3 ∨ 4 ≤ n) with h | h | h | h | h
-  · subst h; simp
-  · subst h; simp [a1]
-  · subst h; simp [a1, a2]
-  · subst h; simp [a1, a2, a3]
-  · obtain ⟨m, rfl⟩ : ∃ m, n = m + 4 := ⟨n - 4, by omega⟩
-    have := a_rec m
-    simp only [show m + 4 - 1 = m + 3 by omega, show m + 4 - 2 = m + 2 by omega,
-      show m + 4 - 3 = m + 1 by omega]
-    simp
-    omega
+  ext (_ | _ | _ | _ | m) <;>
+    simp only [mul_add, mul_sub, sub_mul, add_mul, mul_assoc, one_mul, ← map_ofNat C,
+      coeff_C_mul, coeff_succ_X_mul, map_add, map_sub] <;>
+    simp (disch := omega) [coeff_X_pow_mul', coeff_X_pow, coeff_X, Nat.reduceSubDiff, a1, a2, a3]
+  have h := a_rec m
+  zify at h
+  linarith
 
 noncomputable def R (n : ℕ) : ℝ :=
   9 / 4 * (2 * (-1) ^ n + (3 - 2 * Real.sqrt 2) ^ n + (3 + 2 * Real.sqrt 2) ^ n)
@@ -230,16 +214,12 @@ theorem closed (m : ℕ) :
   | succ m ih =>
     obtain ⟨h1, h2, h3⟩ := ih
     refine ⟨h2, h3, ?_⟩
-    have hr : (a (m + 4) : ℝ) + (a (m + 1) : ℝ) = 5 * (a (m + 3) : ℝ) + 5 * (a (m + 2) : ℝ) := by
-      exact_mod_cast a_rec m
-    rw [show m + 1 + 3 = m + 1 + 3 from rfl, R_rec (m + 1)]
-    rw [show m + 1 + 2 = m + 3 by ring] at h3 ⊢
-    rw [show m + 1 + 1 = m + 2 by ring] at h2 ⊢
-    rw [show m + 1 + 3 = m + 4 by ring]
-    linarith
+    have hr := a_rec m
+    rify at hr
+    linarith only [hr, R_rec (m + 1), h1, h2, h3]
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a208079.main := by
   refine ⟨gf, fun n hn => ?_⟩
-  obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hn
   rw [(closed m).1, R]
 

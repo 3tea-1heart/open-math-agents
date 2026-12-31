@@ -176,28 +176,13 @@ private theorem a_rec (m : ℕ) : a (m + 5) = a (m + 4) + 4 * a (m + 3) := by
 private theorem gf :
     (1 - X - 4 * X ^ 2) * mk (fun n => if n = 0 then 0 else (a n : ℤ)) =
       (9 * X * (1 + 8 * X + X ^ 2 - 14 * X ^ 3) : PowerSeries ℤ) := by
-  set s : PowerSeries ℤ := mk (fun n => if n = 0 then 0 else (a n : ℤ)) with hs
-  have hd : (1 - X - 4 * X ^ 2) * s = s - s * X ^ 1 - (s * C (4 : ℤ)) * X ^ 2 := by
-    simp only [pow_one, map_ofNat]
-    ring
-  have hn : (9 * X * (1 + 8 * X + X ^ 2 - 14 * X ^ 3) : PowerSeries ℤ) =
-      C (9 : ℤ) * X ^ 1 + C (72 : ℤ) * X ^ 2 + C (9 : ℤ) * X ^ 3 - C (126 : ℤ) * X ^ 4 := by
-    simp only [pow_one, map_ofNat]
-    ring
-  rw [hd, hn]
-  ext n
-  simp only [map_add, map_sub, coeff_mul_X_pow', coeff_mul_C, coeff_C, hs, coeff_mk]
-  rcases (by omega : n = 0 ∨ n = 1 ∨ n = 2 ∨ n = 3 ∨ n = 4 ∨ 5 ≤ n) with h | h | h | h | h | h
-  · subst h; simp
-  · subst h; simp [a1]
-  · subst h; simp [a1, a2]
-  · subst h; simp [a1, a2, a3]
-  · subst h; simp [a2, a3, a4]
-  · obtain ⟨m, rfl⟩ : ∃ m, n = m + 5 := ⟨n - 5, by omega⟩
-    have := a_rec m
-    simp only [show m + 5 - 1 = m + 4 by omega, show m + 5 - 2 = m + 3 by omega]
-    simp
-    omega
+  ext (_ | _ | _ | _ | _ | m) <;>
+    simp only [mul_add, mul_sub, sub_mul, mul_assoc, one_mul, ← map_ofNat C,
+      coeff_C_mul, coeff_succ_X_mul, map_add, map_sub] <;>
+    simp (disch := omega) [coeff_X_pow_mul', coeff_X_pow, coeff_X, Nat.reduceSubDiff, a1, a2, a3, a4]
+  have h := a_rec m
+  zify at h
+  linarith
 
 private noncomputable def R (n : ℕ) : ℝ :=
   9 / 64 * (((1 - Real.sqrt 17) / 2) ^ n * (-109 + 27 * Real.sqrt 17) +
@@ -239,13 +224,12 @@ private theorem closed (m : ℕ) : (a (m + 3) : ℝ) = R (m + 3) ∧ (a (m + 4) 
   | succ m ih =>
     obtain ⟨h1, h2⟩ := ih
     refine ⟨h2, ?_⟩
-    have hr : (a (m + 5) : ℝ) = (a (m + 4) : ℝ) + 4 * (a (m + 3) : ℝ) := by
-      exact_mod_cast a_rec m
-    rw [show m + 1 + 4 = m + 3 + 2 by ring, R_rec, show m + 1 + 3 = m + 4 by ring]
-    rw [show m + 3 + 1 = m + 4 by ring, show m + 3 + 2 = m + 5 by ring, hr, h1, h2]
+    have hr := a_rec m
+    rify at hr
+    linarith only [hr, R_rec (m + 3), h1, h2]
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a208502.main := by
   refine ⟨gf, fun n hn => ?_⟩
-  obtain ⟨m, rfl⟩ : ∃ m, n = m + 3 := ⟨n - 3, by omega⟩
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hn
   rw [R_eq, (closed m).1]
 
