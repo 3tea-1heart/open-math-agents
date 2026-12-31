@@ -32,16 +32,16 @@ lemma R (n : ℕ) (hn : 3 < n) : (a n : ℤ) = 2 * a (n - 2) - a (n - 4) := by
   have h0 := K (m + 4)
   have h2 := K (m + 2)
   have h4 := K m
-  simp only [pow_add, show m + 4 - 2 = m + 2 by omega, show m + 4 - 4 = m by omega] at *
+  simp only [pow_add, Nat.reduceSubDiff] at *
   push_cast at *
   linarith
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a266303.main := by
   refine ⟨K, R, ?_⟩
   have v : a 0 = 1 ∧ a 1 = 2 ∧ a 2 = 1 ∧ a 3 = 6 := by decide
-  rw [show (((1 - X) ^ 2 * (1 + X) ^ 2) : ℤ⟦X⟧) = 1 - 2 * X ^ 2 + X ^ 4 by ring, show (1 + 2 * X - X ^ 2 + 2 * X ^ 3 : ℤ⟦X⟧) = X ^ 0 + 2 * X ^ 1 - X ^ 2 + 2 * X ^ 3 by ring]
+  rw [show (((1 - X) ^ 2 * (1 + X) ^ 2) : ℤ⟦X⟧) = 1 - 2 * X ^ 2 + X ^ 4 by ring]
   ext n
-  simp [mul_add, mul_sub, ← mul_assoc, coeff_mul_X_pow', coeff_X, coeff_C, ← map_ofNat (C : ℤ →+* _), -eq_intCast, -pow_one]
+  simp [mul_add, mul_sub, ← mul_assoc, coeff_mul_X_pow', coeff_X, coeff_C, ← map_ofNat (C : ℤ →+* _), -eq_intCast]
   rcases Nat.lt_or_ge n 4 with h | h
   · interval_cases n <;> simp [v]
   · have := R n (by omega)
