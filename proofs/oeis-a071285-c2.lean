@@ -1,298 +1,221 @@
 import OMAStatements.S_oeis_a071285_c2
+import Mathlib.Tactic
+
+namespace OMA.P_oeis_a071285_c2
 
 open OMA.S_oeis_a071285_c2
-open Finset
 
-private def coeffs : List ℕ :=
-  [0, 0, 0, 0, 0, 1, 1, 1, 2, 2, 1, 3, 2, 3, 4, 2, 4, 5, 3, 1, 4, 3, 2, 3, 2, 1, 2, 1, 1, 1]
+private def IsQuasiLinear (f : ℕ → Symbol) (P : ℕ) : Prop :=
+  ∀ i : ℕ,
+    (∃ a d δ : ℕ, ∀ k : ℕ, f (i + k * P) = Symbol.frac (a + k * δ) d) ∨
+    (∀ k : ℕ, f (i + k * P) = Symbol.sep)
 
-private theorem p2 (i : ℕ) : peirce 2 i = expandStream 1 (peirce 1) i := rfl
-private theorem p3 (i : ℕ) : peirce 3 i = expandStream 2 (peirce 2) i := rfl
-private theorem p4 (i : ℕ) : peirce 4 i = expandStream 3 (peirce 3) i := rfl
-private theorem p5 (i : ℕ) : peirce 5 i = expandStream 4 (peirce 4) i := rfl
-private theorem p1 (i : ℕ) : peirce 1 i =
-    (if i % 2 = 0 then Symbol.frac (i / 2) 1 else Symbol.sep) := rfl
+private lemma expandStream_quasiLinear (n : ℕ) (hn : 1 ≤ n) (old : ℕ → Symbol)
+    (hold : IsQuasiLinear old (n * (n + 1))) :
+    IsQuasiLinear (expandStream n old) ((n + 1) * (n + 2)) := by
+  intro i
+  set P1 := n * (n + 1) with hP1
+  set P2 := (n + 1) * (n + 2) with hP2
+  have hP1_even : P1 % 2 = 0 := by
+    rw [hP1]
+    rcases Nat.even_or_odd n with ⟨m, rfl⟩ | ⟨m, rfl⟩
+    · exact Nat.mod_eq_zero_of_dvd ⟨m * (m + m + 1), by ring⟩
+    · exact Nat.mod_eq_zero_of_dvd ⟨(2 * m + 1) * (m + 1), by ring⟩
+  have hq : ∀ k : ℕ, (i + k * P2) / (n + 2) = i / (n + 2) + k * (n + 1) := by
+    intro k
+    have : i + k * P2 = i + k * (n + 1) * (n + 2) := by rw [hP2]; ring
+    rw [this, Nat.add_mul_div_right _ _ (by omega)]
+  have hr : ∀ k : ℕ, (i + k * P2) % (n + 2) = i % (n + 2) := by
+    intro k
+    have : i + k * P2 = i + k * (n + 1) * (n + 2) := by rw [hP2]; ring
+    rw [this, Nat.add_mul_mod_self_right]
+  have hj : ∀ k : ℕ, (i / (n + 2) + k * (n + 1) + 1) * n =
+      (i / (n + 2) + 1) * n + k * P1 := by
+    intro k; rw [hP1]; ring
+  have hjmod : ∀ k : ℕ, ((i / (n + 2) + 1) * n + k * P1) % 2 =
+      ((i / (n + 2) + 1) * n) % 2 := by
+    intro k
+    rw [Nat.add_mod, Nat.mul_mod k P1, hP1_even, mul_zero, Nat.zero_mod, add_zero, Nat.mod_mod]
+  have hjpos : 1 ≤ (i / (n + 2) + 1) * n := Nat.mul_pos (Nat.succ_pos _) (by omega)
+  set q0 := i / (n + 2)
+  set r0 := i % (n + 2)
+  set j0 := (q0 + 1) * n
+  by_cases h1 : r0 + 1 < n
+  · have hstep := hold (q0 * n + r0)
+    have heq : ∀ k : ℕ, expandStream n old (i + k * P2) = old (q0 * n + r0 + k * P1) := by
+      intro k
+      unfold expandStream
+      simp only [hq k, hr k, h1, ↓reduceIte]
+      congr 1; rw [hP1]; ring
+    rcases hstep with ⟨a, d, δ, h⟩ | h
+    · left; exact ⟨a, d, δ, fun k => by rw [heq k, h k]⟩
+    · right; exact fun k => by rw [heq k, h k]
+  · by_cases h2 : r0 + 1 = n
+    · by_cases hodd : j0 % 2 = 1
+      · left; refine ⟨q0, n + 1, n + 1, fun k => ?_⟩
+        unfold expandStream
+        simp only [hq k, hr k, h2, hj k, hjmod k, hodd, ↓reduceIte, lt_self_iff_false]
+      · have hstep := hold (j0 - 1)
+        have heq : ∀ k : ℕ, expandStream n old (i + k * P2) = old (j0 - 1 + k * P1) := by
+          intro k
+          unfold expandStream
+          simp only [hq k, hr k, h2, hj k, hjmod k, hodd, ↓reduceIte, lt_self_iff_false]
+          congr 1; exact Nat.sub_add_comm hjpos
+        rcases hstep with ⟨a, d, δ, h⟩ | h
+        · left; exact ⟨a, d, δ, fun k => by rw [heq k, h k]⟩
+        · right; exact fun k => by rw [heq k, h k]
+    · by_cases h3 : r0 = n
+      · by_cases hodd : j0 % 2 = 1
+        · right; intro k
+          unfold expandStream
+          simp only [hq k, hr k, h3, hj k, hjmod k, hodd, show ¬ n + 1 < n by omega, show ¬ n + 1 = n by omega, ↓reduceIte]
+        · left; refine ⟨q0, n + 1, n + 1, fun k => ?_⟩
+          unfold expandStream
+          simp only [hq k, hr k, h3, hj k, hjmod k, hodd, show ¬ n + 1 < n by omega, show ¬ n + 1 = n by omega, ↓reduceIte]
+      · have hstep := hold (j0 - 1)
+        have heq : ∀ k : ℕ, expandStream n old (i + k * P2) = old (j0 - 1 + k * P1) := by
+          intro k
+          unfold expandStream
+          simp only [hq k, hr k, h1, h2, h3, hj k, ↓reduceIte]
+          congr 1; exact Nat.sub_add_comm hjpos
+        rcases hstep with ⟨a, d, δ, h⟩ | h
+        · left; exact ⟨a, d, δ, fun k => by rw [heq k, h k]⟩
+        · right; exact fun k => by rw [heq k, h k]
 
-private theorem stream_block (q r : ℕ) (hr : r < 15) :
-    numeratorAt 5 (15 * q + r) =
-      coeffs[r]! * (q + 1) + coeffs[r + 15]! * q := by
-  interval_cases r
-  · simp only [numeratorAt]
-    rw [show 2 * (15 * q + 0) = (30 * q + 0) by omega]
-    rw [show peirce 5 (30 * q + 0) = peirce 4 (20 * q + 0) by
-      simp only [p5, expandStream]
-      rw [show (30 * q + 0) / 6 = (5 * q + 0) by omega, show (30 * q + 0) % 6 = 0 by omega]
-      norm_num <;> congr 1 <;> omega]
-    rw [show peirce 4 (20 * q + 0) = peirce 3 (12 * q + 0) by
-      simp only [p4, expandStream]
-      rw [show (20 * q + 0) / 5 = (4 * q + 0) by omega, show (20 * q + 0) % 5 = 0 by omega]
-      norm_num <;> congr 1 <;> omega]
-    rw [show peirce 3 (12 * q + 0) = peirce 2 (6 * q + 0) by
-      simp only [p3, expandStream]
-      rw [show (12 * q + 0) / 4 = (3 * q + 0) by omega, show (12 * q + 0) % 4 = 0 by omega]
-      norm_num <;> congr 1 <;> omega]
-    rw [show peirce 2 (6 * q + 0) = Symbol.frac (2 * q + 0) 2 by
-      simp only [p2, expandStream]
-      rw [show (6 * q + 0) / 3 = (2 * q + 0) by omega, show (6 * q + 0) % 3 = 0 by omega]
-      rw [show (((2 * q + 0) + 1) * 1) % 2 = 1 by omega]
-      norm_num <;> congr 1 <;> omega]
-    simp [coeffs] <;> omega
-  · simp only [numeratorAt]
-    rw [show 2 * (15 * q + 1) = (30 * q + 2) by omega]
-    rw [show peirce 5 (30 * q + 2) = peirce 4 (20 * q + 2) by
-      simp only [p5, expandStream]
-      rw [show (30 * q + 2) / 6 = (5 * q + 0) by omega, show (30 * q + 2) % 6 = 2 by omega]
-      norm_num <;> congr 1 <;> omega]
-    rw [show peirce 4 (20 * q + 2) = Symbol.frac (4 * q + 0) 4 by
-      simp only [p4, expandStream]
-      rw [show (20 * q + 2) / 5 = (4 * q + 0) by omega, show (20 * q + 2) % 5 = 2 by omega]
-      rw [show (((4 * q + 0) + 1) * 3) % 2 = 1 by omega]
-      norm_num <;> congr 1 <;> omega]
-    simp [coeffs] <;> omega
-  · simp only [numeratorAt]
-    rw [show 2 * (15 * q + 2) = (30 * q + 4) by omega]
-    rw [show peirce 5 (30 * q + 4) = Symbol.frac (5 * q + 0) 5 by
-      simp only [p5, expandStream]
-      rw [show (30 * q + 4) / 6 = (5 * q + 0) by omega, show (30 * q + 4) % 6 = 4 by omega]
-      rw [show (((5 * q + 0) + 1) * 4) % 2 = 0 by omega]
-      norm_num <;> congr 1 <;> omega]
-    simp [coeffs] <;> omega
-  · simp only [numeratorAt]
-    rw [show 2 * (15 * q + 3) = (30 * q + 6) by omega]
-    rw [show peirce 5 (30 * q + 6) = peirce 4 (20 * q + 4) by
-      simp only [p5, expandStream]
-      rw [show (30 * q + 6) / 6 = (5 * q + 1) by omega, show (30 * q + 6) % 6 = 0 by omega]
-      norm_num <;> congr 1 <;> omega]
-    rw [show peirce 4 (20 * q + 4) = peirce 3 (12 * q + 2) by
-      simp only [p4, expandStream]
-      rw [show (20 * q + 4) / 5 = (4 * q + 0) by omega, show (20 * q + 4) % 5 = 4 by omega]
-      norm_num <;> congr 1 <;> omega]
-    rw [show peirce 3 (12 * q + 2) = Symbol.frac (3 * q + 0) 3 by
-      simp only [p3, expandStream]
-      rw [show (12 * q + 2) / 4 = (3 * q + 0) by omega, show (12 * q + 2) % 4 = 2 by omega]
-      rw [show (((3 * q + 0) + 1) * 2) % 2 = 0 by omega]
-      norm_num <;> congr 1 <;> omega]
-    simp [coeffs] <;> omega
-  · simp only [numeratorAt]
-    rw [show 2 * (15 * q + 4) = (30 * q + 8) by omega]
-    rw [show peirce 5 (30 * q + 8) = peirce 4 (20 * q + 6) by
-      simp only [p5, expandStream]
-      rw [show (30 * q + 8) / 6 = (5 * q + 1) by omega, show (30 * q + 8) % 6 = 2 by omega]
-      norm_num <;> congr 1 <;> omega]
-    rw [show peirce 4 (20 * q + 6) = peirce 3 (12 * q + 4) by
-      simp only [p4, expandStream]
-      rw [show (20 * q + 6) / 5 = (4 * q + 1) by omega, show (20 * q + 6) % 5 = 1 by omega]
-      norm_num <;> congr 1 <;> omega]
-    rw [show peirce 3 (12 * q + 4) = peirce 2 (6 * q + 2) by
-      simp only [p3, expandStream]
-      rw [show (12 * q + 4) / 4 = (3 * q + 1) by omega, show (12 * q + 4) % 4 = 0 by omega]
-      norm_num <;> congr 1 <;> omega]
-    rw [show peirce 2 (6 * q + 2) = peirce 1 (2 * q + 0) by
-      simp only [p2, expandStream]
-      rw [show (6 * q + 2) / 3 = (2 * q + 0) by omega, show (6 * q + 2) % 3 = 2 by omega]
-      norm_num <;> congr 1 <;> omega]
-    rw [show peirce 1 (2 * q + 0) = Symbol.frac (1 * q + 0) 1 by
-      rw [p1, if_pos (show (2 * q + 0) % 2 = 0 by omega)]
-      congr 1 <;> omega]
-    simp [coeffs] <;> omega
-  · simp only [numeratorAt]
-    rw [show 2 * (15 * q + 5) = (30 * q + 10) by omega]
-    rw [show peirce 5 (30 * q + 10) = Symbol.frac (5 * q + 1) 5 by
-      simp only [p5, expandStream]
-      rw [show (30 * q + 10) / 6 = (5 * q + 1) by omega, show (30 * q + 10) % 6 = 4 by omega]
-      rw [show (((5 * q + 1) + 1) * 4) % 2 = 0 by omega]
-      norm_num <;> congr 1 <;> omega]
-    simp [coeffs] <;> omega
-  · simp only [numeratorAt]
-    rw [show 2 * (15 * q + 6) = (30 * q + 12) by omega]
-    rw [show peirce 5 (30 * q + 12) = peirce 4 (20 * q + 8) by
-      simp only [p5, expandStream]
-      rw [show (30 * q + 12) / 6 = (5 * q + 2) by omega, show (30 * q + 12) % 6 = 0 by omega]
-      norm_num <;> congr 1 <;> omega]
-    rw [show peirce 4 (20 * q + 8) = Symbol.frac (4 * q + 1) 4 by
-      simp only [p4, expandStream]
-      rw [show (20 * q + 8) / 5 = (4 * q + 1) by omega, show (20 * q + 8) % 5 = 3 by omega]
-      rw [show (((4 * q + 1) + 1) * 3) % 2 = 0 by omega]
-      norm_num <;> congr 1 <;> omega]
-    simp [coeffs] <;> omega
-  · simp only [numeratorAt]
-    rw [show 2 * (15 * q + 7) = (30 * q + 14) by omega]
-    rw [show peirce 5 (30 * q + 14) = peirce 4 (20 * q + 10) by
-      simp only [p5, expandStream]
-      rw [show (30 * q + 14) / 6 = (5 * q + 2) by omega, show (30 * q + 14) % 6 = 2 by omega]
-      norm_num <;> congr 1 <;> omega]
-    rw [show peirce 4 (20 * q + 10) = peirce 3 (12 * q + 6) by
-      simp only [p4, expandStream]
-      rw [show (20 * q + 10) / 5 = (4 * q + 2) by omega, show (20 * q + 10) % 5 = 0 by omega]
-      norm_num <;> congr 1 <;> omega]
-    rw [show peirce 3 (12 * q + 6) = Symbol.frac (3 * q + 1) 3 by
-      simp only [p3, expandStream]
-      rw [show (12 * q + 6) / 4 = (3 * q + 1) by omega, show (12 * q + 6) % 4 = 2 by omega]
-      rw [show (((3 * q + 1) + 1) * 2) % 2 = 0 by omega]
-      norm_num <;> congr 1 <;> omega]
-    simp [coeffs] <;> omega
-  · simp only [numeratorAt]
-    rw [show 2 * (15 * q + 8) = (30 * q + 16) by omega]
-    rw [show peirce 5 (30 * q + 16) = Symbol.frac (5 * q + 2) 5 by
-      simp only [p5, expandStream]
-      rw [show (30 * q + 16) / 6 = (5 * q + 2) by omega, show (30 * q + 16) % 6 = 4 by omega]
-      rw [show (((5 * q + 2) + 1) * 4) % 2 = 0 by omega]
-      norm_num <;> congr 1 <;> omega]
-    simp [coeffs] <;> omega
-  · simp only [numeratorAt]
-    rw [show 2 * (15 * q + 9) = (30 * q + 18) by omega]
-    rw [show peirce 5 (30 * q + 18) = peirce 4 (20 * q + 12) by
-      simp only [p5, expandStream]
-      rw [show (30 * q + 18) / 6 = (5 * q + 3) by omega, show (30 * q + 18) % 6 = 0 by omega]
-      norm_num <;> congr 1 <;> omega]
-    rw [show peirce 4 (20 * q + 12) = Symbol.frac (4 * q + 2) 4 by
-      simp only [p4, expandStream]
-      rw [show (20 * q + 12) / 5 = (4 * q + 2) by omega, show (20 * q + 12) % 5 = 2 by omega]
-      rw [show (((4 * q + 2) + 1) * 3) % 2 = 1 by omega]
-      norm_num <;> congr 1 <;> omega]
-    simp [coeffs] <;> omega
-  · simp only [numeratorAt]
-    rw [show 2 * (15 * q + 10) = (30 * q + 20) by omega]
-    rw [show peirce 5 (30 * q + 20) = peirce 4 (20 * q + 14) by
-      simp only [p5, expandStream]
-      rw [show (30 * q + 20) / 6 = (5 * q + 3) by omega, show (30 * q + 20) % 6 = 2 by omega]
-      norm_num <;> congr 1 <;> omega]
-    rw [show peirce 4 (20 * q + 14) = peirce 3 (12 * q + 8) by
-      simp only [p4, expandStream]
-      rw [show (20 * q + 14) / 5 = (4 * q + 2) by omega, show (20 * q + 14) % 5 = 4 by omega]
-      norm_num <;> congr 1 <;> omega]
-    rw [show peirce 3 (12 * q + 8) = peirce 2 (6 * q + 4) by
-      simp only [p3, expandStream]
-      rw [show (12 * q + 8) / 4 = (3 * q + 2) by omega, show (12 * q + 8) % 4 = 0 by omega]
-      norm_num <;> congr 1 <;> omega]
-    rw [show peirce 2 (6 * q + 4) = Symbol.frac (2 * q + 1) 2 by
-      simp only [p2, expandStream]
-      rw [show (6 * q + 4) / 3 = (2 * q + 1) by omega, show (6 * q + 4) % 3 = 1 by omega]
-      rw [show (((2 * q + 1) + 1) * 1) % 2 = 0 by omega]
-      norm_num <;> congr 1 <;> omega]
-    simp [coeffs] <;> omega
-  · simp only [numeratorAt]
-    rw [show 2 * (15 * q + 11) = (30 * q + 22) by omega]
-    rw [show peirce 5 (30 * q + 22) = Symbol.frac (5 * q + 3) 5 by
-      simp only [p5, expandStream]
-      rw [show (30 * q + 22) / 6 = (5 * q + 3) by omega, show (30 * q + 22) % 6 = 4 by omega]
-      rw [show (((5 * q + 3) + 1) * 4) % 2 = 0 by omega]
-      norm_num <;> congr 1 <;> omega]
-    simp [coeffs] <;> omega
-  · simp only [numeratorAt]
-    rw [show 2 * (15 * q + 12) = (30 * q + 24) by omega]
-    rw [show peirce 5 (30 * q + 24) = peirce 4 (20 * q + 16) by
-      simp only [p5, expandStream]
-      rw [show (30 * q + 24) / 6 = (5 * q + 4) by omega, show (30 * q + 24) % 6 = 0 by omega]
-      norm_num <;> congr 1 <;> omega]
-    rw [show peirce 4 (20 * q + 16) = peirce 3 (12 * q + 10) by
-      simp only [p4, expandStream]
-      rw [show (20 * q + 16) / 5 = (4 * q + 3) by omega, show (20 * q + 16) % 5 = 1 by omega]
-      norm_num <;> congr 1 <;> omega]
-    rw [show peirce 3 (12 * q + 10) = Symbol.frac (3 * q + 2) 3 by
-      simp only [p3, expandStream]
-      rw [show (12 * q + 10) / 4 = (3 * q + 2) by omega, show (12 * q + 10) % 4 = 2 by omega]
-      rw [show (((3 * q + 2) + 1) * 2) % 2 = 0 by omega]
-      norm_num <;> congr 1 <;> omega]
-    simp [coeffs] <;> omega
-  · simp only [numeratorAt]
-    rw [show 2 * (15 * q + 13) = (30 * q + 26) by omega]
-    rw [show peirce 5 (30 * q + 26) = peirce 4 (20 * q + 18) by
-      simp only [p5, expandStream]
-      rw [show (30 * q + 26) / 6 = (5 * q + 4) by omega, show (30 * q + 26) % 6 = 2 by omega]
-      norm_num <;> congr 1 <;> omega]
-    rw [show peirce 4 (20 * q + 18) = Symbol.frac (4 * q + 3) 4 by
-      simp only [p4, expandStream]
-      rw [show (20 * q + 18) / 5 = (4 * q + 3) by omega, show (20 * q + 18) % 5 = 3 by omega]
-      rw [show (((4 * q + 3) + 1) * 3) % 2 = 0 by omega]
-      norm_num <;> congr 1 <;> omega]
-    simp [coeffs] <;> omega
-  · simp only [numeratorAt]
-    rw [show 2 * (15 * q + 14) = (30 * q + 28) by omega]
-    rw [show peirce 5 (30 * q + 28) = Symbol.frac (5 * q + 4) 5 by
-      simp only [p5, expandStream]
-      rw [show (30 * q + 28) / 6 = (5 * q + 4) by omega, show (30 * q + 28) % 6 = 4 by omega]
-      rw [show (((5 * q + 4) + 1) * 4) % 2 = 0 by omega]
-      norm_num <;> congr 1 <;> omega]
-    simp [coeffs] <;> omega
+private lemma peirce_quasiLinear (n : ℕ) (hn : 1 ≤ n) :
+    IsQuasiLinear (peirce n) (n * (n + 1)) := by
+  induction n with
+  | zero => omega
+  | succ m ih =>
+    cases m with
+    | zero =>
+      intro i
+      by_cases he : i % 2 = 0
+      · left; refine ⟨i / 2, 1, 1, fun k => ?_⟩
+        simp only [OMA.S_oeis_a071285_c2.peirce, show 1 * (1 + 1) = 2 by decide]
+        have hm : (i + k * 2) % 2 = 0 := by omega
+        have hd : (i + k * 2) / 2 = i / 2 + k := by omega
+        simp [he, hd]
+      · right; intro k
+        simp only [OMA.S_oeis_a071285_c2.peirce, show 1 * (1 + 1) = 2 by decide]
+        have hm : (i + k * 2) % 2 ≠ 0 := by omega
+        simp [show i % 2 = 1 by omega]
+    | succ r =>
+      exact expandStream_quasiLinear (r + 1) (by omega) (peirce (r + 1)) (ih (by omega))
 
-private theorem gf_block (q r : ℕ) (hr : r < 15) :
-    gfCoeff 15 coeffs (15 * q + r) =
-      coeffs[r]! * (q + 1) + coeffs[r + 15]! * q := by
-  let i := 15 * q + r
-  let f := fun k : ℕ => coeffs[k]! *
-    (if (i - k) % 15 = 0 then (i - k) / 15 + 1 else 0)
-  have h (k : ℕ) (hk : k ∈ range (i + 1)) (h₁ : k ≠ r) (h₂ : k ≠ r + 15) :
-      f k = 0 := by
-    have hki : k ≤ i := by simpa using hk
-    by_cases h30 : k < 30
-    · have hmod : (i - k) % 15 ≠ 0 := by dsimp [i] at *; omega
-      simp [f, hmod]
-    · have hz : coeffs[k]! = 0 := by
-        rw [getElem!_neg]
-        · rfl
-        · change ¬ k < 30
-          exact h30
-      change coeffs[k]! * _ = 0
-      rw [hz, zero_mul]
-  have hsub (s : Finset ℕ) (hs : s ⊆ range (i + 1))
-      (hzero : ∀ k ∈ range (i + 1), k ∉ s → f k = 0) :
-      ∑ k ∈ range (i + 1), f k = ∑ k ∈ s, f k :=
-    (sum_subset hs hzero).symm
-  change ∑ k ∈ range (i + 1), f k = _
-  have hfirst : f r = coeffs[r]! * (q + 1) := by
-    have he : i - r = 15 * q := by dsimp [i]; omega
-    simp [f, he, Nat.mul_comm 15]
-  cases q with
-  | zero =>
-      rw [hsub {r}]
-      · simp [hfirst]
-      · intro k hk
-        have : k = r := by simpa using hk
-        subst k
-        simp [i]
-      · intro k hk hn
-        apply h k hk (by simpa using hn)
-        have : k ≤ r := by simpa [i] using hk
-        omega
-  | succ q =>
-      have hsecond : f (r + 15) = coeffs[r + 15]! * (q + 1) := by
-        have he : i - (r + 15) = 15 * q := by dsimp [i]; omega
-        simp [f, he, Nat.mul_comm 15]
-      have hne : r ≠ r + 15 := by omega
-      rw [hsub {r, r + 15}, sum_insert, sum_singleton, hfirst, hsecond]
-      · simpa using hne
-      · intro k hk
-        simp only [mem_insert, mem_singleton] at hk
-        simp only [mem_range]
-        dsimp [i]
-        omega
-      · intro k hk hn
-        simp only [mem_insert, mem_singleton, not_or] at hn
-        exact h k hk hn.1 hn.2
+private lemma num_rec (i : ℕ) :
+    (numeratorAt 5 (i + 30) : ℤ) =
+      2 * (numeratorAt 5 (i + 15) : ℤ) - (numeratorAt 5 i : ℤ) := by
+  have hq := peirce_quasiLinear 5 (by decide) (2 * i)
+  have h1 : 2 * (i + 15) = 2 * i + 1 * (5 * (5 + 1)) := by omega
+  have h2 : 2 * (i + 30) = 2 * i + 2 * (5 * (5 + 1)) := by omega
+  rcases hq with ⟨a, d, δ, h⟩ | h
+  · have h0 := h 0; simp at h0
+    have ha := h 1; rw [← h1] at ha
+    have hb := h 2; rw [← h2] at hb
+    unfold numeratorAt
+    rw [h0, ha, hb]
+    push_cast; ring
+  · have h0 := h 0; simp at h0
+    have ha := h 1; rw [← h1] at ha
+    have hb := h 2; rw [← h2] at hb
+    unfold numeratorAt
+    rw [h0, ha, hb]
+    norm_num
 
-theorem OMA.solution : type_of% @OMA.S_oeis_a071285_c2.main := by
-  have hb (q r : ℕ) (hr : r < 15) :
-      (numeratorAt 5 (15 * q + r) : ℤ) =
-        (coeffs[r]! : ℤ) * (q + 1) + (coeffs[r + 15]! : ℤ) * q := by
-    rw [stream_block q r hr]
-    push_cast
-    ring
-  constructor
-  · intro i
-    let q := i / 15
-    let r := i % 15
-    have hr : r < 15 := Nat.mod_lt _ (by decide)
-    have e0 : i = 15 * q + r := by dsimp [q, r]; omega
-    have e1 : i + 15 = 15 * (q + 1) + r := by omega
-    have e2 : i + 30 = 15 * (q + 2) + r := by omega
-    rw [e2, e1, e0, hb, hb, hb] <;> try exact hr
-    push_cast
-    ring
-  · intro i
-    let q := i / 15
-    let r := i % 15
-    have hr : r < 15 := Nat.mod_lt _ (by decide)
-    have he : i = 15 * q + r := by dsimp [q, r]; omega
-    change numeratorAt 5 i = gfCoeff 15 coeffs i
-    rw [he, stream_block q r hr, gf_block q r hr]
+private def pFix : List ℕ := [0, 0, 0, 0, 0, 1, 1, 1, 2, 2, 1, 3, 2, 3, 4, 2, 4, 5, 3, 1, 4, 3, 2, 3, 2, 1, 2, 1, 1, 1]
+
+private lemma gfCoeff_rec (i : ℕ) :
+    (gfCoeff 15 pFix (i + 30) : ℤ) =
+      2 * (gfCoeff 15 pFix (i + 15) : ℤ) - (gfCoeff 15 pFix i : ℤ) := by
+  have hlen : pFix.length = 30 := by decide
+  have htrim : ∀ m : ℕ, gfCoeff 15 pFix m =
+      ∑ k ∈ Finset.range 30, pFix[k]! *
+        (if k ≤ m ∧ (m - k) % 15 = 0 then (m - k) / 15 + 1 else 0) := by
+    intro m
+    unfold gfCoeff
+    symm
+    calc ∑ k ∈ Finset.range 30, pFix[k]! *
+            (if k ≤ m ∧ (m - k) % 15 = 0 then (m - k) / 15 + 1 else 0)
+        = ∑ k ∈ Finset.range (max 30 (m + 1)), pFix[k]! *
+            (if k ≤ m ∧ (m - k) % 15 = 0 then (m - k) / 15 + 1 else 0) := by
+          refine Finset.sum_subset (Finset.range_mono (le_max_left _ _)) fun k _ hk => ?_
+          have hge : pFix.length ≤ k := by rw [hlen]; exact Nat.le_of_not_lt (by simpa using hk)
+          simp [List.getElem!_eq_getElem?_getD, List.getElem?_eq_none hge]
+      _ = ∑ k ∈ Finset.range (m + 1), pFix[k]! *
+            (if k ≤ m ∧ (m - k) % 15 = 0 then (m - k) / 15 + 1 else 0) := by
+          symm
+          refine Finset.sum_subset (Finset.range_mono (le_max_right _ _)) fun k _ hk => ?_
+          have hgt : ¬ k ≤ m := by simp only [Finset.mem_range, not_lt] at hk; omega
+          simp [hgt]
+      _ = ∑ k ∈ Finset.range (m + 1), pFix[k]! *
+            (if (m - k) % 15 = 0 then (m - k) / 15 + 1 else 0) := by
+          refine Finset.sum_congr rfl fun k hk => ?_
+          have hle : k ≤ m := by simp only [Finset.mem_range] at hk; omega
+          simp [hle]
+  rw [htrim (i + 30), htrim (i + 15), htrim i]
+  simp only [Nat.cast_sum, Nat.cast_mul, Nat.cast_ite, Nat.cast_zero]
+  rw [Finset.mul_sum, ← Finset.sum_sub_distrib]
+  refine Finset.sum_congr rfl fun k hk => ?_
+  have hklt : k < 30 := Finset.mem_range.mp hk
+  rw [← mul_assoc, mul_comm 2, mul_assoc, ← mul_sub]
+  -- aligned
+  by_cases hle0 : k ≤ i
+  · have hle1 : k ≤ i + 15 := by omega
+    have hle2 : k ≤ i + 30 := by omega
+    have hm1 : (i + 15 - k) % 15 = (i - k) % 15 := by
+      rw [show i + 15 - k = (i - k) + 15 by omega, Nat.add_mod_right]
+    have hm2 : (i + 30 - k) % 15 = (i - k) % 15 := by
+      rw [show i + 30 - k = (i - k) + 2 * 15 by omega, Nat.add_mul_mod_self_right]
+    by_cases hd : (i - k) % 15 = 0
+    · have hq1 : (i + 15 - k) / 15 = (i - k) / 15 + 1 := by
+        rw [show i + 15 - k = (i - k) + 15 by omega, Nat.add_div_right _ (by decide)]
+      have hq2 : (i + 30 - k) / 15 = (i - k) / 15 + 2 := by
+        rw [show i + 30 - k = (i - k) + 2 * 15 by omega,
+          Nat.add_mul_div_right _ _ (by decide)]
+      simp only [hle0, hle1, hle2, hd, hm1, hm2, and_self, ↓reduceIte, hq1, hq2]
+      push_cast; ring
+    · simp [hle0, hle1, hle2, hd, hm1, hm2]
+  · by_cases hle1 : k ≤ i + 15
+    · have hle2 : k ≤ i + 30 := by omega
+      have hlt_p : i + 15 - k < 15 := by omega
+      have hm1 : (i + 15 - k) % 15 = 0 ↔ i + 15 - k = 0 := by
+        rw [Nat.mod_eq_of_lt hlt_p]
+      have hm2 : (i + 30 - k) % 15 = (i + 15 - k) % 15 := by
+        rw [show i + 30 - k = (i + 15 - k) + 15 by omega, Nat.add_mod_right]
+      by_cases hzero : i + 15 - k = 0
+      · have hq1 : (i + 15 - k) / 15 = 0 := by rw [hzero]
+        have hq2 : (i + 30 - k) / 15 = 1 := by
+          rw [show i + 30 - k = 15 by omega, Nat.div_self (by decide)]
+        have hm1' : (i + 15 - k) % 15 = 0 := hm1.mpr hzero
+        simp only [hle0, false_and, ↓reduceIte, hle1, hle2, hm1', hm2, and_self, hq1, hq2]
+        norm_num
+      · have hm1' : (i + 15 - k) % 15 ≠ 0 := fun hh => hzero (hm1.mp hh)
+        simp [hle0, hle1, hle2, hm1', hm2]
+    · have hle2 : k ≤ i + 30 := by omega
+      have hlt_p : i + 30 - k < 15 := by omega
+      have hm2 : (i + 30 - k) % 15 ≠ 0 := by
+        rw [Nat.mod_eq_of_lt hlt_p]; omega
+      simp [hle0, hle1, hle2, hm2]
+
+private lemma base_check : ∀ i : Fin 30, numeratorAt 5 i.val = gfCoeff 15 pFix i.val := by
+  decide
+
+private lemma num_eq_gf (i : ℕ) : numeratorAt 5 i = gfCoeff 15 pFix i := by
+  induction i using Nat.strong_induction_on with
+  | h i ih =>
+    by_cases hlt : i < 30
+    · exact base_check ⟨i, hlt⟩
+    · have hr1 := num_rec (i - 30)
+      have hr2 := gfCoeff_rec (i - 30)
+      rw [show i - 30 + 30 = i by omega] at hr1 hr2
+      have ih1 : numeratorAt 5 (i - 30 + 15) =
+          gfCoeff 15 pFix (i - 30 + 15) := ih _ (by omega)
+      have ih0 : numeratorAt 5 (i - 30) =
+          gfCoeff 15 pFix (i - 30) := ih _ (by omega)
+      omega
+
+end OMA.P_oeis_a071285_c2
+
+theorem OMA.solution : type_of% @OMA.S_oeis_a071285_c2.main :=
+  ⟨OMA.P_oeis_a071285_c2.num_rec, OMA.P_oeis_a071285_c2.num_eq_gf⟩
