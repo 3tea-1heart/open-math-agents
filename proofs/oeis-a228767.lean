@@ -1,11 +1,13 @@
 import OMAStatements.S_oeis_a228767
-import Mathlib
+
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/62d7e2ef2e840ce5eea183ac155ffbe095a4499a/proofs/oeis-a228767.lean
 
 open PowerSeries Finset OMA.S_oeis_a228767
-theorem U (k : ℕ) : term (k + 1) = -((2 * k + 1) * (2 + 4 ^ k) / 2 + bernoulli' (2 * k + 1)) := by
-  have h (x : ℚ) := congrArg (Polynomial.eval x) (Polynomial.sum_bernoulli (2 * k))
-  have g := Polynomial.bernoulli_eval_one_add (2 * k + 1) 1
-  simp only [Polynomial.eval_finsetSum, Polynomial.eval_monomial, Polynomial.eval_smul] at h
+open Polynomial in
+lemma U k : term (k + 1) = -((2 * k + 1) * (2 + 4 ^ k) / 2 + bernoulli' (2 * k + 1)) := by
+  have h x := congrArg (eval x) (sum_bernoulli (2 * k))
+  have g := bernoulli_eval_one_add (2 * k + 1) 1
+  simp only [eval_finsetSum, eval_monomial, eval_smul] at h
   have : term (k + 1) = ∑ i ∈ range (2 * k + 2), (((2 * k + 1).choose i : ℚ) • (Polynomial.bernoulli i).eval 1 + ((2 * k + 1).choose i : ℚ) • (Polynomial.bernoulli i).eval 2) * (-1 / 2) := by
     rw [term, transformed]
     refine sum_congr rfl fun i hi => ?_
@@ -14,7 +16,7 @@ theorem U (k : ℕ) : term (k + 1) = -((2 * k + 1) * (2 + 4 ^ k) / 2 + bernoulli
   rw [this, ← sum_mul, sum_add_distrib, sum_range_succ, h, sum_range_succ, h]
   norm_num [pow_mul] at *
   grind
-theorem V (k : ℕ) : term (k + 2) = (8 + 4 ^ (k + 2)) * (1 - 2 * (k + 2)) / 8 := by
+lemma V k : term (k + 2) = (8 + 4 ^ (k + 2)) * (1 - 2 * (k + 2)) / 8 := by
   rw [U, bernoulli'_eq_zero_of_odd (by simp) (by omega)]
   grind
 theorem OMA.solution : type_of% @OMA.S_oeis_a228767.main := by

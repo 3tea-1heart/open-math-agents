@@ -51,11 +51,11 @@ private theorem matching_glue (B : SimpleGraph Y) (D : X → Finset Y)
     have hA : matching.Adj (first k) (second k) :=
       ⟨hpair, by rw [first_class,second_class]⟩
     refine ⟨{first k,second k},{y,z},?_,?_,by simp [hpair,hyz],?_⟩
-    · simpa only [Finset.coe_insert, Finset.coe_singleton] using (matching.isClique_pair).mpr (fun _ => hA)
-    · simpa only [Finset.coe_insert, Finset.coe_singleton] using (B.isClique_pair).mpr (fun _ => hyz')
-    · have h1 := Finset.mem_inter.mp hy
-      have h2 := Finset.mem_inter.mp hz
-      simp [Finset.insert_subset_iff,h1.1,h1.2,h2.1,h2.2]
+    · simpa only [coe_insert, coe_singleton] using (matching.isClique_pair).2 (fun _ => hA)
+    · simpa only [coe_insert, coe_singleton] using (B.isClique_pair).2 (fun _ => hyz')
+    · have h1 := mem_inter.1 hy
+      have h2 := mem_inter.1 hz
+      simp [insert_subset_iff,h1.1,h1.2,h2.1,h2.2]
   have covered : ∀ y : Y, ∃ k : Fin 4, y ∈ common k := by
     intro y
     by_contra! hy
@@ -67,7 +67,7 @@ private theorem matching_glue (B : SimpleGraph Y) (D : X → Finset Y)
     have hn (k : Fin 4) : y ∉ D (f k) := by
       by_cases hd : y ∈ D (first k)
       · simp only [f,if_pos hd]
-        exact fun hs => hy k (Finset.mem_inter.mpr ⟨hd,hs⟩)
+        exact fun hs => hy k (mem_inter.2 ⟨hd,hs⟩)
       · simpa [f,hd] using hd
     have inj : Function.Injective f := by
       intro i j h
@@ -76,25 +76,25 @@ private theorem matching_glue (B : SimpleGraph Y) (D : X → Finset Y)
     let S := (univ : Finset (Fin 4)).map ⟨f,inj⟩
     have hi : matchingᶜ.IsClique (S : Set X) := by
       intro u hu v hv hne
-      obtain ⟨i,_,rfl⟩ := Finset.mem_map.mp hu
-      obtain ⟨j,_,rfl⟩ := Finset.mem_map.mp hv
+      obtain ⟨i,_,rfl⟩ := mem_map.1 hu
+      obtain ⟨j,_,rfl⟩ := mem_map.1 hv
       refine ⟨hne,fun ha => ?_⟩
       have same := ha.2
       change (f i).val / 2 = (f j).val / 2 at same
       rw [fc,fc] at same
       exact hne (congrArg f (Fin.ext same))
     obtain ⟨i,hi',j,hj,hij⟩ := hcover S {y} hi (by simp) (by simp [S])
-    obtain ⟨k,_,rfl⟩ := Finset.mem_map.mp hi'
-    rw [Finset.mem_singleton.mp hj] at hij
+    obtain ⟨k,_,rfl⟩ := mem_map.1 hi'
+    rw [mem_singleton.1 hj] at hij
     exact hn k hij
   have eq : (univ : Finset (Fin 4)).biUnion common = (univ : Finset Y) := by
-    apply Finset.eq_univ_of_forall
+    apply eq_univ_of_forall
     intro y
     obtain ⟨k,hk⟩ := covered y
-    exact Finset.mem_biUnion.mpr ⟨k,Finset.mem_univ _,hk⟩
-  have hc := Finset.card_biUnion_le (s := (univ : Finset (Fin 4))) (t := common)
-  rw [eq,Finset.card_univ,Fintype.card_fin] at hc
-  have H := Finset.sum_le_sum (s := (univ : Finset (Fin 4)))
+    exact mem_biUnion.2 ⟨k,mem_univ _,hk⟩
+  have hc := card_biUnion_le (s := (univ : Finset (Fin 4))) (t := common)
+  rw [eq,card_univ,Fintype.card_fin] at hc
+  have H := sum_le_sum (s := (univ : Finset (Fin 4)))
     (fun k _ => few k)
   simp at H
   omega
@@ -122,11 +122,11 @@ private theorem mem_pull {A A' : SimpleGraph X} {B B' : SimpleGraph Y}
   change j ∈ (D (p i)).map q.symm.toEmbedding.toEmbedding ↔ _
   constructor
   · rintro hj
-    obtain ⟨k, hk, e⟩ := Finset.mem_map.mp hj
+    obtain ⟨k, hk, e⟩ := mem_map.1 hj
     change q.symm k = j at e
     simpa [← e] using hk
   · intro hj
-    exact Finset.mem_map.mpr ⟨q j, hj, q.symm_apply_apply j⟩
+    exact mem_map.2 ⟨q j, hj, q.symm_apply_apply j⟩
 
 private theorem pull_comp {A : SimpleGraph X} {B : SimpleGraph Y}
     (p p' : A ≃g A) (q q' : B ≃g B) (D : X → Finset Y) :
@@ -152,9 +152,9 @@ private theorem map_clique {V W : Type} {G : SimpleGraph V} {H : SimpleGraph W}
     (e : G ↪g H) {S : Finset V} (hS : G.IsClique ↑S) :
     H.IsClique ↑(S.map e.toEmbedding) := by
   intro a ha b hb hab
-  obtain ⟨i, hi, rfl⟩ := Finset.mem_map.mp ha
-  obtain ⟨j, hj, rfl⟩ := Finset.mem_map.mp hb
-  exact e.map_adj_iff.mpr (hS hi hj (fun eq => hab (congrArg e eq)))
+  obtain ⟨i, hi, rfl⟩ := mem_map.1 ha
+  obtain ⟨j, hj, rfl⟩ := mem_map.1 hb
+  exact e.map_adj_iff.2 (hS hi hj (fun eq => hab (congrArg e eq)))
 
 private theorem pulled_row {A A' : SimpleGraph X} {B B' : SimpleGraph Y}
     (p : A ≃g A') (q : B ≃g B') (D : X → Finset Y)
@@ -166,9 +166,9 @@ private theorem pulled_row {A A' : SimpleGraph X} {B B' : SimpleGraph Y}
   · exact map_clique (Embedding.complEquiv q.symm.toEmbedding) hT.isClique
   · rw [Finset.disjoint_left]
     intro j hj hDj
-    obtain ⟨k, hk, rfl⟩ := Finset.mem_map.mp hj
-    have h := (mem_pull p q D i (q.symm k)).mp hDj
-    exact Finset.disjoint_left.mp hd hk (by simpa using h)
+    obtain ⟨k, hk, rfl⟩ := mem_map.1 hj
+    have h := (mem_pull p q D i (q.symm k)).1 hDj
+    exact Finset.disjoint_left.1 hd hk (by simpa using h)
 
 private theorem pulled_cover {A A' : SimpleGraph X} {B B' : SimpleGraph Y}
     (p : A ≃g A') (q : B ≃g B') (D : X → Finset Y)
@@ -180,9 +180,9 @@ private theorem pulled_cover {A A' : SimpleGraph X} {B B' : SimpleGraph Y}
   obtain ⟨i, hi, j, hj, hD⟩ := h (S.map p.toEmbedding.toEmbedding)
     (T.map q.toEmbedding.toEmbedding) (map_clique (Embedding.complEquiv p.toEmbedding) hS)
     (map_clique (Embedding.complEquiv q.toEmbedding) hT) (by simpa using hcard)
-  obtain ⟨u, hu, rfl⟩ := Finset.mem_map.mp hi
-  obtain ⟨v, hv, rfl⟩ := Finset.mem_map.mp hj
-  exact ⟨u, hu, v, hv, (mem_pull p q D u v).mpr hD⟩
+  obtain ⟨u, hu, rfl⟩ := mem_map.1 hi
+  obtain ⟨v, hv, rfl⟩ := mem_map.1 hj
+  exact ⟨u, hu, v, hv, (mem_pull p q D u v).2 hD⟩
 
 private theorem pull_red {A A' : SimpleGraph X} {B B' : SimpleGraph Y}
     (p : A ≃g A') (q : B ≃g B') (D : X → Finset Y)
@@ -194,9 +194,9 @@ private theorem pull_red {A A' : SimpleGraph X} {B B' : SimpleGraph Y}
   refine ⟨S.map p.toEmbedding.toEmbedding, T.map q.toEmbedding.toEmbedding,
     map_clique p.toEmbedding hS, map_clique q.toEmbedding hT, by simpa using hcard, ?_⟩
   intro i hi j hj
-  obtain ⟨u, hu, rfl⟩ := Finset.mem_map.mp hi
-  obtain ⟨v, hv, rfl⟩ := Finset.mem_map.mp hj
-  exact (mem_pull p q D u v).mp (hD u hu hv)
+  obtain ⟨u, hu, rfl⟩ := mem_map.1 hi
+  obtain ⟨v, hv, rfl⟩ := mem_map.1 hj
+  exact (mem_pull p q D u v).1 (hD u hu hv)
 
 end RamseyGlue
 
@@ -247,74 +247,36 @@ local instance (i j k l : Fin 16) : Decidable (noFour i j k l) := by
   unfold noFour
   infer_instance
 
+theorem ckd1 (ν0 : _) (h : ∀ j k l, noFour ν0 j k l := by decide +kernel) :
+    ∀ j k l, noFour ν0 j k l := h
+
 set_option maxHeartbeats 0 in
+section
 set_option maxRecDepth 100000 in
-private theorem bSmall0 : ∀ j k l, noFour 0 j k l := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-private theorem bSmall1 : ∀ j k l, noFour 1 j k l := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-private theorem bSmall2 : ∀ j k l, noFour 2 j k l := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-private theorem bSmall3 : ∀ j k l, noFour 3 j k l := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-private theorem bSmall4 : ∀ j k l, noFour 4 j k l := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-private theorem bSmall5 : ∀ j k l, noFour 5 j k l := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-private theorem bSmall6 : ∀ j k l, noFour 6 j k l := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-private theorem bSmall7 : ∀ j k l, noFour 7 j k l := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-private theorem bSmall8 : ∀ j k l, noFour 8 j k l := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-private theorem bSmall9 : ∀ j k l, noFour 9 j k l := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-private theorem bSmall10 : ∀ j k l, noFour 10 j k l := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-private theorem bSmall11 : ∀ j k l, noFour 11 j k l := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-private theorem bSmall12 : ∀ j k l, noFour 12 j k l := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-private theorem bSmall13 : ∀ j k l, noFour 13 j k l := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-private theorem bSmall14 : ∀ j k l, noFour 14 j k l := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-private theorem bSmall15 : ∀ j k l, noFour 15 j k l := by decide +kernel
+section
+private def bSmall0 := ckd1 0
+private def bSmall1 := ckd1 1
+private def bSmall2 := ckd1 2
+private def bSmall3 := ckd1 3
+private def bSmall4 := ckd1 4
+private def bSmall5 := ckd1 5
+private def bSmall6 := ckd1 6
+private def bSmall7 := ckd1 7
+private def bSmall8 := ckd1 8
+private def bSmall9 := ckd1 9
+private def bSmall10 := ckd1 10
+private def bSmall11 := ckd1 11
+private def bSmall12 := ckd1 12
+private def bSmall13 := ckd1 13
+private def bSmall14 := ckd1 14
+private def bSmall15 := ckd1 15
+end
+end
 
 
 private theorem bSmall (i : Fin 16) : ∀ j k l, noFour i j k l := by
   fin_cases i
-  · exact bSmall0
-  · exact bSmall1
-  · exact bSmall2
-  · exact bSmall3
-  · exact bSmall4
-  · exact bSmall5
-  · exact bSmall6
-  · exact bSmall7
-  · exact bSmall8
-  · exact bSmall9
-  · exact bSmall10
-  · exact bSmall11
-  · exact bSmall12
-  · exact bSmall13
-  · exact bSmall14
-  · exact bSmall15
+  exacts [bSmall0, bSmall1, bSmall2, bSmall3, bSmall4, bSmall5, bSmall6, bSmall7, bSmall8, bSmall9, bSmall10, bSmall11, bSmall12, bSmall13, bSmall14, bSmall15]
 
 
 private theorem lengthFour {α : Type} (L : List α) (h : L.length = 4) :

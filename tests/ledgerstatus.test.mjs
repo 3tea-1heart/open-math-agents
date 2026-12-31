@@ -460,6 +460,9 @@ test("snapshots: allowlisted fields only, each of its kind; upstream text never 
   db.prepare("INSERT OR REPLACE INTO sub_meta (k, v) VALUES ('sender_status', ?)").run(JSON.stringify({ error: GHP, red: false,
     last_run: "exit 1 " + PSQL_SECRET, errors: Array.from({ length: 30 }, () => "no_finished_run") }));
   const s2 = (await get()).body.sender;
+  db.prepare("INSERT OR REPLACE INTO sub_meta (k, v) VALUES ('sender_status', ?)").run(JSON.stringify({ red: false,
+    dead_prs: { at: ISO(-60_000), opened: 0, open: -1, undecided: PSQL_SECRET, log: PSQL_ERROR } }));
+  assert.deepEqual((await get()).body.sender, { red: false, dead_prs: { at: ISO(-60_000), opened: 0, open: null, undecided: null } });
   assert.deepEqual(s2, { red: false, error: "other", errors: Array(20).fill("no_finished_run"), last_run: null });
   db.prepare("INSERT OR REPLACE INTO sub_meta (k, v) VALUES ('credit_check_last', ?)").run(JSON.stringify({ error: GHP, errors: [GHP] }));
   const c2 = await (await route.GET(new Request("https://example.test/api/ledger-status"))).text();
@@ -724,7 +727,7 @@ test("recheck: a time not in the writer's shape is never ordered or echoed (time
   assert.equal(b.would_credit_last_hour.accepted, 3); assert.equal(b.ledger_known.known, true); assert.equal(b.mirror_lag.pending, 1);
 });
 
-test("recheck: read only when asked for; the status sampler's call (no parts) sends no such statement and has no such key", async t => {
+test("recheck is opt-in and the operations sampler skips unused acceptance counts", async t => {
   const { db, dbx } = await fullDb(); t.after(() => db.close());
   recheckRow(db, 900_401, "ok", "2026-12-23T10:00:00.000Z");
   const sw = { shadow: true, credit: false, kill: false, versionId: null };
@@ -732,6 +735,10 @@ test("recheck: read only when asked for; the status sampler's call (no parts) se
   const plain = await ledgerStatus(dbx, sw, NOW);
   assert.ok(!("recheck" in plain));
   assert.equal(SENT.filter((s) => /recheck/.test(s)).length, 0);
+  SENT.length = 0;
+  const sample = await ledgerStatus(dbx, sw, NOW, { acceptStats: false });
+  assert.deepEqual(sample, { ...plain, would_credit_last_hour: null, mirror_parked: null, mirror_lag: null });
+  assert.equal(SENT.length, 3, "ledger state, metadata and the pending row for path reservation");
   const asked = await ledgerStatus(dbx, sw, NOW, { recheck: true });
   assert.deepEqual(asked.recheck, { ok: 1, mismatch: 0, ok_since_last_mismatch: 1, last_mismatch_at: null, last_at: "2026-12-23T10:00:00.000Z" });
   const { recheck: _r, ...rest } = asked;

@@ -7,7 +7,7 @@
 //   ... --fresh                                      start from nothing instead of adding to the list that is there
 // It writes content/neurology/problems.json and meta.json (the counts of the menu and the home card), and keeps existing.json as
 // it is. The draft of a Lean statement is not typed into an entry: it is the file content/neurology/drafts/<id>.lean.txt,
-// marked "DRAFT, NOT COMPILED", copied into the entry's lean_draft.
+// marked "DRAFT.", copied into the entry's lean_draft.
 // It does NOT write data/cs_lean.json, the permanent record that tools/lint.py reads: recording the ids of this section there is a
 // separate step, taken with the infrastructure team (--record-preview prints what that step would add, and writes nothing).
 // Nothing is written when anything is wrong.
@@ -27,7 +27,7 @@ const J = (f, otherwise) => (fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, "u
 export const FORBIDDEN = /\b(?:DNA|RNA|genes?|genetic\w*|genom\w*|protein\w*|molecul\w*|patients?|clinical\w*|diagnos\w*|treatments?|therap\w*|drugs?|medication\w*|dementia|diseases?|Alzheimer\w*|Parkinson\w*)\b/i;
 export const OPEN_AS_OF = /\b[Oo]pen as of (?:\d{1,2} )?(?:January|February|March|April|May|June|July|August|September|October|November|December) \d{4}\b/;
 /** The first line every draft file has to carry. */
-export const DRAFT_MARK = "DRAFT, NOT COMPILED.";
+export const DRAFT_MARK = "DRAFT.";
 
 /** The names of the fields still on the vote list (lib/votefields.ts): no entry may take one as its field. */
 export function voteNames() {

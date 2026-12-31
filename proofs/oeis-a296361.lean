@@ -1,341 +1,133 @@
 import OMAStatements.S_oeis_a296361
 
-open PowerSeries
+-- The rational Newton basis also handles the divisor sum before natural division.
+open OMA.S_oeis_a296361 PowerSeries Finset
 
-namespace A296361Aux
-open OMA.S_oeis_a296361
+namespace A296361
 
-theorem ch2 (m : ℕ) : 2 * Nat.choose (m + 2) 2 = (m + 2) * (m + 1) := by
-  have h1 := Nat.add_one_mul_choose_eq (m + 1) 1
-  have h2 := Nat.add_one_mul_choose_eq m 0
-  simp only [Nat.choose_zero_right, Nat.choose_one_right] at h1 h2
-  nlinarith
+-- B x j is the polynomial binomial (x+j choose j).
+def B (x : ℚ) : ℕ → ℚ
+  | 0 => 1
+  | j+1 => B x j * (x+j+1) / (j+1)
 
-theorem ch3 (m : ℕ) : 6 * Nat.choose (m + 3) 3 = (m + 3) * (m + 2) * (m + 1) := by
-  have := Nat.add_one_mul_choose_eq (m + 2) 2
-  have := ch2 m
-  nlinarith
+lemma bin (n j : ℕ) : ((n+j).choose j : ℚ) = B n j := by
+  induction j with
+  | zero => simp [B]
+  | succ j ih =>
+    rw [B,← ih,Nat.add_succ,eq_div_iff (by positivity)]
+    have h := congrArg (Nat.cast (R := ℚ)) (Nat.add_one_mul_choose_eq (n+j) j)
+    push_cast at h
+    exact h.symm.trans (mul_comm _ _)
 
-theorem ch4 (m : ℕ) : 24 * Nat.choose (m + 4) 4 = (m + 4) * (m + 3) * (m + 2) * (m + 1) := by
-  have := Nat.add_one_mul_choose_eq (m + 3) 3
-  have := ch3 m
-  nlinarith
+def flag (d n : ℕ) := if d ∣ n then 1 else 0
 
-theorem ch5 (m : ℕ) :
-    120 * Nat.choose (m + 5) 5 = (m + 5) * (m + 4) * (m + 3) * (m + 2) * (m + 1) := by
-  have := Nat.add_one_mul_choose_eq (m + 4) 4
-  have := ch4 m
-  nlinarith
+def raw (i k : ℕ) :=
+  ∑ d ∈ (Nat.gcd i k).divisors, d.totient * ((i+k)/d).choose (i/d)
 
-theorem qch2 (m : ℕ) : (Nat.choose (m + 2) 2 : ℚ) = (m + 2) * (m + 1) / 2 := by
-  have := ch2 m; rw [eq_div_iff (by norm_num)]; exact_mod_cast (by linarith : _)
-theorem qch3 (m : ℕ) : (Nat.choose (m + 3) 3 : ℚ) = (m + 3) * (m + 2) * (m + 1) / 6 := by
-  have := ch3 m; rw [eq_div_iff (by norm_num)]; exact_mod_cast (by linarith : _)
-theorem qch4 (m : ℕ) : (Nat.choose (m + 4) 4 : ℚ) = (m + 4) * (m + 3) * (m + 2) * (m + 1) / 24 := by
-  have := ch4 m; rw [eq_div_iff (by norm_num)]; exact_mod_cast (by linarith : _)
-theorem qch5 (m : ℕ) :
-    (Nat.choose (m + 5) 5 : ℚ) = (m + 5) * (m + 4) * (m + 3) * (m + 2) * (m + 1) / 120 := by
-  have := ch5 m; rw [eq_div_iff (by norm_num)]; exact_mod_cast (by linarith : _)
+-- Sum over divisors of i, keeping the dependence on n only in a polynomial
+-- and the divisibility test. The highest binomial factor cancels i+k.
+lemma splitU (i k : ℕ) (hi : 0 < i) : (raw i k : ℚ)/(i+k) =
+    ∑ d ∈ range (i+1), if d ∣ i then
+      (flag d k : ℚ) * d.totient * B (k/d) (i/d-1) / i else 0 := by
+  rw [← sum_filter,Nat.filter_dvd_eq_divisors hi.ne']
+  have t : (Nat.gcd i k).divisors = i.divisors.filter (· ∣ k) := by
+    ext d
+    simp [Nat.mem_divisors,Nat.dvd_gcd_iff,(Nat.gcd_pos_of_pos_left k hi).ne',hi.ne']
+  simp only [raw,Nat.cast_sum,Nat.cast_mul]
+  rw [t,div_eq_mul_inv,sum_mul,sum_filter]
+  refine sum_congr rfl fun d hd => ?_
+  by_cases h : d ∣ k
+  · have u := (Nat.mem_divisors.mp hd).1
+    have hd' := Nat.pos_of_dvd_of_pos u hi
+    obtain ⟨m,rfl⟩ := u
+    obtain ⟨l,rfl⟩ := h
+    cases m with
+    | zero => simp at hi
+    | succ m =>
+      rw [if_pos (dvd_mul_right _ _),flag,if_pos (dvd_mul_right _ _),← mul_add,
+        Nat.mul_div_cancel_left _ hd',Nat.mul_div_cancel_left _ hd',Nat.add_comm _ l,
+        bin,B,Nat.succ_sub_one]
+      push_cast
+      field_simp
+      ring
+  · simp [flag,h]
 
-theorem divQ {S d : ℕ} (q : ℤ) (hd : 0 < d) (h : (S : ℚ) = (q : ℚ) * d) :
-    ((S / d : ℕ) : ℚ) = q := by
-  have h' : (S : ℤ) = q * d := by exact_mod_cast h
-  have hq : 0 ≤ q := by
-    by_contra hneg
-    push Not at hneg
-    have : q * (d : ℤ) < 0 := mul_neg_of_neg_of_pos hneg (by exact_mod_cast hd)
-    omega
-  lift q to ℕ using hq
-  have : S = q * d := by exact_mod_cast h'
-  rw [Nat.div_eq_of_eq_mul_left hd this]
-  simp
+def weight (n : ℕ) : ℕ → ℕ
+  | 2 => 120*(2*n+1)
+  | 3 => 60*(3*n^2+3*n+2)
+  | 4 => 5*(2*n+3)*(2*n+2)*(2*n+1)+30*(n+1)+60*flag 2 n
+  | 5 => (n+1)*(n+2)*(n+3)*(n+4)+96*flag 5 n
+  | _ => 120
 
-theorem U0 (n : ℕ) (hn : 1 ≤ n) : U 0 (n * 6) = 1 := by
-  unfold U
-  simp only [Nat.gcd_zero_left, zero_add, Nat.zero_div, Nat.choose_zero_right, mul_one]
-  rw [Nat.sum_totient]
-  exact Nat.div_self (by omega)
+-- Reducing n modulo 120 preserves the polynomial and both flags modulo 120.
+lemma integral (i n : ℕ) (hi : i ≤ 6) : 120 ∣ weight n i := by
+  have t : ∀ j : Fin 7, ∀ r : Fin 120, 120 ∣ weight r j := by decide +kernel
+  have e := (Nat.mod_modEq n 120).symm
+  have f (d : ℕ) (hd : d ∣ 120) : flag d n = flag d (n%120) := by
+    simp [flag,Nat.dvd_iff_mod_eq_zero,Nat.mod_mod_of_dvd _ hd]
+  apply Nat.modEq_zero_iff_dvd.mp
+  refine Nat.ModEq.trans ?_ (Nat.modEq_zero_iff_dvd.mpr (t ⟨i,by omega⟩ ⟨n%120,by omega⟩))
+  change weight n i ≡ weight (n%120) i [MOD 120]
+  interval_cases i <;> simp only [weight,f 2 (by decide),f 5 (by decide)] <;> gcongr
 
-theorem U1 (n : ℕ) : U 1 (n * 5) = 1 := by
-  unfold U
-  simp only [Nat.gcd_one_left, Nat.divisors_one, Finset.sum_singleton, Nat.totient_one,
-    Nat.div_one, one_mul, Nat.choose_one_right]
-  exact Nat.div_self (by omega)
+lemma scaled (i n : ℕ) (hi : i ≤ 6) (hn : 2 ≤ n) :
+    120 * U i (n*(6-i)) = weight n i := by
+  by_cases hz : i = 0
+  · subst i
+    simp only [U,Nat.gcd_zero_left,zero_add,Nat.zero_div,Nat.choose_zero_right,
+      mul_one,Nat.sum_totient,Nat.div_self (show 0 < n*(6-0) by omega)]
+    rfl
+  have s : (raw i (n*(6-i)) : ℚ) / (i+↑(n*(6-i))) = ↑(weight n i/120 : ℕ) := by
+    rw [splitU _ _ (by omega),Nat.cast_div (integral i n hi) (by norm_num)]
+    interval_cases i <;>
+      simp [sum_range_succ,B,weight,show Nat.totient 3 = 2 by decide,
+        show Nat.totient 4 = 2 by decide,show Nat.totient 5 = 4 by decide,
+        show Nat.totient 6 = 2 by decide,flag,
+        show 2 ∣ n*4 from dvd_mul_of_dvd_right (by decide) _,show 4 ∣ n*2 ↔ 2 ∣ n by omega] <;> first | contradiction | ring1 | split_ifs <;> ring
+  have h : raw i (n*(6-i)) = weight n i / 120 * (i+n*(6-i)) := by
+    exact_mod_cast (div_eq_iff (by positivity)).mp s
+  change 120 * (raw i (n*(6-i))/(i+n*(6-i))) = _
+  rw [h,Nat.mul_div_cancel _ (by omega),Nat.mul_div_cancel' (integral i n hi)]
 
-theorem U6 : U 6 0 = 1 := by decide
+lemma count (n : ℕ) (hn : 2 ≤ n) : (a n : ℚ) = ↑(∑ i ∈ range 7, weight n i)/60 := by
+  have H : 60 * a n = ∑ i ∈ range 7, weight n i := by
+    rw [a,if_neg (by omega),← mul_assoc,show 60*2=120 by decide,mul_sum]
+    exact sum_congr rfl fun i hi => scaled i n (by simp at hi; omega) hn
+  rw [eq_div_iff (by norm_num),mul_comm]
+  exact_mod_cast H
 
-theorem U2 (n : ℕ) : U 2 (n * 4) = 2 * n + 1 := by
-  unfold U
-  have hg : Nat.gcd 2 (n * 4) = 2 := Nat.gcd_eq_left ⟨2 * n, by ring⟩
-  rw [hg, show Nat.divisors 2 = {1, 2} by decide, Finset.sum_pair (by decide)]
-  have e : (2 + n * 4) / 2 = 2 * n + 1 := by omega
-  rw [e, show (2 + n * 4) / 1 = (4 * n) + 2 by omega]
-  have := ch2 (4 * n)
-  simp only [Nat.totient_one, Nat.totient_two, one_mul, Nat.div_one, Nat.div_self two_pos,
-    Nat.choose_one_right]
-  apply Nat.div_eq_of_eq_mul_left (by omega)
-  nlinarith
-
-theorem U3 (n : ℕ) : (U 3 (n * 3) : ℚ) = (3 * n ^ 2 + 3 * n + 2) / 2 := by
-  unfold U
-  have hg : Nat.gcd 3 (n * 3) = 3 := Nat.gcd_eq_left ⟨n, by ring⟩
-  rw [hg, show Nat.divisors 3 = {1, 3} by decide, Finset.sum_pair (by decide)]
-  rw [show (3 + n * 3) / 3 = n + 1 by omega, show (3 + n * 3) / 1 = (3 * n) + 3 by omega]
-  simp only [Nat.totient_one, one_mul, Nat.div_one, Nat.div_self three_pos, Nat.choose_one_right,
-    show Nat.totient 3 = 2 by decide]
-  rw [divQ (3 * (Nat.choose (n + 2) 2 : ℤ) - 3 * (n + 1) + 1) (by omega)]
-  · push_cast; rw [qch2]; ring
-  · push_cast; rw [qch3, qch2]; push_cast; ring
-
-theorem U4 (n : ℕ) : (U 4 (n * 2) : ℚ) =
-    (2 * n + 3) * (2 * n + 2) * (2 * n + 1) / 24 + (n + 1) / 4 +
-      (if n % 2 = 0 then 1 / 2 else 0) := by
-  unfold U
-  obtain ⟨s, rfl | rfl⟩ := Nat.even_or_odd' n
-  · have hg : Nat.gcd 4 (2 * s * 2) = 4 := Nat.gcd_eq_left ⟨s, by ring⟩
-    rw [hg, show Nat.divisors 4 = {1, 2, 4} by decide, Finset.sum_insert (by decide),
-      Finset.sum_pair (by decide)]
-    rw [show (4 + 2 * s * 2) / 4 = s + 1 by omega, show (4 + 2 * s * 2) / 2 = 2 * s + 2 by omega,
-      show (4 + 2 * s * 2) / 1 = 4 * s + 4 by omega]
-    simp only [Nat.totient_one, one_mul, Nat.div_one, Nat.totient_two, Nat.choose_one_right,
-      show Nat.totient 4 = 2 by decide, show (4 : ℕ) / 4 = 1 by rfl, show (4 : ℕ) / 2 = 2 by rfl]
-    rw [divQ (16 * (Nat.choose (s + 3) 3 : ℤ) - 24 * (Nat.choose (s + 2) 2 : ℤ) + 9 * (s + 1))
-      (by omega)]
-    · push_cast; rw [qch3, qch2, if_pos (by omega)]; ring
-    · push_cast; rw [qch3, qch2, qch4, qch2]; push_cast; ring
-  · have hg : Nat.gcd 4 ((2 * s + 1) * 2) = 2 := by
-      rw [show (4 : ℕ) = 2 * 2 from rfl, Nat.gcd_mul_right,
-        (Nat.coprime_two_left).2 (odd_two_mul_add_one s)]
-    rw [hg, show Nat.divisors 2 = {1, 2} by decide, Finset.sum_pair (by decide)]
-    rw [show (4 + (2 * s + 1) * 2) / 2 = 2 * s + 3 by omega,
-      show (4 + (2 * s + 1) * 2) / 1 = 4 * s + 6 by omega]
-    simp only [Nat.totient_one, one_mul, Nat.div_one, Nat.totient_two,
-      show (4 : ℕ) / 2 = 2 by rfl]
-    rw [divQ (16 * (Nat.choose (s + 3) 3 : ℤ) - 16 * (Nat.choose (s + 2) 2 : ℤ) + 3 * (s + 1))
-      (by omega)]
-    · push_cast; rw [qch3, qch2, if_neg (by omega)]; ring
-    · push_cast
-      rw [show 4 * s + 6 = (4 * s + 2) + 4 by ring, show 2 * s + 3 = (2 * s + 1) + 2 by ring,
-        qch3, qch2, qch4, qch2]; push_cast; ring
-
-theorem U5 (n : ℕ) : (U 5 (n * 1) : ℚ) =
-    (n + 4) * (n + 3) * (n + 2) * (n + 1) / 120 + (if n % 5 = 0 then 4 / 5 else 0) := by
-  unfold U
-  rw [mul_one]
-  obtain ⟨s, r, hr, rfl⟩ : ∃ s r, r < 5 ∧ n = 5 * s + r := ⟨n / 5, n % 5, Nat.mod_lt _ (by norm_num), (Nat.div_add_mod n 5).symm⟩
-  interval_cases r
-  · have hg : Nat.gcd 5 (5 * s + 0) = 5 := Nat.gcd_eq_left ⟨s, by ring⟩
-    rw [hg, show Nat.divisors 5 = {1, 5} by decide, Finset.sum_pair (by decide)]
-    rw [show (5 + (5 * s + 0)) / 5 = s + 1 by omega, show (5 + (5 * s + 0)) / 1 = 5 * s + 5 by omega]
-    simp only [Nat.totient_one, one_mul, Nat.div_one, Nat.choose_one_right, Nat.div_self (show 0 < 5 by norm_num),
-      show Nat.totient 5 = 4 by decide]
-    rw [divQ (125 * (Nat.choose (s + 4) 4 : ℤ) - 250 * (Nat.choose (s + 3) 3 : ℤ)
-        + 150 * (Nat.choose (s + 2) 2 : ℤ) - 25 * (s + 1) + 1) (by omega)]
-    · push_cast; rw [qch4, qch3, qch2, if_pos (by omega)]; ring
-    · push_cast; rw [qch4, qch3, qch2, show 5 * s + 5 = 5 * s + 0 + 5 by ring, qch5]; push_cast; ring
-  · have hg : Nat.gcd 5 (5 * s + 1) = 1 := by
-      rw [Nat.gcd_rec, show (5 * s + 1) % 5 = 1 by omega]; rfl
-    rw [hg, Nat.divisors_one, Finset.sum_singleton]
-    simp only [Nat.totient_one, one_mul, Nat.div_one]
-    rw [divQ (125 * (Nat.choose (s + 4) 4 : ℤ) - 225 * (Nat.choose (s + 3) 3 : ℤ)
-        + 115 * (Nat.choose (s + 2) 2 : ℤ) - 14 * (s + 1)) (by omega)]
-    · push_cast; rw [qch4, qch3, qch2, if_neg (by omega)]; ring
-    · push_cast
-      rw [qch4, qch3, qch2, show 5 + (5 * s + 1) = (5 * s + 1) + 5 by ring, qch5]
-      push_cast; ring
-  · have hg : Nat.gcd 5 (5 * s + 2) = 1 := by
-      rw [Nat.gcd_rec, show (5 * s + 2) % 5 = 2 by omega]; rfl
-    rw [hg, Nat.divisors_one, Finset.sum_singleton]
-    simp only [Nat.totient_one, one_mul, Nat.div_one]
-    rw [divQ (125 * (Nat.choose (s + 4) 4 : ℤ) - 200 * (Nat.choose (s + 3) 3 : ℤ)
-        + 85 * (Nat.choose (s + 2) 2 : ℤ) - 7 * (s + 1)) (by omega)]
-    · push_cast; rw [qch4, qch3, qch2, if_neg (by omega)]; ring
-    · push_cast
-      rw [qch4, qch3, qch2, show 5 + (5 * s + 2) = (5 * s + 2) + 5 by ring, qch5]
-      push_cast; ring
-  · have hg : Nat.gcd 5 (5 * s + 3) = 1 := by
-      rw [Nat.gcd_rec, show (5 * s + 3) % 5 = 3 by omega]; rfl
-    rw [hg, Nat.divisors_one, Finset.sum_singleton]
-    simp only [Nat.totient_one, one_mul, Nat.div_one]
-    rw [divQ (125 * (Nat.choose (s + 4) 4 : ℤ) - 175 * (Nat.choose (s + 3) 3 : ℤ)
-        + 60 * (Nat.choose (s + 2) 2 : ℤ) - 3 * (s + 1)) (by omega)]
-    · push_cast; rw [qch4, qch3, qch2, if_neg (by omega)]; ring
-    · push_cast
-      rw [qch4, qch3, qch2, show 5 + (5 * s + 3) = (5 * s + 3) + 5 by ring, qch5]
-      push_cast; ring
-  · have hg : Nat.gcd 5 (5 * s + 4) = 1 := by
-      rw [Nat.gcd_rec, show (5 * s + 4) % 5 = 4 by omega]; rfl
-    rw [hg, Nat.divisors_one, Finset.sum_singleton]
-    simp only [Nat.totient_one, one_mul, Nat.div_one]
-    rw [divQ (125 * (Nat.choose (s + 4) 4 : ℤ) - 150 * (Nat.choose (s + 3) 3 : ℤ)
-        + 40 * (Nat.choose (s + 2) 2 : ℤ) - 1 * (s + 1)) (by omega)]
-    · push_cast; rw [qch4, qch3, qch2, if_neg (by omega)]; ring
-    · push_cast
-      rw [qch4, qch3, qch2, show 5 + (5 * s + 4) = (5 * s + 4) + 5 by ring, qch5]
-      push_cast; ring
-
-
-def e2 (n : ℕ) : ℚ := if n % 2 = 0 then 1 else 0
-def e5 (n : ℕ) : ℚ := if n % 5 = 0 then 1 else 0
-
-def P (n : ℕ) : ℚ := 2 * (3 + (2 * n + 1) + (3 * n ^ 2 + 3 * n + 2) / 2 +
-  (2 * n + 3) * (2 * n + 2) * (2 * n + 1) / 24 + (n + 1) / 4 +
-  (n + 4) * (n + 3) * (n + 2) * (n + 1) / 120)
-
-def F (n : ℕ) : ℚ := P n + e2 n + 8 / 5 * e5 n
-
-theorem aF (n : ℕ) (hn : 2 ≤ n) : (a n : ℚ) = F n := by
-  unfold a
-  rw [if_neg (by omega)]
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add]
-  rw [show 6 - 0 = 6 from rfl, show 6 - 1 = 5 from rfl, show 6 - 2 = 4 from rfl,
-    show 6 - 3 = 3 from rfl, show 6 - 4 = 2 from rfl, show 6 - 5 = 1 from rfl,
-    show 6 - 6 = 0 from rfl, mul_zero, U0 n (by omega), U1, U2, U6]
+set_option maxHeartbeats 1800000 in
+lemma recQ (n : ℕ) (hn : n > 11) : (a n : ℚ) =
+    3*(a (n-1):ℚ)-2*a (n-2)-2*a (n-3)+3*a (n-4)-3*a (n-6)+2*a (n-7)+2*a (n-8)-3*a (n-9)+a (n-10) := by
+  obtain ⟨m,rfl⟩ : ∃ m,n=m+12 := ⟨n-12,by omega⟩
+  have step (d k : ℕ) (hd : 0 < d) (hk : d ≤ k) : flag d (m+k) = flag d (m+(k-d)) := by
+    conv => lhs; rw [show m+k = m+(k-d)+d by omega]
+    simp [flag]
+  simp (disch := omega) only [Nat.reduceSubDiff,count,sum_range_succ,sum_range_zero,weight]
+  simp (disch := decide) only [step,Nat.reduceSub,Nat.add_zero]
   push_cast
-  rw [U3, U4, U5]
-  unfold F P e2 e5
-  split_ifs <;> ring
-
-theorem Frec (m : ℕ) : (1) * F (m + 10) + (-3) * F (m + 9) + (2) * F (m + 8) + (2) * F (m + 7) + (-3) * F (m + 6) + (3) * F (m + 4) + (-2) * F (m + 3) + (-2) * F (m + 2) + (3) * F (m + 1) + (-1) * F (m + 0) = 0 := by
-  obtain ⟨q, r, hr, rfl⟩ : ∃ q r, r < 10 ∧ m = 10 * q + r := ⟨m / 10, m % 10, Nat.mod_lt _ (by norm_num), (Nat.div_add_mod m 10).symm⟩
-  unfold F
-  interval_cases r
-  · rw [show e2 (10 * q + 0 + 0) = 1 by unfold e2; rw [if_pos (by omega)], show e5 (10 * q + 0 + 0) = 1 by unfold e5; rw [if_pos (by omega)], show e2 (10 * q + 0 + 1) = 0 by unfold e2; rw [if_neg (by omega)], show e5 (10 * q + 0 + 1) = 0 by unfold e5; rw [if_neg (by omega)], show e2 (10 * q + 0 + 2) = 1 by unfold e2; rw [if_pos (by omega)], show e5 (10 * q + 0 + 2) = 0 by unfold e5; rw [if_neg (by omega)], show e2 (10 * q + 0 + 3) = 0 by unfold e2; rw [if_neg (by omega)], show e5 (10 * q + 0 + 3) = 0 by unfold e5; rw [if_neg (by omega)], show e2 (10 * q + 0 + 4) = 1 by unfold e2; rw [if_pos (by omega)], show e5 (10 * q + 0 + 4) = 0 by unfold e5; rw [if_neg (by omega)], show e2 (10 * q + 0 + 6) = 1 by unfold e2; rw [if_pos (by omega)], show e5 (10 * q + 0 + 6) = 0 by unfold e5; rw [if_neg (by omega)], show e2 (10 * q + 0 + 7) = 0 by unfold e2; rw [if_neg (by omega)], show e5 (10 * q + 0 + 7) = 0 by unfold e5; rw [if_neg (by omega)], show e2 (10 * q + 0 + 8) = 1 by unfold e2; rw [if_pos (by omega)], show e5 (10 * q + 0 + 8) = 0 by unfold e5; rw [if_neg (by omega)], show e2 (10 * q + 0 + 9) = 0 by unfold e2; rw [if_neg (by omega)], show e5 (10 * q + 0 + 9) = 0 by unfold e5; rw [if_neg (by omega)], show e2 (10 * q + 0 + 10) = 1 by unfold e2; rw [if_pos (by omega)], show e5 (10 * q + 0 + 10) = 1 by unfold e5; rw [if_pos (by omega)]]
-    unfold P
-    push_cast
-    ring
-  · rw [show e2 (10 * q + 1 + 0) = 0 by unfold e2; rw [if_neg (by omega)], show e5 (10 * q + 1 + 0) = 0 by unfold e5; rw [if_neg (by omega)], show e2 (10 * q + 1 + 1) = 1 by unfold e2; rw [if_pos (by omega)], show e5 (10 * q + 1 + 1) = 0 by unfold e5; rw [if_neg (by omega)], show e2 (10 * q + 1 + 2) = 0 by unfold e2; rw [if_neg (by omega)], show e5 (10 * q + 1 + 2) = 0 by unfold e5; rw [if_neg (by omega)], show e2 (10 * q + 1 + 3) = 1 by unfold e2; rw [if_pos (by omega)], show e5 (10 * q + 1 + 3) = 0 by unfold e5; rw [if_neg (by omega)], show e2 (10 * q + 1 + 4) = 0 by unfold e2; rw [if_neg (by omega)], show e5 (10 * q + 1 + 4) = 1 by unfold e5; rw [if_pos (by omega)], show e2 (10 * q + 1 + 6) = 0 by unfold e2; rw [if_neg (by omega)], show e5 (10 * q + 1 + 6) = 0 by unfold e5; rw [if_neg (by omega)], show e2 (10 * q + 1 + 7) = 1 by unfold e2; rw [if_pos (by omega)], show e5 (10 * q + 1 + 7) = 0 by unfold e5; rw [if_neg (by omega)], show e2 (10 * q + 1 + 8) = 0 by unfold e2; rw [if_neg (by omega)], show e5 (10 * q + 1 + 8) = 0 by unfold e5; rw [if_neg (by omega)], show e2 (10 * q + 1 + 9) = 1 by unfold e2; rw [if_pos (by omega)], show e5 (10 * q + 1 + 9) = 1 by unfold e5; rw [if_pos (by omega)], show e2 (10 * q + 1 + 10) = 0 by unfold e2; rw [if_neg (by omega)], show e5 (10 * q + 1 + 10) = 0 by unfold e5; rw [if_neg (by omega)]]
-    unfold P
-    push_cast
-    ring
-  · rw [show e2 (10 * q + 2 + 0) = 1 by unfold e2; rw [if_pos (by omega)], show e5 (10 * q + 2 + 0) = 0 by unfold e5; rw [if_neg (by omega)], show e2 (10 * q + 2 + 1) = 0 by unfold e2; rw [if_neg (by omega)], show e5 (10 * q + 2 + 1) = 0 by unfold e5; rw [if_neg (by omega)], show e2 (10 * q + 2 + 2) = 1 by unfold e2; rw [if_pos (by omega)], show e5 (10 * q + 2 + 2) = 0 by unfold e5; rw [if_neg (by omega)], show e2 (10 * q + 2 + 3) = 0 by unfold e2; rw [if_neg (by omega)], show e5 (10 * q + 2 + 3) = 1 by unfold e5; rw [if_pos (by omega)], show e2 (10 * q + 2 + 4) = 1 by unfold e2; rw [if_pos (by omega)], show e5 (10 * q + 2 + 4) = 0 by unfold e5; rw [if_neg (by omega)], show e2 (10 * q + 2 + 6) = 1 by unfold e2; rw [if_pos (by omega)], show e5 (10 * q + 2 + 6) = 0 by unfold e5; rw [if_neg (by omega)], show e2 (10 * q + 2 + 7) = 0 by unfold e2; rw [if_neg (by omega)], show e5 (10 * q + 2 + 7) = 0 by unfold e5; rw [if_neg (by omega)], show e2 (10 * q + 2 + 8) = 1 by unfold e2; rw [if_pos (by omega)], show e5 (10 * q + 2 + 8) = 1 by unfold e5; rw [if_pos (by omega)], show e2 (10 * q + 2 + 9) = 0 by unfold e2; rw [if_neg (by omega)], show e5 (10 * q + 2 + 9) = 0 by unfold e5; rw [if_neg (by omega)], show e2 (10 * q + 2 + 10) = 1 by unfold e2; rw [if_pos (by omega)], show e5 (10 * q + 2 + 10) = 0 by unfold e5; rw [if_neg (by omega)]]
-    unfold P
-    push_cast
-    ring
-  · rw [show e2 (10 * q + 3 + 0) = 0 by unfold e2; rw [if_neg (by omega)], show e5 (10 * q + 3 + 0) = 0 by unfold e5; rw [if_neg (by omega)], show e2 (10 * q + 3 + 1) = 1 by unfold e2; rw [if_pos (by omega)], show e5 (10 * q + 3 + 1) = 0 by unfold e5; rw [if_neg (by omega)], show e2 (10 * q + 3 + 2) = 0 by unfold e2; rw [if_neg (by omega)], show e5 (10 * q + 3 + 2) = 1 by unfold e5; rw [if_pos (by omega)], show e2 (10 * q + 3 + 3) = 1 by unfold e2; rw [if_pos (by omega)], show e5 (10 * q + 3 + 3) = 0 by unfold e5; rw [if_neg (by omega)], show e2 (10 * q + 3 + 4) = 0 by unfold e2; rw [if_neg (by omega)], show e5 (10 * q + 3 + 4) = 0 by unfold e5; rw [if_neg (by omega)], show e2 (10 * q + 3 + 6) = 0 by unfold e2; rw [if_neg (by omega)], show e5 (10 * q + 3 + 6) = 0 by unfold e5; rw [if_neg (by omega)], show e2 (10 * q + 3 + 7) = 1 by unfold e2; rw [if_pos (by omega)], show e5 (10 * q + 3 + 7) = 1 by unfold e5; rw [if_pos (by omega)], show e2 (10 * q + 3 + 8) = 0 by unfold e2; rw [if_neg (by omega)], show e5 (10 * q + 3 + 8) = 0 by unfold e5; rw [if_neg (by omega)], show e2 (10 * q + 3 + 9) = 1 by unfold e2; rw [if_pos (by omega)], show e5 (10 * q + 3 + 9) = 0 by unfold e5; rw [if_neg (by omega)], show e2 (10 * q + 3 + 10) = 0 by unfold e2; rw [if_neg (by omega)], show e5 (10 * q + 3 + 10) = 0 by unfold e5; rw [if_neg (by omega)]]
-    unfold P
-    push_cast
-    ring
-  · rw [show e2 (10 * q + 4 + 0) = 1 by unfold e2; rw [if_pos (by omega)], show e5 (10 * q + 4 + 0) = 0 by unfold e5; rw [if_neg (by omega)], show e2 (10 * q + 4 + 1) = 0 by unfold e2; rw [if_neg (by omega)], show e5 (10 * q + 4 + 1) = 1 by unfold e5; rw [if_pos (by omega)], show e2 (10 * q + 4 + 2) = 1 by unfold e2; rw [if_pos (by omega)], show e5 (10 * q + 4 + 2) = 0 by unfold e5; rw [if_neg (by omega)], show e2 (10 * q + 4 + 3) = 0 by unfold e2; rw [if_neg (by omega)], show e5 (10 * q + 4 + 3) = 0 by unfold e5; rw [if_neg (by omega)], show e2 (10 * q + 4 + 4) = 1 by unfold e2; rw [if_pos (by omega)], show e5 (10 * q + 4 + 4) = 0 by unfold e5; rw [if_neg (by omega)], show e2 (10 * q + 4 + 6) = 1 by unfold e2; rw [if_pos (by omega)], show e5 (10 * q + 4 + 6) = 1 by unfold e5; rw [if_pos (by omega)], show e2 (10 * q + 4 + 7) = 0 by unfold e2; rw [if_neg (by omega)], show e5 (10 * q + 4 + 7) = 0 by unfold e5; rw [if_neg (by omega)], show e2 (10 * q + 4 + 8) = 1 by unfold e2; rw [if_pos (by omega)], show e5 (10 * q + 4 + 8) = 0 by unfold e5; rw [if_neg (by omega)], show e2 (10 * q + 4 + 9) = 0 by unfold e2; rw [if_neg (by omega)], show e5 (10 * q + 4 + 9) = 0 by unfold e5; rw [if_neg (by omega)], show e2 (10 * q + 4 + 10) = 1 by unfold e2; rw [if_pos (by omega)], show e5 (10 * q + 4 + 10) = 0 by unfold e5; rw [if_neg (by omega)]]
-    unfold P
-    push_cast
-    ring
-  · rw [show e2 (10 * q + 5 + 0) = 0 by unfold e2; rw [if_neg (by omega)], show e5 (10 * q + 5 + 0) = 1 by unfold e5; rw [if_pos (by omega)], show e2 (10 * q + 5 + 1) = 1 by unfold e2; rw [if_pos (by omega)], show e5 (10 * q + 5 + 1) = 0 by unfold e5; rw [if_neg (by omega)], show e2 (10 * q + 5 + 2) = 0 by unfold e2; rw [if_neg (by omega)], show e5 (10 * q + 5 + 2) = 0 by unfold e5; rw [if_neg (by omega)], show e2 (10 * q + 5 + 3) = 1 by unfold e2; rw [if_pos (by omega)], show e5 (10 * q + 5 + 3) = 0 by unfold e5; rw [if_neg (by omega)], show e2 (10 * q + 5 + 4) = 0 by unfold e2; rw [if_neg (by omega)], show e5 (10 * q + 5 + 4) = 0 by unfold e5; rw [if_neg (by omega)], show e2 (10 * q + 5 + 6) = 0 by unfold e2; rw [if_neg (by omega)], show e5 (10 * q + 5 + 6) = 0 by unfold e5; rw [if_neg (by omega)], show e2 (10 * q + 5 + 7) = 1 by unfold e2; rw [if_pos (by omega)], show e5 (10 * q + 5 + 7) = 0 by unfold e5; rw [if_neg (by omega)], show e2 (10 * q + 5 + 8) = 0 by unfold e2; rw [if_neg (by omega)], show e5 (10 * q + 5 + 8) = 0 by unfold e5; rw [if_neg (by omega)], show e2 (10 * q + 5 + 9) = 1 by unfold e2; rw [if_pos (by omega)], show e5 (10 * q + 5 + 9) = 0 by unfold e5; rw [if_neg (by omega)], show e2 (10 * q + 5 + 10) = 0 by unfold e2; rw [if_neg (by omega)], show e5 (10 * q + 5 + 10) = 1 by unfold e5; rw [if_pos (by omega)]]
-    unfold P
-    push_cast
-    ring
-  · rw [show e2 (10 * q + 6 + 0) = 1 by unfold e2; rw [if_pos (by omega)], show e5 (10 * q + 6 + 0) = 0 by unfold e5; rw [if_neg (by omega)], show e2 (10 * q + 6 + 1) = 0 by unfold e2; rw [if_neg (by omega)], show e5 (10 * q + 6 + 1) = 0 by unfold e5; rw [if_neg (by omega)], show e2 (10 * q + 6 + 2) = 1 by unfold e2; rw [if_pos (by omega)], show e5 (10 * q + 6 + 2) = 0 by unfold e5; rw [if_neg (by omega)], show e2 (10 * q + 6 + 3) = 0 by unfold e2; rw [if_neg (by omega)], show e5 (10 * q + 6 + 3) = 0 by unfold e5; rw [if_neg (by omega)], show e2 (10 * q + 6 + 4) = 1 by unfold e2; rw [if_pos (by omega)], show e5 (10 * q + 6 + 4) = 1 by unfold e5; rw [if_pos (by omega)], show e2 (10 * q + 6 + 6) = 1 by unfold e2; rw [if_pos (by omega)], show e5 (10 * q + 6 + 6) = 0 by unfold e5; rw [if_neg (by omega)], show e2 (10 * q + 6 + 7) = 0 by unfold e2; rw [if_neg (by omega)], show e5 (10 * q + 6 + 7) = 0 by unfold e5; rw [if_neg (by omega)], show e2 (10 * q + 6 + 8) = 1 by unfold e2; rw [if_pos (by omega)], show e5 (10 * q + 6 + 8) = 0 by unfold e5; rw [if_neg (by omega)], show e2 (10 * q + 6 + 9) = 0 by unfold e2; rw [if_neg (by omega)], show e5 (10 * q + 6 + 9) = 1 by unfold e5; rw [if_pos (by omega)], show e2 (10 * q + 6 + 10) = 1 by unfold e2; rw [if_pos (by omega)], show e5 (10 * q + 6 + 10) = 0 by unfold e5; rw [if_neg (by omega)]]
-    unfold P
-    push_cast
-    ring
-  · rw [show e2 (10 * q + 7 + 0) = 0 by unfold e2; rw [if_neg (by omega)], show e5 (10 * q + 7 + 0) = 0 by unfold e5; rw [if_neg (by omega)], show e2 (10 * q + 7 + 1) = 1 by unfold e2; rw [if_pos (by omega)], show e5 (10 * q + 7 + 1) = 0 by unfold e5; rw [if_neg (by omega)], show e2 (10 * q + 7 + 2) = 0 by unfold e2; rw [if_neg (by omega)], show e5 (10 * q + 7 + 2) = 0 by unfold e5; rw [if_neg (by omega)], show e2 (10 * q + 7 + 3) = 1 by unfold e2; rw [if_pos (by omega)], show e5 (10 * q + 7 + 3) = 1 by unfold e5; rw [if_pos (by omega)], show e2 (10 * q + 7 + 4) = 0 by unfold e2; rw [if_neg (by omega)], show e5 (10 * q + 7 + 4) = 0 by unfold e5; rw [if_neg (by omega)], show e2 (10 * q + 7 + 6) = 0 by unfold e2; rw [if_neg (by omega)], show e5 (10 * q + 7 + 6) = 0 by unfold e5; rw [if_neg (by omega)], show e2 (10 * q + 7 + 7) = 1 by unfold e2; rw [if_pos (by omega)], show e5 (10 * q + 7 + 7) = 0 by unfold e5; rw [if_neg (by omega)], show e2 (10 * q + 7 + 8) = 0 by unfold e2; rw [if_neg (by omega)], show e5 (10 * q + 7 + 8) = 1 by unfold e5; rw [if_pos (by omega)], show e2 (10 * q + 7 + 9) = 1 by unfold e2; rw [if_pos (by omega)], show e5 (10 * q + 7 + 9) = 0 by unfold e5; rw [if_neg (by omega)], show e2 (10 * q + 7 + 10) = 0 by unfold e2; rw [if_neg (by omega)], show e5 (10 * q + 7 + 10) = 0 by unfold e5; rw [if_neg (by omega)]]
-    unfold P
-    push_cast
-    ring
-  · rw [show e2 (10 * q + 8 + 0) = 1 by unfold e2; rw [if_pos (by omega)], show e5 (10 * q + 8 + 0) = 0 by unfold e5; rw [if_neg (by omega)], show e2 (10 * q + 8 + 1) = 0 by unfold e2; rw [if_neg (by omega)], show e5 (10 * q + 8 + 1) = 0 by unfold e5; rw [if_neg (by omega)], show e2 (10 * q + 8 + 2) = 1 by unfold e2; rw [if_pos (by omega)], show e5 (10 * q + 8 + 2) = 1 by unfold e5; rw [if_pos (by omega)], show e2 (10 * q + 8 + 3) = 0 by unfold e2; rw [if_neg (by omega)], show e5 (10 * q + 8 + 3) = 0 by unfold e5; rw [if_neg (by omega)], show e2 (10 * q + 8 + 4) = 1 by unfold e2; rw [if_pos (by omega)], show e5 (10 * q + 8 + 4) = 0 by unfold e5; rw [if_neg (by omega)], show e2 (10 * q + 8 + 6) = 1 by unfold e2; rw [if_pos (by omega)], show e5 (10 * q + 8 + 6) = 0 by unfold e5; rw [if_neg (by omega)], show e2 (10 * q + 8 + 7) = 0 by unfold e2; rw [if_neg (by omega)], show e5 (10 * q + 8 + 7) = 1 by unfold e5; rw [if_pos (by omega)], show e2 (10 * q + 8 + 8) = 1 by unfold e2; rw [if_pos (by omega)], show e5 (10 * q + 8 + 8) = 0 by unfold e5; rw [if_neg (by omega)], show e2 (10 * q + 8 + 9) = 0 by unfold e2; rw [if_neg (by omega)], show e5 (10 * q + 8 + 9) = 0 by unfold e5; rw [if_neg (by omega)], show e2 (10 * q + 8 + 10) = 1 by unfold e2; rw [if_pos (by omega)], show e5 (10 * q + 8 + 10) = 0 by unfold e5; rw [if_neg (by omega)]]
-    unfold P
-    push_cast
-    ring
-  · rw [show e2 (10 * q + 9 + 0) = 0 by unfold e2; rw [if_neg (by omega)], show e5 (10 * q + 9 + 0) = 0 by unfold e5; rw [if_neg (by omega)], show e2 (10 * q + 9 + 1) = 1 by unfold e2; rw [if_pos (by omega)], show e5 (10 * q + 9 + 1) = 1 by unfold e5; rw [if_pos (by omega)], show e2 (10 * q + 9 + 2) = 0 by unfold e2; rw [if_neg (by omega)], show e5 (10 * q + 9 + 2) = 0 by unfold e5; rw [if_neg (by omega)], show e2 (10 * q + 9 + 3) = 1 by unfold e2; rw [if_pos (by omega)], show e5 (10 * q + 9 + 3) = 0 by unfold e5; rw [if_neg (by omega)], show e2 (10 * q + 9 + 4) = 0 by unfold e2; rw [if_neg (by omega)], show e5 (10 * q + 9 + 4) = 0 by unfold e5; rw [if_neg (by omega)], show e2 (10 * q + 9 + 6) = 0 by unfold e2; rw [if_neg (by omega)], show e5 (10 * q + 9 + 6) = 1 by unfold e5; rw [if_pos (by omega)], show e2 (10 * q + 9 + 7) = 1 by unfold e2; rw [if_pos (by omega)], show e5 (10 * q + 9 + 7) = 0 by unfold e5; rw [if_neg (by omega)], show e2 (10 * q + 9 + 8) = 0 by unfold e2; rw [if_neg (by omega)], show e5 (10 * q + 9 + 8) = 0 by unfold e5; rw [if_neg (by omega)], show e2 (10 * q + 9 + 9) = 1 by unfold e2; rw [if_pos (by omega)], show e5 (10 * q + 9 + 9) = 0 by unfold e5; rw [if_neg (by omega)], show e2 (10 * q + 9 + 10) = 0 by unfold e2; rw [if_neg (by omega)], show e5 (10 * q + 9 + 10) = 0 by unfold e5; rw [if_neg (by omega)]]
-    unfold P
-    push_cast
-    ring
-
-def dd : ℕ → ℚ
-  | 0 => 1 | 1 => -3 | 2 => 2 | 3 => 2 | 4 => -3 | 5 => 0 | 6 => 3 | 7 => -2 | 8 => -2
-  | 9 => 3 | 10 => -1 | _ => 0
-
-def nn : ℕ → ℚ
-  | 0 => 0 | 1 => 2 | 2 => 56 | 3 => -66 | 4 => -20 | 5 => 68 | 6 => -32 | 7 => -52 | 8 => 70
-  | 9 => 16 | 10 => -64 | 11 => 26 | _ => 0
-
-theorem hD : ((1 - X) ^ 5 * (1 + X) * (1 + X + X ^ 2 + X ^ 3 + X ^ 4) : PowerSeries ℚ) =
-    ∑ j ∈ Finset.range 11, PowerSeries.C (dd j) * X ^ j := by
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, dd, map_one, map_neg, map_ofNat,
-    map_zero]
   ring
 
-theorem hN : (2 * X * (1 + 28 * X - 33 * X ^ 2 - 10 * X ^ 3 + 34 * X ^ 4 - 16 * X ^ 5 - 26 * X ^ 6
-      + 35 * X ^ 7 + 8 * X ^ 8 - 32 * X ^ 9 + 13 * X ^ 10) : PowerSeries ℚ) =
-    ∑ j ∈ Finset.range 12, PowerSeries.C (nn j) * X ^ j := by
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, nn, map_neg, map_ofNat,
-    map_zero]
-  ring
+end A296361
 
-theorem coeffD (A : PowerSeries ℚ) (n : ℕ) :
-    PowerSeries.coeff n (A * ∑ j ∈ Finset.range 11, PowerSeries.C (dd j) * X ^ j) =
-      ∑ j ∈ Finset.range 11, dd j * (if j ≤ n then PowerSeries.coeff (n - j) A else 0) := by
-  rw [Finset.mul_sum, map_sum]
-  apply Finset.sum_congr rfl
-  intro j _
-  rw [show A * (PowerSeries.C (dd j) * X ^ j) = PowerSeries.C (dd j) * (A * X ^ j) by ring,
-    PowerSeries.coeff_C_mul, PowerSeries.coeff_mul_X_pow']
-
-theorem coeffN (n : ℕ) :
-    PowerSeries.coeff n (∑ j ∈ Finset.range 12, PowerSeries.C (nn j) * (X : PowerSeries ℚ) ^ j) =
-      ∑ j ∈ Finset.range 12, nn j * (if n = j then 1 else 0) := by
-  rw [map_sum]
-  apply Finset.sum_congr rfl
-  intro j _
-  rw [PowerSeries.coeff_C_mul, PowerSeries.coeff_X_pow]
-
-theorem big (n : ℕ) (hn : 12 ≤ n) :
-    ∑ j ∈ Finset.range 11, dd j * (a (n - j) : ℚ) = 0 := by
-  obtain ⟨m, rfl⟩ : ∃ m, n = m + 12 := ⟨n - 12, by omega⟩
-  have := Frec (m + 2)
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, dd]
-  rw [aF _ (by omega), aF _ (by omega), aF _ (by omega), aF _ (by omega), aF _ (by omega),
-    aF _ (by omega), aF _ (by omega), aF _ (by omega), aF _ (by omega), aF _ (by omega),
-    aF _ (by omega)]
-  simp only [show m + 12 - 0 = m + 2 + 10 by omega, show m + 12 - 1 = m + 2 + 9 by omega,
-    show m + 12 - 2 = m + 2 + 8 by omega, show m + 12 - 3 = m + 2 + 7 by omega,
-    show m + 12 - 4 = m + 2 + 6 by omega, show m + 12 - 5 = m + 2 + 5 by omega,
-    show m + 12 - 6 = m + 2 + 4 by omega, show m + 12 - 7 = m + 2 + 3 by omega,
-    show m + 12 - 8 = m + 2 + 2 by omega, show m + 12 - 9 = m + 2 + 1 by omega,
-    show m + 12 - 10 = m + 2 + 0 by omega]
-  linarith
-
-theorem gfeq : PowerSeries.mk (fun n => (a n : ℚ)) *
-    ((1 - X) ^ 5 * (1 + X) * (1 + X + X ^ 2 + X ^ 3 + X ^ 4)) =
-    2 * X * (1 + 28 * X - 33 * X ^ 2 - 10 * X ^ 3 + 34 * X ^ 4 - 16 * X ^ 5 - 26 * X ^ 6
-      + 35 * X ^ 7 + 8 * X ^ 8 - 32 * X ^ 9 + 13 * X ^ 10) := by
-  rw [hD, hN]
-  ext n
-  rw [coeffD, coeffN]
-  simp only [PowerSeries.coeff_mk]
-  by_cases hn : 12 ≤ n
-  · rw [Finset.sum_congr rfl (fun j hj => by
-      rw [if_pos (show j ≤ n by have := Finset.mem_range.1 hj; omega)])]
-    rw [big n hn]
-    symm
-    apply Finset.sum_eq_zero
-    intro j hj
-    rw [if_neg (by have := Finset.mem_range.1 hj; omega), mul_zero]
-  · push Not at hn
-    have h0 : (a 0 : ℚ) = 0 := by simp [a]
-    have h1 : (a 1 : ℚ) = 2 := by simp [a]
-    have hk : ∀ k, 2 ≤ k → (a k : ℚ) = F k := aF
-    interval_cases n <;>
-    simp only [Finset.sum_range_succ, Finset.sum_range_zero, dd, nn] <;>
-    norm_num [h0, h1, hk, F, P, e2, e5]
-
-end A296361Aux
-
-open OMA.S_oeis_a296361 in
+open A296361 in
+set_option maxHeartbeats 2400000 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a296361.main := by
-  have hc : PowerSeries.constantCoeff ((1 - X) ^ 5 * (1 + X) * (1 + X + X ^ 2 + X ^ 3 + X ^ 4) :
-      PowerSeries ℚ) ≠ 0 := by
-    simp
-  refine ⟨?_, ?_⟩
+  refine ⟨?_,fun n h => ?_⟩
   · unfold gf
-    rw [← A296361Aux.gfeq, mul_assoc, PowerSeries.mul_inv_cancel _ hc, mul_one]
-  · intro n hn
-    have h := A296361Aux.big n (by omega)
-    simp only [Finset.sum_range_succ, Finset.sum_range_zero, A296361Aux.dd] at h
-    have h' : (a n : ℚ) = 3 * a (n - 1) - 2 * a (n - 2) - 2 * a (n - 3) + 3 * a (n - 4)
-        - 3 * a (n - 6) + 2 * a (n - 7) + 2 * a (n - 8) - 3 * a (n - 9) + a (n - 10) := by
-      simp only [Nat.sub_zero] at h
-      linarith
-    exact_mod_cast h'
-
--- The statement statements/oeis-a296361.lean is now merged upstream; this proof was re-checked against it (tools/check.sh: accepted).
+    refine (PowerSeries.eq_mul_inv_iff_mul_eq (by simp)).2 ?_
+    ring_nf
+    ext n
+    by_cases h : n ≤ 11
+    · interval_cases n <;>
+        simp (disch := decide) [← map_ofNat C,coeff_mul_X_pow',coeff_X_pow,coeff_X,
+          show a 0 = 0 by rfl,show a 1 = 2 by rfl,count] <;>
+        norm_num [sum_range_succ,weight,flag]
+    obtain _|n := n
+    · omega
+    simp (disch := omega) [coeff_succ_mul_X,← map_ofNat C,coeff_mul_X_pow',coeff_X_pow,coeff_X,
+      if_pos,if_neg]
+    have e := recQ (n+1) (by omega)
+    simp at e
+    linear_combination e
+  · exact_mod_cast recQ n h

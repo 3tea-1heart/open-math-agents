@@ -79,8 +79,8 @@ RULE_FILES = ["tools/lint.py", "tools/large_proofs.txt"]          # tools/site_b
 REVIEW_FILES = ["content/open_review.json", "content/community_review.json"]   # tools/batch_lib.sh flags_of
 # the lint's extra problems (tools/lint.py; tools/batch_lib.sh catalogue_files): their folders' tree ids
 CATALOGUE_DIRS = ["content/proposals", "content/physics/problems"]   # lib/mainindex.ts MAIN_CATALOGUE_DIRS
-FLAGGED_MAX = 5000                                                 # lib/mainindex.ts MAIN_FLAGGED_MAX
-FLAGGED_MAX_BYTES = 200000                                         # lib/mainindex.ts MAIN_FLAGGED_MAX_BYTES
+FLAGGED_MAX = 25000                                                # lib/mainindex.ts MAIN_FLAGGED_MAX
+FLAGGED_MAX_BYTES = 380000                                         # lib/mainindex.ts MAIN_FLAGGED_MAX_BYTES
 FLAG_RE = re.compile(r"^[A-Za-z0-9_.'-]{1,128}$")
 
 

@@ -1,87 +1,63 @@
 import OMAStatements.S_oeis_a294359
-import Mathlib.RingTheory.PowerSeries.Expand
 import Mathlib.FieldTheory.Finite.Basic
+import Mathlib.RingTheory.PowerSeries.Expand
 import Mathlib.Tactic.LinearCombination
-
+import Mathlib.Tactic.Ring
 -- Credit: @Volkopat
 -- Credit: @matteson
 -- Credit: @semyonfox
 -- Credit: @StarrySky123123
 -- Source: https://oeis.org/A294359
+open OMA.S_oeis_a294359 PowerSeries
 
-open PowerSeries
-namespace OMA.Fibbinary
+abbrev R := PowerSeries (ZMod 2)
+noncomputable abbrev red := PowerSeries.map (Int.castRingHom (ZMod 2))
+lemma squareSeries (f : R) : f^2 = expand 2 (by decide) f := by
+  have h := MvPowerSeries.map_frobenius_expand (R:=ZMod 2) (f:=f) 2 (by decide)
+  rw [ZMod.frobenius_zmod,MvPowerSeries.map_id] at h
+  exact h.symm
 
-section
-variable {R : Type*} [CommRing R] {p : ℕ} [ExpChar R p]
-
-private lemma power_coeff (hp : 1 < p) (F : R⟦X⟧) (n : ℕ) :
-    coeff n (F ^ p) = frobenius R p (if p ∣ n then coeff (n / p) F else 0) := by
-  have h : map (frobenius R p) (expand p (by omega) F) = F ^ p :=
-    MvPowerSeries.map_frobenius_expand p (by omega) (σ := Unit) (f := F)
-  rw [← h, coeff_map, coeff_expand]
-
-/-- The diagonal of H^(p*n) vanishes in every positive degree. -/
-private lemma diagonal (hp : 1 < p) (H : R⟦X⟧) (n : ℕ) (hn : 0 < n) :
-    coeff n (H ^ (p * n)) = 0 := by
+-- In characteristic two, the diagonal of g^(2n) vanishes for n>0.
+lemma diag (g : R) (n : ℕ) (hn : 0 < n) : coeff n (g^(2*n)) = 0 := by
   induction n using Nat.strong_induction_on with
   | h n ih =>
-    rw [pow_mul', power_coeff hp]
+    rw [pow_mul',squareSeries,coeff_expand]
     split
-    · rename_i hd
-      have h := ih (n/p) (Nat.div_lt_self hn hp) (Nat.div_pos (Nat.le_of_dvd hn hd) (by omega))
-      rw [Nat.mul_div_cancel' hd] at h
-      rw [h, map_zero]
-    · exact map_zero _
+    · have p := ih (n/2) (by omega) (by omega)
+      rwa [show 2*(n/2)=n by omega] at p
+    rfl
 
-private lemma shifted (hp : 1 < p) (F H : R⟦X⟧) (n : ℕ)
-    (hn : 0 < n) (hd : p ∣ n) :
-    coeff n ((1 + X * F ^ p) * H ^ (p * n)) = 0 := by
-  rw [add_mul, one_mul, map_add, diagonal hp H n hn, zero_add, mul_assoc,
-    pow_mul' H, ← mul_pow]
-  cases n with
-  | zero => omega
-  | succ n =>
-    have h : ¬p ∣ n := fun h => (not_le.mpr hp)
-      (Nat.le_of_dvd Nat.one_pos ((Nat.dvd_add_right h).mp hd))
-    rw [coeff_succ_X_mul, power_coeff hp, if_neg h, map_zero]
+-- For even n, multiplying a square by b = 1+X f² leaves its nth
+-- coefficient unchanged. For odd n the entire power is a square.
+lemma vanish (b f : R) (h : b = 1+X*f^2) (n t : ℕ) (hn : 0<n) :
+    coeff n (b^(n*(n+2*t)+1)) = 0 := by
+  rcases Nat.even_or_odd n with ⟨r,rfl⟩|⟨r,rfl⟩
+  · rw [show (r+r)*(r+r+2*t)+1 = 1+(r+t)*(2*(r+r)) by ring,pow_add,pow_one,pow_mul]
+    have s (g : R) (k : ℕ) (p : 0<k) (q : 2 ∣ k) : coeff k (b*g^(2*k)) = 0 := by
+      rw [h,add_mul,one_mul,map_add,diag g k p,zero_add,mul_assoc,pow_mul',← mul_pow,squareSeries]
+      cases k
+      · omega
+      rw [coeff_succ_X_mul,coeff_expand,if_neg (by omega)]
+    exact s _ _ hn (by omega)
+  rw [show (2*r+1)*(2*r+1+2*t)+1 = (2*r*(r+t)+2*r+t+1)*2 by ring,
+    pow_mul,squareSeries,coeff_expand,if_neg (by omega)]
 
-end
-
-/-- No special functional equation for F is needed once the shape of G is known. -/
-private lemma parity {R : Type*} [CommRing R] [ExpChar R 2]
-    (G F : R⟦X⟧) (e : G = 1 + X * F ^ 2) (n : ℕ) (hn : 0 < n) :
-    coeff n (G ^ ((n + 1) ^ 2)) = 0 := by
-  rcases Nat.even_or_odd n with ⟨m,rfl⟩ | ⟨m,rfl⟩
-  · rw [show (m+m+1)^2 = 1 + (m+1) * (2 * (m+m)) by ring, pow_add, pow_one, pow_mul]
-    conv_lhs => rhs; lhs; rw [e]
-    exact shifted (by decide) F (G ^ (m+1)) _ hn (by omega)
-  · rw [show (2*m+1+1)^2 = (2*(m+1)^2)*2 by ring, pow_mul,
-      power_coeff (by decide : 1 < 2), if_neg (by omega), map_zero]
-
-private lemma square (F : (ZMod 2)⟦X⟧) : expand 2 (by decide) F = F ^ 2 := by
-  simpa only [ZMod.frobenius_zmod, MvPowerSeries.map_id, RingHom.id_apply, expand] using
-    (MvPowerSeries.map_frobenius_expand (σ := Unit) (R := ZMod 2) 2 (by decide) (f := F))
-
-end OMA.Fibbinary
-
-open OMA.Fibbinary in
 theorem OMA.solution : type_of% @OMA.S_oeis_a294359.main := by
-  intro F h0 h n hn
-  let i := Int.castRingHom (ZMod 2)
-  let f := map i F
-  let g := map i (Ring.inverse F)
-  have hu : IsUnit F := isUnit_iff_constantCoeff.mpr (by simp [h0])
-  have hfg : f * g = 1 := by
-    simp [f,g,← map_mul,Ring.mul_inverse_cancel F hu]
-  have ef : f = f ^ 2 + X * (f ^ 2) ^ 2 := by
-    rw [← expand_apply 2 (by decide), ← expand_apply (2*2) (by decide),
-      expand_mul 2 (by decide) 2 (by decide)] at h
-    simpa only [f, map_add, map_mul, map_X, map_expand, square] using congrArg (map i) h
-  have eg : g = 1 + X * f ^ 2 := by
-    linear_combination g^2 * ef + ((f*g+1)*(1+X*f^2)-g) * hfg
+  intro F z e n hn
+  let B := Ring.inverse F
+  let f := red F
+  let b := red B
+  have u : f*b = 1 := by
+    unfold f b B; rw [← map_mul,Ring.mul_inverse_cancel _ (isUnit_iff_constantCoeff.mpr
+      (by rw [z]; exact isUnit_one)),map_one]
+  have eq : f = f^2+X*(f^2)^2 := by
+    rw [← expand_apply 2 (by decide),← expand_apply (2*2) (by decide),
+      expand_mul 2 (by decide) 2 (by decide)] at e
+    simpa only [f,red,map_add,map_mul,map_X,map_expand,← squareSeries] using congrArg red e
+  have hb : b = 1+X*f^2 := by
+    linear_combination b^2*eq + ((f*b+1)*(1+X*f^2)-b)*u
   rw [even_iff_two_dvd]
   apply (ZMod.intCast_zmod_eq_zero_iff_dvd _ 2).mp
-  change i (coeff _ _) = 0
-  rw [← coeff_map, map_pow]
-  exact parity g f eg n hn
+  change coeff n (red (B^((n+1)^2))) = 0
+  rw [map_pow,show (n+1)^2 = n*(n+2*1)+1 by ring]
+  exact vanish b f hb _ 1 hn

@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync, existsSync } from "node:fs";
 import {
   checkProposal, normTitle, buildCatalogue, statusOf, filterProblems, physicsBrief, physicsSkeletons, deliverables, leanNamespace, CATALOGUE_KINDS, VERIFY, VERIFY_KINDS, PHYSICS_FIELDS, ALLOWED_OUTCOMES,
-  LIMITS, MAX_BYTES, KEYS_REQUIRED, KEYS_OPTIONAL,
+  LIMITS, MAX_BYTES, KEYS_REQUIRED, KEYS_OPTIONAL, CALC_RECHECKED, rechecked, resultLabel,
 } from "../lib/physics-core.ts";
 
 const fx = JSON.parse(readFileSync(new URL("./physics_fixtures.json", import.meta.url), "utf8"));
@@ -166,4 +166,26 @@ test("desk skeletons: one per file of the contract, the Lean statement first, th
   assert.ok(pr[0].content.startsWith(`import OMAStatements.${ns.slice(4)}\n`));
   assert.ok(pr[0].content.includes(`\ntheorem OMA.solution : type_of% @${ns}.main := by\n  sorry\n`));
   assert.ok(!pr[0].content.includes("theorem main"));
+});
+
+test("a certified result without signed_off reads \"Calculation rechecked\"; signed-off results keep their text", () => {
+  assert.equal(CALC_RECHECKED, "Calculation rechecked");
+  assert.equal(resultLabel({ outcome: "certified" }), "Calculation rechecked");
+  assert.equal(resultLabel({ outcome: "certified", signed_off: false }), "Calculation rechecked");
+  assert.equal(resultLabel({ outcome: "certified", signed_off: true }), "certified · signed off");
+  assert.equal(resultLabel({ outcome: "proved", signed_off: true }), "proved · signed off");
+  assert.equal(resultLabel({ outcome: "proved" }), "proved");
+  assert.equal(resultLabel({ outcome: "reproduced" }), "reproduced");
+  assert.equal(rechecked({ outcome: "reproduced" }), false);
+  // the page and the follow feed use it; every language has both forms, and none says "confirmed"
+  const page = readFileSync(new URL("../app/physics/p/[id]/page.tsx", import.meta.url), "utf8");
+  assert.match(page, /rechecked\(r\)\s*\? <span className="badge" \{\.\.\.tx\("Calculation rechecked"\)\} \/>/);
+  assert.match(readFileSync(new URL("../lib/followdomain.ts", import.meta.url), "utf8"), /rechecked\(r\) \? \{ \.\.\.r, outcome: "calculation rechecked" \}/);
+  for (const l of ["es", "fr", "hi", "it", "pt", "zh"]) {
+    const d = JSON.parse(readFileSync(new URL(`../content/i18n/${l}.json`, import.meta.url), "utf8"));
+    for (const k of ["Calculation rechecked", "calculation rechecked"]) {
+      assert.ok(d[k], `${l}: ${k}`);
+      assert.doesNotMatch(d[k], /confirm|confirmad|confermat|पुष्टि|确认/i, `${l}: ${k}`);
+    }
+  }
 });

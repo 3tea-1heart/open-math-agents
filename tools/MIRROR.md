@@ -23,6 +23,24 @@ The workflow takes the four `OMA_MIRROR_R2_*` write credentials from Actions
 secrets through the environment. It does not save the hydrated clone back to the
 blobless WS cache.
 
+## Catch up a stale mirror without a new base (manual)
+
+When the published tip is far behind main and a full base rebuild keeps meeting
+GitHub refusals, dispatch `mirror-catchup.yml` on main (optional input `step`,
+default 1000). It seeds a job-local producer from the published base and chain
+(`--seed`, R2 only), then `tools/mirror_catchup.sh` lists main's commits in one
+commits-only fetch and fetches every `step`-th first-parent commit by SHA, with up
+to 4 tries per step (pauses 60, 120, 240 s) inside a 7,200 s budget. Finally
+`--incremental` (slot widened to 3,600 s by `OMA_MIRROR_INCREMENTAL_SLOT`, used only
+here, with `OMA_MIRROR_CATCHUP_PUBLISH=1`: retry a manifest conflict with hz1's timer,
+no failure-only manifest writes, streamed upload check, all cores for packing)
+publishes the one cumulative base->main link. It still reads GitHub, in small
+answers. hz1's timer is untouched. The manifest stays fresh for six hours; hz1 keeps
+it fresh only once its own producer can fetch main again, otherwise rerun this job.
+If the catch-up stops partway, the job publishes the link up to the last good step with
+`OMA_MIRROR_CATCHUP_PARTIAL=1` (no fetch of main, `fetched_at` unchanged, so never fresh)
+and fails; the next run seeds from that link.
+
 ## Build an artifact, publish later (opt-in)
 
 Use this route when the long base build can start before R2 secrets are ready.

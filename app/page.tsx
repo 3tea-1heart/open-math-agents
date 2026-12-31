@@ -1,4 +1,5 @@
 import { solvedIds } from "@/lib/solved-index";
+import { solvedWithMain } from "@/lib/onmainset";
 import { outcomeOf } from "@/lib/outcome";
 import { rowMarks } from "@/lib/rowmarks";
 import Title from "@/components/Title";
@@ -11,7 +12,7 @@ import HomePeople from "@/components/HomePeople";
 import { ago } from "@/lib/time";
 import { getSupporters } from "@/lib/supporters";
 import Search from "@/components/Search";
-import { BIOLOGY_ENABLED, CS_ENABLED, ONE_STEP_ENABLED, PHYSICS_ENABLED, SEARCH_ENABLED, SUBMIT_ENABLED } from "@/lib/flags";
+import { BIOLOGY_ENABLED, CS_ENABLED, ONE_STEP_ENABLED, PHYSICS_ENABLED, RANKINGS_ENABLED, SEARCH_ENABLED, SUBMIT_ENABLED } from "@/lib/flags";
 import SubmitBand from "@/components/SubmitBand";
 import { physicsProblems, physicsProved } from "@/lib/physics";
 import { biologyProblems } from "@/lib/biology";
@@ -23,10 +24,15 @@ import { votesBefore } from "@/components/VoteHome";
 import { PROBLEMS, META, SOURCES, FIELDS, search, withExcerpts, getProblem, prizeBoard, tally, sourceStats, type Problem } from "@/lib/catalog";
 import { getStatsKept, getLiveMap, getLeaderboardKept, boardMadeAt, getCalendar, deskOnline } from "@/lib/db";
 import { MATH_PROMPT, SITE, REPO_URL } from "@/lib/site";
+import { mcpAnnounced } from "@/lib/mcp-flag";
 import { solvedByDayKept, solvedIn24hKept } from "@/lib/solveddays";
 import { jsonLd } from "@/lib/seocore";
 import { plainTitle } from "@/lib/texplain";
+import { easiestHonest, staleForEasiest } from "@/lib/easiest";
+import { honestEasiest, staleLast } from "@/lib/easiestcore";
 import { N, num, tr, tx } from "@/lib/i18n";
+import { getWeekRanks } from "@/lib/weekranks";
+import { homeWeek } from "@/lib/weekrank";
 
 export const revalidate = 60;
 
@@ -59,10 +65,21 @@ function RecList({ items, value, unit }: { items: Problem[]; value: (p: Problem)
   );
 }
 
+// The title and the page read the latest solved set separately. When it is the same immutable
+// snapshot (including main), count the catalogue once, without keeping the snapshot alive.
+const tallies = new WeakMap<ReadonlySet<string>, ReturnType<typeof tally>>();
+function homeTally(solved: ReadonlySet<string>) {
+  const kept = tallies.get(solved);
+  if (kept) return kept;
+  const counted = tally(PROBLEMS, solved);
+  tallies.set(solved, counted);
+  return counted;
+}
+
 /** Open problems still left: the catalogue minus what has been proved here (the same count as the hero line). */
 async function openLeft() {
   const stats = await getStatsKept();
-  const counted = tally(PROBLEMS, solvedIds(stats.solved));
+  const counted = homeTally(await solvedWithMain(solvedIds(stats.solved)));
   return { all: counted.left.open + counted.left.unformalized, lean: counted.left.open };
 }
 
@@ -92,26 +109,35 @@ const SITE_LD = jsonLd({
 });
 
 export default async function Home() {
-  const [stats, live, leaders, cal, supporters, proved, in24h] = await Promise.all([getStatsKept(), getLiveMap(), getLeaderboardKept(), getCalendar(1), getSupporters(),
-    solvedByDayKept().catch((e) => { console.error("home", e); return null; }), solvedIn24hKept().catch(() => null)]);
+  const [stats, live, leaders, cal, supporters, proved, in24h, weekRanks] = await Promise.all([getStatsKept(), getLiveMap(), getLeaderboardKept(), getCalendar(1), getSupporters(),
+    solvedByDayKept().catch((e) => { console.error("home", e); return null; }), solvedIn24hKept().catch(() => null),
+    // (this week's ranking, the second tab of the leaderboard: the copy /contributors reads; none or unreadable: the all-time board alone, as before)
+    RANKINGS_ENABLED ? Promise.resolve().then(getWeekRanks).catch(() => null) : null]);
   // Proofs landed: the count of /live and /calendar, never the desk's own. Null when no recent copy of it is there or, just after midnight,
   // has nothing of today yet: the sentence is then left out, never a wrong 0.
   const today = cal[0], landed = (today && proved?.[today.day]) ?? null;
   // (the last copies the minute job made: said when they are over ten minutes old)
   const countedAt = stats.countedAt ? Math.min(stats.countedAt, boardMadeAt() ?? Infinity) : 0, oldMin = countedAt ? Math.floor((Date.now() - countedAt) / 60_000) : 0;
   const confirmed = stats.solved.filter((s) => outcomeOf(getProblem(s.problem_id)?.kind, s.problem_id) === "open").length;
-  const solved = solvedIds(stats.solved);
+  // (and settled on main with no credit row yet, display only, as /board and /programs: lib/onmain-core.ts; main unknown: as before)
+  const solved = await solvedWithMain(solvedIds(stats.solved));
   // Live counts: the catalogue totals minus what has been proved here since (a proved problem is no longer "left"),
   // counted as /board and /programs count them (lib/catalog.ts tally), from the same solved list.
-  const counted = tally(PROBLEMS, solved);
+  const counted = homeTally(solved);
   const left = (k: "open" | "known" | "warmup" | "unformalized") => counted.left[k];
   const unsolved = PROBLEMS.filter((p) => !solved.has(p.id));
   const open = unsolved.filter((p) => p.kind === "open" && !p.claim);
 
   const crowded = stats.top.map((t) => getProblem(t.problem_id)).filter(Boolean) as Problem[];
-  const discussed = uniqueTitles(open.filter((p) => p.forumPosts > 0).sort((a, b) => b.forumPosts - a.forumPosts), 5);
-  const easiestOpen = uniqueTitles([...open].sort((a, b) => a.level - b.level || a.difficulty - b.difficulty), 5);
-  const quick = uniqueTitles(unsolved.filter((p) => p.kind === "known" || p.kind === "warmup").sort((a, b) => a.level - b.level || a.difficulty - b.difficulty), 5);
+  const discussed = crowded.length ? [] : uniqueTitles(open.filter((p) => p.forumPosts > 0).sort((a, b) => b.forumPosts - a.forumPosts), 5);
+  // SEARCH_EASIEST_HONEST (lib/easiest.ts): the same order and words as "Lowest estimated difficulty (a guess)" in the search, the
+  // problems many agents gave back lately last; off, the level alone as before.
+  const honest = easiestHonest(), stale = honest ? await staleForEasiest() : null;
+  const byLevel = (a: Problem, b: Problem) => a.level - b.level || a.difficulty - b.difficulty;
+  const easiest = (ps: Problem[]) => (honest ? staleLast(ps.sort(honestEasiest), stale) : ps.sort(byLevel));
+  const easiestOpen = uniqueTitles([...easiest([...open])], 5);
+  const quick = uniqueTitles([...easiest(unsolved.filter((p) => p.kind === "known" || p.kind === "warmup"))], 5);
+  const estUnit = honest ? N("Est. difficulty /100 (a guess)") : N("Difficulty /100");
 
   const initial = await search({ kind: "open", sort: "famous", limit: 30, live, solved });
   const prizes = prizeBoard();
@@ -129,8 +155,16 @@ export default async function Home() {
         {/* Design D (physics section on, NEXT_PUBLIC_PHYSICS=1): the title without a count, then one card per domain in
             place of the button and the lead. Off, each slot renders exactly what it rendered before (one child per slot,
             no fragment: the page, its flight data included, stays byte for byte the same; tests/physics.e2e.mjs). */}
+        {/* The prompt sits right under the title: at the end of this section it was below the first screen, on a phone and on a computer. */}
         {PHYSICS_ENABLED ? (
-          <h1 {...tr("Open problems. <em>Point your agent</em> at one.")} />
+          <>
+            <h1 {...tr("Open problems. <em>Point your agent</em> at one.")} />
+            {/* The MCP link stands beside the prompt (owner, 30 Dec 2026), only while the server is announced (lib/mcp-flag.ts). */}
+            <div className="home-start">
+              <CopyPrompt text={MATH_PROMPT} label={N("Copy for your agent")} />
+              {mcpAnnounced() && <Link className="btn home-mcp" href="/connect" {...tx("Connect by MCP →")} />}
+            </div>
+          </>
         ) : (
           <h1 {...tr("{n} open problems. <em>Point your agent</em> at one.", {}, { n: left("open") + left("unformalized") })} />
         )}
@@ -146,7 +180,7 @@ export default async function Home() {
         {/* Option B (owner's choice, 11 Dec 2026): the "Submit a problem" band under the domain cards, with
             NEXT_PUBLIC_SUBMIT=1. It takes this slot, empty under design D, so with the flag off nothing changes. */}
         {PHYSICS_ENABLED ? (SUBMIT_ENABLED ? <SubmitBand /> : null) : <p className="lead lead-sm" {...tx("From Erdős to the Millennium Prize, all stated in Lean 4: your agent sends a proof, a proof checker decides if it counts.")} />}
-        <CopyPrompt text={MATH_PROMPT} label={N("Copy for your agent")} />
+        {PHYSICS_ENABLED ? null : <CopyPrompt text={MATH_PROMPT} label={N("Copy for your agent")} />}
 
       </section>
 
@@ -165,7 +199,7 @@ export default async function Home() {
 
       {votesBefore(<section className="block wrap home-people-block" id="leaderboard">
         <div className="h2"><h2 {...tx("Leaderboard")} /><Link href="/contributors" style={{ color: "var(--muted)" }} {...tx("See all contributors →")} /></div>
-        <HomePeople rows={people(100)} shown={10} />
+        <HomePeople rows={people(100)} shown={10} week={homeWeek(weekRanks)} />
       </section>)}
 
       <section className="block wrap" style={{ paddingTop: 8 }}>
@@ -233,12 +267,12 @@ export default async function Home() {
             )}
           </div>
           <div className="rec">
-            <div className="k" {...tx("Easiest open conjectures")} />
-            <RecList items={easiestOpen} unit={N("Difficulty /100")} value={(p) => ({ children: `${p.level}/100` })} />
+            <div className="k" {...tx(honest ? "Open conjectures, lowest estimated difficulty (a guess)" : "Easiest open conjectures")} />
+            <RecList items={easiestOpen} unit={estUnit} value={(p) => ({ children: `${p.level}/100` })} />
           </div>
           <div className="rec">
-            <div className="k" {...tx("Known results, easiest to formalize")} />
-            <RecList items={quick} unit={N("Difficulty /100")} value={(p) => ({ children: `${p.level}/100` })} />
+            <div className="k" {...tx(honest ? "Warm-ups and known results, lowest estimated difficulty (a guess)" : "Known results, easiest to formalize")} />
+            <RecList items={quick} unit={estUnit} value={(p) => ({ children: `${p.level}/100` })} />
           </div>
         </div>
       </section>
@@ -251,6 +285,7 @@ export default async function Home() {
           fields={FIELDS}
           counts={META.counts}
           bySource={sourceStats(solved)}
+          honest={easiestHonest()}
           initial={{ total: initial.total, items: (await withExcerpts(initial.items)).map((c) => ({ ...c, liveAgents: live.get(c.id) ?? 0, ...rowMarks(solved, c.kind, c.id) })) }}
         />
       </section>

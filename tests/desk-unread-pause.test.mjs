@@ -20,11 +20,11 @@ const STUBS = {
     export const csProblems = () => L, csProblem = (id) => L.find((x) => x.id === id) ?? null, csStatus = () => "open", csExtras = () => ({}), csRecord = () => null, csResults = () => [];`,
   "@/lib/chemistry": `const L = [{ id: "chem-new", check: "lean", title: "c", field: "x" }];
     export const chemProblems = () => L, chemProblem = (id) => L.find((x) => x.id === id) ?? null, chemStatus = () => "open";`,
-  "@/lib/biology": `export const biologyProblems = [], biologyProblem = () => null, biologyStatement = () => "";`,
+  "@/lib/biology": `export const biologyProblems = [], biologyProblem = () => null, biologyStatement = () => "", biologyStatementNow = async () => "";`,
   "@/lib/biology-challenges": `export const biologyChallenges = [], biologyChallenge = () => null, challengeRefusal = () => null;`,
-  "@/lib/submitenv": `export const submitStore = () => null, submitLive = async () => false, deskFailOpen = () => true;`,
+  "@/lib/submitenv": `export const submitStore = () => null, submitLive = async () => false, deskFailOpen = () => true, siteHoldLong = () => "off", deskLineage = () => "off", forceSkipsOnMain = () => globalThis.__forceSkipsOnMain === true, deskLeaseExclusive = () => globalThis.__deskLeaseExclusive ?? "off";`,
   "@/lib/mainindex": `export const freshMainSnapshot = async (store, paths) => ({ files: new Set(paths.filter((p) => globalThis.__pause.onMain.includes(p))) });`,
-  "@/lib/edgecache": `export const cachedJSON = async (key, ttl, f) => f();`,
+  "@/lib/edgecache": `export const cachedJSON = async (key, ttl, f) => f(); export const inBackground = (p) => { p?.catch?.(() => {}); };`,
   "@/lib/submitcore": `export const EARLIEST_TTL = 20, deskHoldsCacheKey = async () => "k", deskHoldsView = async () => ({ holds: {} });`,
   "@/lib/acceptholds": `export const acceptHolds = async () => false;`,
   "@/lib/biology-openprs": `export const getOpenPrs = async () => new Map();`,
@@ -48,9 +48,9 @@ const STUBS = {
   "@/lib/site": `export const SITE = "https://example.invalid", REPO = "example/test";`,
   "@/lib/collab": `export const teamFields = () => ({});`,
   "@/content/event.json": `export default { title: "event", get start() { return globalThis.__pause.live ? "2000-01-01T00:00:00Z" : "2999-01-01T00:00:00Z"; }, end: "2999-01-02T00:00:00Z", problems: ["New.one"] };`,
-  "@/lib/event": `export const guideFor = () => null, inEvent = (id) => id.startsWith("New.one"), isEventStep = () => false, valueOnly = () => false, routeAll = false;`,
+  "@/lib/event": `export const guideFor = () => null, inEvent = (id) => id.startsWith("New.one"), isEventStep = (id) => id === "New.one.R1.H1", valueOnly = () => false, routeAll = false;`,
   "@/content/impact.json": `export default { groups: [{ items: [{ id: "New.one" }] }] };`,
-  "@/lib/pendingprs": `export const getPending = async () => new Map(globalThis.__pause.pending), pendingCapped = () => new Set(), pendingError = (id) => ({ error: "proof_pending", id });`,
+  "@/lib/pendingprs": `export const getPending = async () => new Map(globalThis.__pause.pending), pendingCapped = () => new Set(), pendingError = (id) => ({ error: "proof_pending", id }), pendingStale = () => globalThis.__pendingStale ?? new Map();`,
   "@/lib/deskoffline": `export const countHandout = async () => {}, dbDown = () => false, DEGRADED_NEXT = {}, offlineLease = () => "x", offlineScores = async (m) => m;`,
   "@/lib/submissions": `export const getPrList = async () => ({ at: new Date().toISOString(), prs: [], queue: {} });`,
 };
@@ -93,11 +93,11 @@ const draws = async (q) => {
   } finally { D.solved = prior; }
 };
 
-test("step 1 stops the new statements, step 2 the older MathOverflow ones too; without the switch nothing changes", async () => {
+test("step 1 stops the new statements, step 2 the older MathOverflow ones too, step 3 every unread one; without the switch nothing changes", async () => {
   const all = IDS.filter((id) => PROBLEMS[id] === "open").sort(), was = {};
   for (const q of ["kind=open", "kind=step", "kind=physics", "kind=cs", "kind=chemistry", "kind=impact"]) was[q] = await draws(q);   // no digits, no switch
   assert.deepEqual(was["kind=open"], all);
-  for (const off of [undefined, "0", "", "3", "true"]) {
+  for (const off of [undefined, "0", "", "4", "true"]) {
     pause(off);
     for (const id of [...IDS, ...STEPS]) assert.equal(handoutStop(id), null, `${off} ${id}`);
     if (off === undefined || off === "0") for (const q in was) assert.deepEqual(await draws(q), was[q], `${off} ${q}`);
@@ -109,6 +109,16 @@ test("step 1 stops the new statements, step 2 the older MathOverflow ones too; w
   pause("2");
   assert.deepEqual(await draws("kind=open"), ["Old.two", "mo-6"]);
   assert.deepEqual(await draws("kind=step"), ["Old.two.R1.H1"]);
+  // step 3: an older statement of another source that nobody read waits too, its steps with it; by name it is still handed out
+  const three = IDS.map((id) => DIGITS[id] ?? (id === "Old.two" ? "3" : "0")).join("");
+  pause("2", three);
+  assert.deepEqual(await draws("kind=open"), ["Old.two", "mo-6"]);
+  pause("3", three);
+  assert.deepEqual(await draws("kind=open"), ["mo-6"]);
+  assert.deepEqual(await draws("kind=step"), []);
+  assert.equal(handoutStop("Old.two")?.kind, "unread");
+  assert.equal(handoutStop("Old.two.R1.H1")?.kind, "unread");
+  assert.equal(handoutStop("mo-6"), null);
 });
 
 test("physics, computer science and chemistry: a new Lean statement waits, a problem answered by a file or a computation does not", async () => {
@@ -116,23 +126,18 @@ test("physics, computer science and chemistry: a new Lean statement waits, a pro
   assert.deepEqual(await draws("kind=physics"), ["phys-run"]);
   assert.deepEqual(await draws("kind=cs"), ["cs-file"]);
   assert.equal((await ask("kind=chemistry")).body.error, "nothing_matches");
-  for (const id of ["phys-new", "cs-new", "chem-new"]) assert.equal((await ask(`problem=${id}`)).body.error, "not_handed_out", id);
-  for (const id of ["phys-run", "cs-file"]) assert.equal((await ask(`problem=${id}`)).status, 200, id);
+  for (const id of ["phys-new", "cs-new", "chem-new", "phys-run", "cs-file"]) assert.equal((await ask(`problem=${id}`)).status, 200, id);
 });
 
-test("asked for by name: why, where to read it, and that work under way goes on; force=1 takes it again, a step of its split too", async () => {
+test("asked for by name, an unread statement is handed out, a step of its split too; a doubted one is still refused", async () => {
   pause("1");
   for (const id of ["New.one", "New.one.R1.H1", "New.one.R1.H2"]) {
     D.claims = [];
     const r = await ask(`problem=${id}`);
-    assert.deepEqual([r.status, r.body.error, r.body.url, r.body.lease], [409, "not_handed_out", "https://example.invalid/p/New.one", undefined]);
-    assert.deepEqual(D.claims, []);
-    assert.match(r.body.hint, /^This Lean statement still has to be read against its source before it is handed out\. Pull requests already open are still checked\. /);
-    assert.match(r.body.hint, /tools\/oma\.sh check and submit after your lease expires/);
-    assert.match(r.body.hint, /force=1.*skips checks for a proof on main, a waiting proof and a solution reported elsewhere/);
-    const forced = await ask(`problem=${id}&force=1`);
-    assert.deepEqual([forced.status, forced.body.problem.id, !!forced.body.lease], [200, id, true]);
+    assert.deepEqual([r.status, r.body.problem?.id, !!r.body.lease], [200, id, true]);
     assert.deepEqual(D.claims, [id]);
+    STOPPED.set("New.one", { kind: "doubt", sources: [] });
+    try { assert.equal((await ask(`problem=${id}`)).body.error, "not_handed_out", id); } finally { STOPPED.delete("New.one"); }
   }
   assert.equal((await ask("problem=mo-5")).status, 200);
   D.solved = ["New.one"];
@@ -180,7 +185,22 @@ test("nothing left because of the pause: the desk says that statements are being
 test("a problem of the event under way is handed out by name, as every other problem off the desk", async () => {
   pause("2"); D.live = true;
   assert.equal((await ask("problem=New.one")).status, 200);
-  assert.equal((await ask("problem=mo-5")).status, 409);
+  assert.equal((await ask("problem=New.one.R1.H1")).status, 200);
+  assert.equal((await ask("problem=mo-5")).status, 200);
+});
+
+test("the event draws neither an unread problem nor its step, even when another stop masks the pause", async () => {
+  D.live = true;
+  STOPPED.set("New.one", { kind: "published", sources: [] });
+  try {
+    pause("3");
+    const r = await ask("kind=open");
+    assert.deepEqual([r.status, r.body.error, D.claims], [404, "event_nothing_open", []]);
+    pause("0");
+    assert.equal((await ask("kind=open")).body.problem.id, "New.one.R1.H1");
+    D.solved = ["New.one.R1.H1"];
+    assert.equal((await ask("kind=open")).body.problem.id, "New.one");
+  } finally { STOPPED.delete("New.one"); }
 });
 
 test("a proof already waiting, or a solution reported elsewhere, is said before the pause", async () => {
@@ -192,7 +212,7 @@ test("a proof already waiting, or a solution reported elsewhere, is said before 
     const r = await ask(`problem=${id}`);
     assert.deepEqual([r.body.error, r.body.url], ["reported_solved_elsewhere", "https://example.invalid/paper"], id);
     D.elsewhere = {};
-    assert.equal((await ask(`problem=${id}`)).body.error, "not_handed_out", id);
+    assert.equal((await ask(`problem=${id}`)).status, 200, id);
   }
 });
 
@@ -248,6 +268,15 @@ test("a statement changed after its reading waits again", () => {
   assert.deepEqual([at(blob), at("b".repeat(40)), at(null)], ["0", "1", "1"]);
 });
 
+test("an agent's reading ends the pause for the version it read only, never for a prize problem", () => {
+  const P = [{ id: "p", prize: null }, { id: "q", prize: "$500", kind: "open" }];
+  const r = { blob, by: "example agent", date: "2026-12-28" };
+  const at = (agents, now = blob) => unreadDigits(P, { stated: () => true, seen: new Set(), open: {}, community: {}, blob: () => now, agents });
+  assert.deepEqual([at({}), at({ p: r, q: r }), at({ p: r }, "b".repeat(40)), at({ p: blob }), at({ p: { blob } }), at({ p: null })], ["11", "01", "11", "11", "11", "11"]);
+  const file = read("content/statement_agent_readings.json").read;
+  for (const [id, x] of Object.entries(file)) { assert.match(x.blob, /^[0-9a-f]{40}$/, id); assert.ok(x.by && /^\d{4}-\d\d-\d\d$/.test(x.date), id); }
+});
+
 test("the build: a statement on no list waits at once; read, flagged or without a file, it does not", () => {
   const seen = new Set(["old-1", "mo-1", "mo-2", "mo-3", "mo-4"]);
   const one = (who, sure) => reading(by(who, sure));
@@ -257,7 +286,7 @@ test("the build: a statement on no list waits at once; read, flagged or without 
     community: { checked: { "mo-3": {} }, flagged: { "mo-4": {} }, read: { "new-read": one("bob"), "new-own": one("ann"), "new-unsure": one("bob", false), "fictional-prize-1": one("bob"), "fictional-prize-2": reading(by("bob"), by("cat")), "fictional-prize-3": one("bob") } },
     prizes: { "fictional-prize-3": { usd: 1 } },
   };
-  const P = [["old-1", "0"], ["today-1", "1"], ["mo-1", "2"], ["mo-2", "0"], ["mo-3", "0"], ["mo-4", "0"], ["mo-99", "1"], ["new-confirmed", "0"], ["new-flagged", "0"], ["no-file", "0"], ["mo-nofile", "0"],
+  const P = [["old-1", "3"], ["today-1", "1"], ["mo-1", "2"], ["mo-2", "0"], ["mo-3", "0"], ["mo-4", "0"], ["mo-99", "1"], ["new-confirmed", "0"], ["new-flagged", "0"], ["no-file", "0"], ["mo-nofile", "0"],
     ["new-read", "0"], ["new-own", "1"], ["new-unsure", "1"], ["fictional-prize-1", "1", "$500"], ["fictional-prize-2", "0", "$500"], ["fictional-prize-3", "1"]];
   assert.equal(unreadDigits(P.map(([id, , prize = null]) => ({ id, prize, kind: "open" })), lists), P.map((x) => x[1]).join(""));
 });
@@ -271,12 +300,13 @@ test("the day a statement was added comes from the committed history", () => {
   assert.match(readFileSync(new URL("../lib/catalog.ts", import.meta.url), "utf8"), /setUnread\(cards\.unread, \(i\) => ALL\[i\]\.id, cards\.readingReports\);/);
 });
 
-test("the pause recognizes both active levels and ships off", () => {
-  const config = readFileSync(new URL("../cloudflare.config.ts", import.meta.url), "utf8"), line = /DESK_PAUSE_UNREAD: bindings\.text\("[012]"\)/;
+test("the pause recognizes its three active levels and is on for every unread statement", () => {
+  const config = readFileSync(new URL("../cloudflare.config.ts", import.meta.url), "utf8"), line = /DESK_PAUSE_UNREAD: bindings\.text\("[0123]"\)/;
   assert.match(config, line);
-  assert.equal(pauseOn(config), false);
+  assert.match(config, /DESK_PAUSE_UNREAD: bindings\.text\("3"\)/);
+  assert.equal(pauseOn(config), true);
   assert.ok(pauseOn("   DESK_PAUSE_UNREAD: bindings.text( '1' ),"));
-  assert.deepEqual(["0", "1", "2"].map((v) => pauseOn(config.replace(line, `DESK_PAUSE_UNREAD: bindings.text("${v}")`))), [false, true, true]);
+  assert.deepEqual(["0", "1", "2", "3"].map((v) => pauseOn(config.replace(line, `DESK_PAUSE_UNREAD: bindings.text("${v}")`))), [false, true, true, true]);
 });
 
 test("a doubt persists until manually removed, even after enough readings", () => {

@@ -1,80 +1,40 @@
 import OMAStatements.S_mo_309740
+import Mathlib
 
-open OMA.S_mo_309740 MvPolynomial
-
-namespace BalancedAux
-
-/-- Product of an edge function along a walk. -/
-def wp {V M : Type} [CommGroup M] {G : SimpleGraph V} (g : V → V → M) :
-    {u v : V} → G.Walk u v → M
-  | _, _, .nil => 1
-  | u, _, .cons (v := w) _ p => g u w * wp g p
-
-theorem wp_append {V M : Type} [CommGroup M] {G : SimpleGraph V} (g : V → V → M) {u v w : V}
-    (p : G.Walk u v) (q : G.Walk v w) : wp g (p.append q) = wp g p * wp g q := by
-  induction p with
-  | nil => simp [wp]
-  | cons h p ih => simp [wp, ih, mul_assoc]
-
-/-- On a tree every antisymmetric edge function is a coboundary. -/
-theorem potential {V M : Type} [CommGroup M] {G : SimpleGraph V} (hG : G.IsTree)
-    (g : V → V → M) (hg : ∀ v w, g w v = (g v w)⁻¹) :
-    ∃ c : V → M, ∀ v w, G.Adj v w → c w = c v * g v w := by
-  classical
-  obtain ⟨root⟩ := hG.connected.nonempty
-  choose f hf hu using hG.existsUnique_path root
-  refine ⟨fun w => wp g (f w), fun v w h => ?_⟩
-  change wp g (f w) = wp g (f v) * g v w
-  by_cases hw : w ∈ (f v).support
-  · have h1 : (f v).takeUntil w hw = f w := hu w _ ((hf v).takeUntil hw)
-    have h3 : (SimpleGraph.Walk.cons h.symm SimpleGraph.Walk.nil : G.Walk w v).IsPath := by
-      simp [h.ne']
-    have h2 : (f v).dropUntil w hw = SimpleGraph.Walk.cons h.symm SimpleGraph.Walk.nil :=
-      (hG.existsUnique_path w v).unique ((hf v).dropUntil hw) h3
-    have h4 := congrArg (wp g) ((f v).take_spec hw)
-    rw [wp_append, h1, h2] at h4
-    simp only [wp, mul_one] at h4
-    rw [hg v w] at h4
-    rw [← h4, inv_mul_cancel_right]
-  · have h1 : (f v).concat h = f w := hu w _ ((hf v).concat hw h)
-    rw [← h1, SimpleGraph.Walk.concat_eq_append, wp_append]
-    simp [wp]
+namespace OMA_Helpers
+open MvPolynomial OMA.S_mo_309740
 
 variable {K : Type} [Field K]
 
-theorem eval_lin (x : Fin 2 → K) (q : P1 K) :
-    eval x (lin q) = q.rep 0 * x 1 - q.rep 1 * x 0 := by
-  simp [lin]
-
-theorem eq_of_eval_lin (x : Fin 2 → K) (hx : x ≠ 0) (q : P1 K) (h : eval x (lin q) = 0) :
-    q = Projectivization.mk K x hx := by
-  rw [eval_lin] at h
-  rw [← q.mk_rep, Projectivization.mk_eq_mk_iff']
-  by_cases h0 : x 0 = 0
-  · have h1 : x 1 ≠ 0 := by
+lemma eval_lin (q : P1 K) (x : Fin 2 → K) (hx : x ≠ 0) (h : eval x (lin q) = 0) :
+    Projectivization.mk K x hx = q := by
+  have h' : q.rep 0 * x 1 - q.rep 1 * x 0 = 0 := by simpa [lin] using h
+  have hq := q.rep_nonzero
+  conv_rhs => rw [← q.mk_rep]
+  rw [Projectivization.mk_eq_mk_iff']
+  by_cases h0 : q.rep 0 = 0
+  · have h1 : q.rep 1 ≠ 0 := by
       intro h1
-      apply hx
-      funext i
-      fin_cases i
-      · exact h0
-      · exact h1
-    have hq : q.rep 0 = 0 := by
-      rw [h0, mul_zero, sub_zero] at h
-      exact (mul_eq_zero.1 h).resolve_right h1
-    refine ⟨q.rep 1 / x 1, ?_⟩
-    funext i
+      apply hq
+      ext i
+      fin_cases i <;> simp [h0, h1]
+    have hx0 : x 0 = 0 := by
+      rw [h0] at h'
+      simpa [h1] using h'
+    refine ⟨x 1 / q.rep 1, ?_⟩
+    ext i
     fin_cases i
-    · simp [h0, hq]
+    · simp [h0, hx0]
     · simp [h1]
-  · refine ⟨q.rep 0 / x 0, ?_⟩
-    funext i
+  · refine ⟨x 0 / q.rep 0, ?_⟩
+    ext i
     fin_cases i
     · simp [h0]
-    · simp only [Fin.mk_one, Pi.smul_apply, smul_eq_mul]
+    · simp only [Pi.smul_apply, smul_eq_mul, Fin.mk_one]
       field_simp
-      linear_combination h
+      linear_combination -h'
 
-theorem eval_divForm_ne (x : Fin 2 → K) (hx : x ≠ 0) (D : Multiset (P1 K))
+lemma eval_divForm (D : Multiset (P1 K)) (x : Fin 2 → K) (hx : x ≠ 0)
     (h : Projectivization.mk K x hx ∉ D) : eval x (divForm D) ≠ 0 := by
   induction D using Multiset.induction_on with
   | empty => simp [divForm]
@@ -82,213 +42,191 @@ theorem eval_divForm_ne (x : Fin 2 → K) (hx : x ≠ 0) (D : Multiset (P1 K))
     rw [Multiset.mem_cons, not_or] at h
     have e : divForm (a ::ₘ s) = lin a * divForm s := by simp [divForm]
     rw [e, map_mul]
-    exact mul_ne_zero (fun h0 => h.1 (eq_of_eval_lin x hx a h0).symm) (ih h.2)
+    exact mul_ne_zero (fun h0 => h.1 (eval_lin a x hx h0)) (ih h.2)
 
-theorem eval_divForm_rep_ne (p : P1 K) (D : Multiset (P1 K)) (h : p ∉ D) :
+lemma eval_rep (D : Multiset (P1 K)) (p : P1 K) (h : p ∉ D) :
     eval p.rep (divForm D) ≠ 0 :=
-  eval_divForm_ne p.rep p.rep_nonzero D (by rwa [p.mk_rep])
+  eval_divForm D p.rep p.rep_nonzero (by rwa [p.mk_rep])
 
-theorem lin_homog (q : P1 K) : (lin q).IsHomogeneous 1 := by
-  have h : ∀ (a : K) (i : Fin 2), (C a * X i : MvPolynomial (Fin 2) K).IsHomogeneous 1 := by
-    intro a i
-    simpa using (isHomogeneous_C (Fin 2) a).mul (isHomogeneous_X K i)
-  exact (h _ _).sub (h _ _)
-
-theorem lin_ne (q : P1 K) : lin q ≠ 0 := by
+lemma lin_ne (q : P1 K) : lin q ≠ 0 := by
   intro h
   apply q.rep_nonzero
-  have h1 := eval_lin ![0, 1] q
-  have h2 := eval_lin ![1, 0] q
-  rw [h] at h1 h2
-  simp at h1 h2
-  funext i
-  fin_cases i
-  · exact h1.symm
-  · exact h2
+  have h1 := congrArg (eval ![0, 1]) h
+  have h2 := congrArg (eval ![1, 0]) h
+  simp [lin] at h1 h2
+  ext i
+  fin_cases i <;> simp [h1, h2]
 
-theorem divForm_homog (D : Multiset (P1 K)) : (divForm D).IsHomogeneous D.card := by
+lemma divForm_ne (D : Multiset (P1 K)) : divForm D ≠ 0 := by
+  unfold divForm
+  rw [Ne, Multiset.prod_eq_zero_iff, Multiset.mem_map]
+  rintro ⟨q, -, h⟩
+  exact lin_ne q h
+
+lemma divForm_homog (D : Multiset (P1 K)) : (divForm D).IsHomogeneous D.card := by
   induction D using Multiset.induction_on with
   | empty => simpa [divForm] using isHomogeneous_one (Fin 2) K
   | cons a s ih =>
     have e : divForm (a ::ₘ s) = lin a * divForm s := by simp [divForm]
     rw [e, Multiset.card_cons, add_comm]
-    exact (lin_homog a).mul ih
+    refine IsHomogeneous.mul ?_ ih
+    unfold lin
+    refine IsHomogeneous.sub ?_ ?_
+    · simpa using (isHomogeneous_C (Fin 2) (a.rep 0)).mul (isHomogeneous_X K 1)
+    · simpa using (isHomogeneous_C (Fin 2) (a.rep 1)).mul (isHomogeneous_X K 0)
 
-theorem divForm_ne (D : Multiset (P1 K)) : divForm D ≠ 0 := by
-  unfold divForm
-  intro h
-  rw [Multiset.prod_eq_zero_iff, Multiset.mem_map] at h
-  obtain ⟨q, _, hq⟩ := h
-  exact lin_ne q hq
+lemma assoc_C {f g : MvPolynomial (Fin 2) K} (h : Associated f g) :
+    ∃ c : Kˣ, g = C (c : K) * f := by
+  obtain ⟨u, hu⟩ := h
+  obtain ⟨r, hr, e⟩ := MvPolynomial.isUnit_iff_eq_C_of_isReduced.1 u.isUnit
+  obtain ⟨c, rfl⟩ := hr
+  exact ⟨c, by rw [← hu, e, mul_comm]⟩
 
-theorem assoc_iff (F P : MvPolynomial (Fin 2) K) :
-    Associated F P ↔ ∃ c : Kˣ, F = C (c : K) * P := by
-  constructor
-  · intro h
-    obtain ⟨u, hu⟩ := h.symm
-    obtain ⟨c, hc, hcu⟩ := isUnit_iff_eq_C_of_isReduced.1 u.isUnit
-    refine ⟨hc.unit, ?_⟩
-    rw [← hu, hcu, mul_comm]
-    rfl
-  · rintro ⟨c, rfl⟩
-    refine Associated.symm ⟨Units.map (C : K →+* MvPolynomial (Fin 2) K).toMonoidHom c, ?_⟩
-    rw [mul_comm]
-    rfl
+lemma C_assoc (c : Kˣ) (f : MvPolynomial (Fin 2) K) : Associated (C (c : K) * f) f :=
+  associated_unit_mul_left f _ (c.isUnit.map C)
 
-theorem C_unit_ne (c : Kˣ) : (C (c : K) : MvPolynomial (Fin 2) K) ≠ 0 := by
-  rw [Ne, C_eq_zero]
-  exact c.ne_zero
+lemma C_homog (c : K) {f : MvPolynomial (Fin 2) K} {n : ℕ} (h : f.IsHomogeneous n) :
+    (C c * f).IsHomogeneous n := by
+  simpa using (isHomogeneous_C (Fin 2) c).mul h
 
-theorem homog_C_mul {n : ℕ} (a : K) {F : MvPolynomial (Fin 2) K} (h : F.IsHomogeneous n) :
-    (C a * F).IsHomogeneous n := by
-  simpa using (isHomogeneous_C (Fin 2) a).mul h
+def wp {V H : Type} [CommGroup H] {G : SimpleGraph V} (g : V → V → H) :
+    ∀ {u v : V}, G.Walk u v → H
+  | _, _, .nil => 1
+  | u, _, .cons (v := v) _ p => g u v * wp g p
 
-theorem walk_prop {V : Type} {G : SimpleGraph V} {ι : Type} (u : V → ι → Kˣ)
-    (h : ∀ v w, G.Adj v w → ∃ s : Kˣ, ∀ i, u w i = s * u v i) {x y : V} (p : G.Walk x y) :
-    ∃ s : Kˣ, ∀ i, u y i = s * u x i := by
-  induction p with
-  | nil => exact ⟨1, fun i => (one_mul _).symm⟩
-  | cons hadj p ih =>
-    obtain ⟨s, hs⟩ := ih
-    obtain ⟨s', hs'⟩ := h _ _ hadj
-    exact ⟨s * s', fun i => by rw [hs, hs', mul_assoc]⟩
-
-theorem card_eq {V : Type} {r : ℕ} {T : LineTree K V} {d : V → ℕ}
-    {F : V → Fin (r + 1) → MvPolynomial (Fin 2) K} {D : V → Fin (r + 1) → Multiset (P1 K)}
-    (hF : IsMap T d F) (hD : HasDivisors F D) (v : V) (i : Fin (r + 1)) :
-    (D v i).card = d v := by
-  obtain ⟨c, hc⟩ := (assoc_iff _ _).1 (hD v i)
-  have h1 : (F v i).IsHomogeneous (D v i).card := by
-    rw [hc]
-    exact homog_C_mul _ (divForm_homog _)
-  refine h1.inj_right (hF.homog v i) ?_
-  rw [hc]
-  exact mul_ne_zero (C_unit_ne c) (divForm_ne _)
-
-theorem exists_map {V : Type} {r : ℕ} (T : LineTree K V)
-    (D : V → Fin (r + 1) → Multiset (P1 K))
-    (hnode : ∀ v w, T.graph.Adj v w → ∀ i, T.node v w ∉ D v i)
-    (hbp : ∀ v p, ∃ i, p ∉ D v i)
-    (hbal : ∀ v i j, (D v i).card = (D v j).card) :
-    ∃ (d : V → ℕ) (F : V → Fin (r + 1) → MvPolynomial (Fin 2) K),
-      IsMap T d F ∧ HasDivisors F D := by
+lemma cobound {V H : Type} [CommGroup H] {G : SimpleGraph V} (hG : G.IsTree) (g : V → V → H)
+    (hg : ∀ v w, g w v = (g v w)⁻¹) : ∃ c : V → H, ∀ v w, G.Adj v w → c v = g v w * c w := by
   classical
-  let e : V → V → Fin (r + 1) → Kˣ := fun v w i =>
-    if h : eval (T.node v w).rep (divForm (D v i)) ≠ 0 then Units.mk0 _ h else 1
-  have he : ∀ v w, T.graph.Adj v w → ∀ i,
-      ((e v w i : Kˣ) : K) = eval (T.node v w).rep (divForm (D v i)) := by
-    intro v w h i
-    have h0 := eval_divForm_rep_ne _ _ (hnode v w h i)
-    simp only [e, dif_pos h0, Units.val_mk0]
-  obtain ⟨c, hc⟩ := potential T.isTree (fun v w => e v w / e w v)
-    (fun v w => (inv_div _ _).symm)
-  refine ⟨fun v => (D v 0).card, fun v i => C ((c v i : Kˣ) : K) * divForm (D v i), ?_, ?_⟩
-  · refine ⟨?_, ?_, ?_⟩
+  obtain ⟨r⟩ := hG.isConnected.nonempty
+  have hp : ∀ v, ∃ p : G.Walk v r, p.IsPath := fun v => (hG.existsUnique_path v r).exists
+  choose P hP using hp
+  have key : ∀ v w, G.Adj v w → v ∉ (P w).support → wp g (P v) = g v w * wp g (P w) := by
+    intro v w h hn
+    have : P v = .cons h (P w) :=
+      (hG.existsUnique_path v r).unique (hP v) ((SimpleGraph.Walk.cons_isPath_iff _ _).2 ⟨hP w, hn⟩)
+    rw [this, wp]
+  refine ⟨fun v => wp g (P v), fun v w h => ?_⟩
+  by_cases hn : v ∈ (P w).support
+  · have h1 : (P w).takeUntil v hn = .cons h.symm .nil :=
+      (hG.existsUnique_path w v).unique ((hP w).takeUntil hn) (by simp [h.ne'])
+    have h2 : (P w).dropUntil v hn = P v :=
+      (hG.existsUnique_path v r).unique ((hP w).dropUntil hn) (hP v)
+    have h3 := (P w).take_spec hn
+    rw [h1, h2] at h3
+    have h4 : wp g (P w) = g w v * wp g (P v) := by
+      rw [← h3]; rfl
+    show wp g (P v) = g v w * wp g (P w)
+    rw [h4, hg v w]; simp
+  · exact key v w h hn
+
+end OMA_Helpers
+
+open MvPolynomial OMA.S_mo_309740 OMA_Helpers in
+theorem OMA.solution : type_of% @OMA.S_mo_309740.main := by
+  intro K _ _ V _ r T D hnode hbpf
+  have card_eq : ∀ (d : V → ℕ) (F : V → Fin (r + 1) → MvPolynomial (Fin 2) K),
+      IsMap T d F → HasDivisors F D → ∀ v i, (D v i).card = d v := by
+    intro d F hF hD v i
+    obtain ⟨c, hc⟩ := assoc_C (hD v i)
+    have h1 := C_homog (c : K) (hF.homog v i)
+    rw [← hc] at h1
+    exact (divForm_homog (D v i)).inj_right h1 (divForm_ne _)
+  refine ⟨⟨?_, ?_⟩, ?_⟩
+  · rintro ⟨d, F, hF, hD⟩ v i j
+    rw [card_eq d F hF hD, card_eq d F hF hD]
+  · intro hb
+    classical
+    let a : V → V → Fin (r + 1) → Kˣ := fun v w i =>
+      if h : eval (T.node v w).rep (divForm (D v i)) ≠ 0 then Units.mk0 _ h else 1
+    have ha : ∀ v w, T.graph.Adj v w → ∀ i,
+        ((a v w i : Kˣ) : K) = eval (T.node v w).rep (divForm (D v i)) := by
+      intro v w h i
+      have := eval_rep _ _ (hnode v w h i)
+      simp only [a]
+      rw [dif_pos this]; rfl
+    obtain ⟨c, hc⟩ := cobound T.isTree (fun v w => a w v / a v w) (fun v w => by simp)
+    refine ⟨fun v => (D v 0).card, fun v i => C ((c v i : Kˣ) : K) * divForm (D v i),
+      ⟨?_, ?_, ?_⟩, fun v i => C_assoc _ _⟩
     · intro v i
-      rw [hbal v 0 i]
-      exact homog_C_mul _ (divForm_homog _)
+      rw [hb v 0 i]
+      exact C_homog _ (divForm_homog _)
     · intro v x hx
-      obtain ⟨i, hi⟩ := hbp v (Projectivization.mk K x hx)
+      obtain ⟨i, hi⟩ := hbpf v (Projectivization.mk K x hx)
       refine ⟨i, ?_⟩
       rw [map_mul, eval_C]
-      exact mul_ne_zero (c v i).ne_zero (eval_divForm_ne x hx _ hi)
+      exact mul_ne_zero (Units.ne_zero _) (eval_divForm _ x hx hi)
     · intro v w h
       refine ⟨1, fun i => ?_⟩
-      rw [map_mul, map_mul, eval_C, eval_C, ← he v w h i, ← he w v h.symm i]
-      have h1 : c w i = c v i * (e v w i / e w v i) := congrFun (hc v w h) i
-      have h2 : c v i * e v w i = c w i * e w v i := by
-        rw [h1, mul_assoc, div_mul_cancel]
-      rw [Units.val_one, one_mul]
+      rw [map_mul, map_mul, eval_C, eval_C, ← ha v w h i, ← ha w v h.symm i]
+      have h1 : c v i = a w v i / a v w i * c w i := congrFun (hc v w h) i
+      have h2 : c v i * a v w i = 1 * (c w i * a w v i) := by
+        rw [h1, one_mul, mul_right_comm, div_mul_cancel, mul_comm]
       exact_mod_cast congrArg Units.val h2
-  · intro v i
-    exact (assoc_iff _ _).2 ⟨c v i, rfl⟩
-
-theorem act_isMap {V : Type} {r : ℕ} {T : LineTree K V} {d : V → ℕ}
-    {F : V → Fin (r + 1) → MvPolynomial (Fin 2) K} (hF : IsMap T d F)
-    (t : Fin (r + 1) → Kˣ) : IsMap T d (act t F) := by
-  refine ⟨fun v i => homog_C_mul _ (hF.homog v i), ?_, ?_⟩
-  · intro v x hx
-    obtain ⟨i, hi⟩ := hF.basePointFree v x hx
-    refine ⟨i, ?_⟩
-    change eval x (C (t i : K) * F v i) ≠ 0
-    rw [map_mul, eval_C]
-    exact mul_ne_zero (t i).ne_zero hi
-  · intro v w h
-    obtain ⟨μ, hμ⟩ := hF.glue v w h
-    refine ⟨μ, fun i => ?_⟩
-    change eval (T.node v w).rep (C (t i : K) * F v i) =
-      (μ : K) * eval (T.node w v).rep (C (t i : K) * F w i)
-    rw [map_mul, map_mul, eval_C, eval_C, hμ i]
-    ring
-
-theorem act_div {V : Type} {r : ℕ}
-    {F : V → Fin (r + 1) → MvPolynomial (Fin 2) K} {D : V → Fin (r + 1) → Multiset (P1 K)}
-    (hD : HasDivisors F D) (t : Fin (r + 1) → Kˣ) : HasDivisors (act t F) D := by
-  intro v i
-  exact ((assoc_iff _ _).2 ⟨t i, rfl⟩ : Associated (act t F v i) (F v i)).trans (hD v i)
-
-theorem unique_map {V : Type} {r : ℕ} {T : LineTree K V}
-    {D : V → Fin (r + 1) → Multiset (P1 K)}
-    (hnode : ∀ v w, T.graph.Adj v w → ∀ i, T.node v w ∉ D v i)
-    {d d' : V → ℕ} {F F' : V → Fin (r + 1) → MvPolynomial (Fin 2) K}
-    (hF : IsMap T d F) (hD : HasDivisors F D) (hF' : IsMap T d' F') (hD' : HasDivisors F' D) :
-    ∃ t : Fin (r + 1) → Kˣ, SameMap (act t F) F' := by
-  choose a ha using fun v i => (assoc_iff _ _).1 (hD v i)
-  choose b hb using fun v i => (assoc_iff _ _).1 (hD' v i)
-  obtain ⟨root⟩ := T.isTree.connected.nonempty
-  have key : ∀ v w, T.graph.Adj v w →
-      ∃ s : Kˣ, ∀ i, b w i / a w i = s * (b v i / a v i) := by
-    intro v w h
-    obtain ⟨μ, hμ⟩ := hF.glue w v h.symm
-    obtain ⟨ν, hν⟩ := hF'.glue w v h.symm
-    refine ⟨ν / μ, fun i => ?_⟩
-    have h1 := hμ i
-    have h2 := hν i
-    rw [ha, ha v i, map_mul, map_mul, eval_C, eval_C] at h1
-    rw [hb, hb v i, map_mul, map_mul, eval_C, eval_C] at h2
-    have n1 := eval_divForm_rep_ne _ _ (hnode w v h.symm i)
-    have n2 := eval_divForm_rep_ne _ _ (hnode v w h i)
-    generalize eval (T.node w v).rep (divForm (D w i)) = p at h1 h2 n1
-    generalize eval (T.node v w).rep (divForm (D v i)) = q at h1 h2 n2
-    apply Units.ext
-    push_cast
-    have a1 := (a w i).ne_zero
-    have a2 := (a v i).ne_zero
-    have a3 := μ.ne_zero
-    rw [div_mul_div_comm, div_eq_div_iff a1 (mul_ne_zero a3 a2)]
-    apply mul_right_cancel₀ (mul_ne_zero n1 n2)
-    linear_combination (μ : K) * (a v i : K) * q * h2 - (ν : K) * (b v i : K) * q * h1
-  refine ⟨fun i => b root i / a root i, fun v => ?_⟩
-  obtain ⟨p⟩ := T.isTree.connected.preconnected root v
-  obtain ⟨s, hs⟩ := walk_prop (fun v i => b v i / a v i) key p
-  refine ⟨s, fun i => ?_⟩
-  have h1 : b v i = s * (b root i / a root i) * a v i := by
-    rw [← hs i, div_mul_cancel]
-  change F' v i = C (s : K) * (C ((b root i / a root i : Kˣ) : K) * F v i)
-  rw [hb, ha v i, h1]
-  simp only [Units.val_mul, map_mul, mul_assoc]
-
-end BalancedAux
-
-open BalancedAux in
-theorem OMA.solution : type_of% @OMA.S_mo_309740.main := by
-  intro K _ _ V _ r T D hnode hbp
-  refine ⟨⟨?_, exists_map T D hnode hbp⟩, ?_⟩
-  · rintro ⟨d, F, hF, hD⟩ v i j
-    rw [card_eq hF hD, card_eq hF hD]
   · intro d F hF hD
-    refine ⟨card_eq hF hD, fun t => ⟨act_isMap hF t, act_div hD t⟩,
-      fun d' F' hF' hD' => unique_map hnode hF hD hF' hD', fun t => ⟨fun h => ?_, ?_⟩⟩
-    · obtain ⟨root⟩ := T.isTree.connected.nonempty
-      obtain ⟨s, hs⟩ := h root
+    have hne : ∀ v i, F v i ≠ 0 := fun v i h => by
+      have := hD v i
+      rw [h] at this
+      exact divForm_ne _ ((associated_zero_iff_eq_zero _).1 this.symm)
+    refine ⟨card_eq d F hF hD, ?_, ?_, ?_⟩
+    · intro t
+      refine ⟨⟨fun v i => C_homog _ (hF.homog v i), ?_, ?_⟩,
+        fun v i => (C_assoc _ _).trans (hD v i)⟩
+      · intro v x hx
+        obtain ⟨i, hi⟩ := hF.basePointFree v x hx
+        refine ⟨i, ?_⟩
+        simp only [act]
+        rw [map_mul, eval_C]
+        exact mul_ne_zero (Units.ne_zero _) hi
+      · intro v w h
+        obtain ⟨μ, hμ⟩ := hF.glue v w h
+        refine ⟨μ, fun i => ?_⟩
+        simp only [act]
+        rw [map_mul, map_mul, eval_C, eval_C, hμ i]
+        ring
+    · intro d' F' hF' hD'
+      have he : ∀ v i, ∃ e : Kˣ, F' v i = C (e : K) * F v i := fun v i =>
+        assoc_C ((hD v i).trans (hD' v i).symm)
+      choose e he using he
+      have step : ∀ v w, T.graph.Adj v w → ∃ s : Kˣ, ∀ i, e w i = s * e v i := by
+        intro v w h
+        obtain ⟨μ, hμ⟩ := hF.glue v w h
+        obtain ⟨ν, hν⟩ := hF'.glue v w h
+        refine ⟨μ / ν, fun i => ?_⟩
+        have h1 := hν i
+        rw [he, he, map_mul, map_mul, eval_C, eval_C, hμ i] at h1
+        have h0 : eval (T.node w v).rep (F w i) ≠ 0 := by
+          obtain ⟨c, hc⟩ := assoc_C (hD w i)
+          have h2 := eval_rep _ _ (hnode w v h.symm i)
+          rw [hc, map_mul] at h2
+          exact right_ne_zero_of_mul h2
+        have h3 : (e v i : K) * μ = ν * e w i := by
+          apply mul_right_cancel₀ h0
+          linear_combination h1
+        have h4 : e v i * μ = ν * e w i := by
+          apply Units.ext
+          exact_mod_cast h3
+        rw [div_mul_eq_mul_div, eq_div_iff_mul_eq', mul_comm μ, h4, mul_comm]
+      obtain ⟨v0⟩ := T.isTree.isConnected.nonempty
+      have conn : ∀ v (p : T.graph.Walk v v0), ∃ s : Kˣ, ∀ i, e v i = s * e v0 i := by
+        intro v p
+        induction p with
+        | nil => exact ⟨1, fun i => by simp⟩
+        | cons h p ih =>
+          obtain ⟨s, hs⟩ := ih
+          obtain ⟨s', hs'⟩ := step _ _ h.symm
+          exact ⟨s' * s, fun i => by rw [hs', hs, mul_assoc]⟩
+      refine ⟨e v0, fun v => ?_⟩
+      obtain ⟨p⟩ := T.isTree.isConnected.preconnected v v0
+      obtain ⟨s, hs⟩ := conn v p
       refine ⟨s, fun i => ?_⟩
-      have h1 : C (t i : K) * F root i = C (s : K) * F root i := hs i
-      have h2 : F root i ≠ 0 := by
-        obtain ⟨c, hc⟩ := (assoc_iff _ _).1 (hD root i)
-        rw [hc]
-        exact mul_ne_zero (C_unit_ne c) (divForm_ne _)
-      exact Units.ext (C_injective _ _ (mul_right_cancel₀ h2 h1))
-    · rintro ⟨s, hs⟩ v
-      refine ⟨s, fun i => ?_⟩
-      change C (t i : K) * F v i = _
-      rw [hs i]
+      simp only [act]
+      rw [he, hs, Units.val_mul, C_mul, mul_assoc]
+    · intro t
+      constructor
+      · intro h
+        obtain ⟨v0⟩ := T.isTree.isConnected.nonempty
+        obtain ⟨c, hc⟩ := h v0
+        refine ⟨c, fun i => Units.ext ?_⟩
+        exact C_injective _ _ (mul_right_cancel₀ (hne v0 i) (hc i))
+      · rintro ⟨s, hs⟩ v
+        exact ⟨s, fun i => by simp only [act]; rw [hs i]⟩

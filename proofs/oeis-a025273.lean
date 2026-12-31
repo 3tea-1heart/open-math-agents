@@ -1,21 +1,19 @@
 import OMAStatements.S_oeis_a025273
 import Mathlib
 
-open PowerSeries Finset Derivation
+-- Direct quadratic-series method as in proofs/oeis-a025275.lean.
+open PowerSeries Finset
 theorem OMA.solution : type_of% @OMA.S_oeis_a025273.main := by
-  rintro a b c d e h (_|_|_|_|_|m) _
-  repeat omega
-  let B := mk (a <| · + 1)
-  have H : ∀ n, a (n + 5) = ∑ x ∈ range (n + 4), a (x + 1) * a (n + 3 - x + 1) := fun n => by
-    rw [h _ le_add_self]
-    apply sum_nbij' (· - 1) (· + 1) <;> grind
-  have w : X * (B * B) = B - (1 - X * (1 - X * (1 - X))) := by
-    ext n
-    match n with
-    | 0 | 1 | 2 | 3 | n + 4 => simp [B, H, b, c, d, e, coeff_mul, Nat.sum_antidiagonal_eq_sum_range_succ_mk, sum_range_succ, coeff_X]
-  have g := congrArg (d⁄dX ℚ) w
-  simp at g
-  set D := d⁄dX ℚ B
-  have E := congrArg (coeff (m + 4)) (by simp; linear_combination (-2 * X * B - 1 - 4 * X ^ 2 * D) * w + X * (2 * X * B - 1) * g : B + X * (D - 2 • B + X * (X * (4 • D + 2 • B + X * (4 • (d⁄dX ℚ (X * B) - B) - 4 • D - 4 • B)) - 4 • D)) = 1 - 2 • X + 3 • X ^ 2 - 4 • X ^ 3)
-  simp [B, D, coeff_derivative, coeff_X, coeff_X_pow, -nsmul_eq_mul, -leibniz] at E ⊢
-  linear_combination E
+  rintro a _ _ _ _ _ (_|_|_|_|_|m) _ <;> try lia
+  let A := mk a - C (a 0)
+  have e n : range (n + 6) = insert 0 (insert (n + 5) (Icc 1 (n + 4))) := by grind
+  have W : A * A = A - (X - X ^ 2 + X ^ 3 - X ^ 4) := by
+    ext (_|_|_|_|_|n) <;> simp [A, sub_mul, mul_sub, coeff_mul _ (mk a) (mk a), Nat.sum_antidiagonal_eq_sum_range_succ_mk, sum_range_succ, coeff_X, -nsmul_eq_mul, *] <;> ring
+  have H := congrArg (d⁄dX ℚ) W
+  simp [-nsmul_eq_mul] at H
+  set D := d⁄dX ℚ A
+  have E : X * (X * (X * (X * 4 • D - 4 • D - 8 • A) + 4 • D + 6 • A) - 4 • D - 4 • A) + D + 2 • A = 1 - 2 • X + 3 • X ^ 2 - 4 • X ^ 3 := by
+    linear_combination (2 * A - 1) * H - 4 * D * W
+  apply_fun coeff (m + 4) at E
+  simp [D, A, coeff_derivative, coeff_X, -nsmul_eq_mul] at E
+  grind

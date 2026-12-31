@@ -59,7 +59,7 @@ build_open_paths() {
   rm -f "$out.main"   # pins belong to this pass only
   while read -r n a c; do [[ $n =~ ^[1-9][0-9]*$ ]] && { nums+=("$n"); refs+=("refs/pull/$n/head"); }; done < "$queue"
   (( ${#nums[@]} )) || return 0
-  local rest=0 rcalls=0 rn=0; rm -rf -- "$out.rest" "$out.rest.known"
+  local rest=0 rcalls=0 rn=0 bop_own_end=0 bop_own_until=0 bop_deadline=$deadline; rm -rf -- "$out.rest" "$out.rest.known"
   # (22 Dec) GitHub refusing a fetch of heads (HTTP 429): none is asked for again, by this map or by those built within
   # BATCH_MAP_THROTTLE_SECONDS (300) of it from the same kept store (<kept>/.throttled, _map_cooldown), by name after the
   # shared heads or a failed listing (_open_heads_take, _open_heads_named) or below. It used to go on with the next 50
@@ -448,6 +448,8 @@ build_open_paths() {
     fi
     rm -f "$out.rest.want"
   fi
+  # (BATCH_MAP_REST_OWN_SECONDS: the batches its REST reads gave, read below before the deadline that their own window set)
+  if (( hdl > 0 && bop_own_end > hdl )); then hdl=$bop_own_end; fi
   local used=0 fresh=0 line np k
   t_fetch=$(date +%s)
   diff_deadline=$(( $(date +%s) + ${BATCH_MAP_DIFF_SECONDS:-600} ))
@@ -831,9 +833,27 @@ _bop_rest_on() {
 _bop_rest() {  # heads|files and its arguments (in build_open_paths, whose kept, out, hdl it reads): rn, how many read; rcalls
   local what=$1 left secs made=0; shift
   left=$(( $(_sob_n "${BATCH_MAP_REST_CALLS:-}" 30 0 1000) - rcalls )); secs=$(_sob_n "${BATCH_MAP_REST_SECONDS:-}" 60 5 600)
-  secs=$(_heads_left "$secs" "$hdl") || return 0
+  # (BATCH_MAP_REST_OWN_SECONDS, 5..600, unset or 0: off, as before: a site claim's REST reads get that many seconds of
+  # their own, each time, instead of what Git's reads left of the claim's heads deadline, SITE_HEADS_READ_SECONDS. 27 Dec,
+  # site-4 22:41Z: Git alone used 276 of the 300 s, so REST made one call, "out of time", and 68 of 99 receipts were
+  # deferred behind 95 unread batches. Still bounded: BATCH_MAP_REST_CALLS a map, BATCH_MAP_REST_HOUR, the floor)
+  # (Neon r1 P1: still within the claim's own bounds, SITE_DEADLINE, the run's, the claim's lease, _bop_rest_bound without
+  # the heads deadline (nor "deadline" as this map moves it: the caller's, as it came in), 5 s kept; one window for the map's REST passes together, heads then files, not one each)
+  local own outer=0 tmo; own=$(_sob_n "${BATCH_MAP_REST_OWN_SECONDS:-}" 0 5 600)
+  if (( own > 0 && hdl > 0 )); then outer=$(hdl=0 mdl=0 deadline=$bop_deadline _bop_rest_bound 0) || own=0; fi
+  if (( own > 0 && hdl > 0 )); then
+    (( bop_own_until > 0 )) || bop_own_until=$(( $(date +%s) + own ))
+    secs=$(_heads_left 600 "$bop_own_until") || return 0
+    if (( outer > 0 )); then secs=$(_heads_left "$secs" "$(( outer - 5 ))") || return 0; fi
+    tmo=$(( secs + 5 ))
+  else secs=$(_heads_left "$secs" "$hdl") || return 0; tmo=$(( secs + 60 )); fi
   mkdir -p "$kept" 2>/dev/null; rm -f "$out.rest.said"
-  timeout -k 5 $(( secs + 60 )) python3 -I -c "$_BOP_REST_PY" "$what" "$kept" "$left" "$secs" "$out.rest.said" "$@"
+  timeout -k 5 "$tmo" python3 -I -c "$_BOP_REST_PY" "$what" "$kept" "$left" "$secs" "$out.rest.said" "$@"
+  # (its own window: what it read is then read here, merge-base and file lists from the map's own store, local and quick,
+  # within 30 s more, build_open_paths moving the claim's heads deadline to then when it is earlier)
+  if (( own > 0 && hdl > 0 )); then
+    bop_own_end=$(( $(date +%s) + 30 )); (( outer <= 0 || bop_own_end <= outer - 5 )) || bop_own_end=$(( outer - 5 ))
+  fi
   read -r rn made 2>/dev/null < "$out.rest.said"; rm -f "$out.rest.said"
   [[ $rn =~ ^[0-9]+$ ]] || rn=0
   [[ $made =~ ^[0-9]+$ ]] || made=$left
@@ -1252,12 +1272,53 @@ _git_broke() {  # $1 git's stderr: 0 when GitHub failed or its answer was cut (a
 }
 # How the loops that read GitHub with Git wait before they ask again (GitHub's request, 23 Dec: a wait after each 429, no
 # repeated reads). One rule for all of them; what a loop does when it gives up stays its own.
+# A read of GitHub with Git, with the job's token (28 Dec: the clones here hold no credential, so every fetch and ls-remote was
+# anonymous, and the site lanes' reads of main were refused with a 429 for hours while the merger's, with a token, went
+# through; GitHub, 19 Oct 2026: in unusual traffic some anonymous clones and fetches of public repositories are stopped).
+# git_read <command that runs git fetch, ls-remote, clone or a checkout that fetches files>. Only while GIT_READ_TOKEN=1
+# (batch-pr.yml, the repository variable GIT_READ_TOKEN; unset or anything else, as in tools/oma.sh and the merger: the
+# command as given) and GH_TOKEN is set. The header is in the environment of that one command: not on a command line, not in
+# a clone's config, not printed. The empty value first clears any header set before it (two make GitHub refuse the
+# request). NEVER around a push: a push gives its own header (-c), after an empty value of its own.
+# GitHub refusing the token (HTTP 401 or 403): the command once more, without it. A list on standard input (--stdin) is kept for that
+# second time: "git fetch --stdin" with nothing on it reads something else, and says it worked. GIT_READ_BAD: 1 after a
+# refused token, 0 after a read that it made (git_read_env).
+git_read() {
+  [[ ${GIT_READ_TOKEN:-0} == 1 && -n ${GH_TOKEN:-} ]] || { "$@"; return; }
+  local rc=0 n=${GIT_CONFIG_COUNT:-0} e in="" a; [[ $n =~ ^[0-9]{1,3}$ ]] || n=0
+  e=$(mktemp 2>/dev/null) || { "$@"; return; }
+  for a in "$@"; do [[ $a != --stdin ]] || in=$e.in; done
+  if [[ -n $in ]] && ! cat > "$in"; then rm -f -- "$e" "$in"; return 1; fi
+  _git_read_as "$n" "${in:-/dev/stdin}" "$@" 2> "$e" || rc=$?
+  cat -- "$e" >&2
+  (( rc )) || GIT_READ_BAD=0
+  if (( rc )) && grep -qiE '(returned error: |HTTP )40[13]|Authentication failed|could not read Username|Invalid username or' "$e"; then
+    echo "git read: GitHub refused the job's token: once more without it" >&2
+    GIT_READ_BAD=1; rc=0
+    if [[ -n $in ]]; then "$@" < "$in" || rc=$?; else "$@" || rc=$?; fi
+  fi
+  rm -f -- "$e" ${in:+"$in"}
+  return "$rc"
+}
+git_read_env() {  # a program that reads GitHub with git itself (tools/main_sync.py), run once: with the token, unless the last git_read's was refused
+  local n=${GIT_CONFIG_COUNT:-0}; [[ $n =~ ^[0-9]{1,3}$ ]] || n=0
+  if [[ ${GIT_READ_TOKEN:-0} == 1 && -n ${GH_TOKEN:-} && ${GIT_READ_BAD:-0} == 0 ]]; then _git_read_as "$n" /dev/stdin "$@"; else "$@"; fi
+}
+_git_read_as() {  # $1 the settings already in GIT_CONFIG_*, $2 the standard input, then the command (local -x: its environment alone)
+  local -x "GIT_CONFIG_KEY_$1=http.https://github.com/.extraheader" "GIT_CONFIG_VALUE_$1="
+  local -x "GIT_CONFIG_KEY_$(( $1 + 1 ))=http.https://github.com/.extraheader"
+  local -x "GIT_CONFIG_VALUE_$(( $1 + 1 ))=AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+  local -x GIT_CONFIG_COUNT=$(( $1 + 2 )) GIT_TERMINAL_PROMPT=0
+  local in=$2; shift 2
+  if [[ $in == /dev/stdin ]]; then "$@"; else "$@" < "$in"; fi
+}
 git_told() {  # $1 a file, then a command that runs git: its error output is kept in the file, and shown as before
+  # (a read, never a push: with the job's token when it is to be used, git_read)
   # (GIT_HTTP_MAX_RETRIES=1: one request, no try of git's own; git 2.54 and later then says how long GitHub asks to wait,
   # "rate limited by ..., please try again in N seconds", its Retry-After; an older git ignores it)
   local f=$1 rc=0; shift
   { : > "$f"; } 2>/dev/null || f=/dev/null
-  GIT_HTTP_MAX_RETRIES=1 "$@" 2> "$f" || rc=$?
+  GIT_HTTP_MAX_RETRIES=1 git_read "$@" 2> "$f" || rc=$?
   [[ ! -s $f ]] || sed 's/: rate limited by/: HTTP 429, rate limited by/' "$f" >&2
   return "$rc"
 }
@@ -1281,6 +1342,19 @@ git_wait() {  # the seconds to wait before a read that failed is asked for again
   (( ${4:-0} == 0 || $(date +%s) + w + 5 <= $4 )) || return 1
   echo "$w"
 }
+land_keep_ok() {  # $1 kept tries so far, $2 epoch of the first refusal (0: none): 0 while BATCH_LAND_KEEP allows one more
+  local most=${BATCH_LAND_KEEP:-0} mins=${BATCH_LAND_KEEP_MINUTES:-120}
+  [[ $most =~ ^[0-9]{1,2}$ ]] && most=$(( 10#$most )) || most=0
+  [[ $mins =~ ^[0-9]{1,4}$ ]] && mins=$(( 10#$mins )) || mins=120
+  (( most > 0 && ${1:-0} < most )) || return 1
+  (( ${2:-0} == 0 || $(date +%s) - $2 < mins * 60 ))
+}
+in_group() {  # $1 a batch, then the group's members: 0 when it is one of them
+  local n=$1 m; shift
+  for m in "$@"; do [[ $m == "$n" ]] && return 0; done
+  return 1
+}
+_land_epoch() { [[ ${1:-} =~ ^[0-9]{1,12}$ ]] && echo $(( 10#$1 )) || echo 0; }   # $1 epoch seconds, else 0 (none)
 land_pause() {  # a landing could not read main ($1: git's error output). LAND_PAUSE: the seconds before it asks again, 5 as
   # ever, or after a refusal git_wait's (60 to 90, then 120 to 180). 1: over LAND_REFUSED_SECONDS (600) of such waits in
   # a row (nothing is rejected then: what is not landed stays open and is tried again later). Main read again: the caller
@@ -1288,9 +1362,15 @@ land_pause() {  # a landing could not read main ($1: git's error output). LAND_P
   LAND_PAUSE=5
   _map_throttled "$1" || return 0
   LAND_REFUSED=$(( ${LAND_REFUSED:-0} + 1 ))
-  LAND_PAUSE=$(git_wait "$LAND_REFUSED" "$1" "${LAND_REFUSED_SLEEP:-60}" 0 120) || { LAND_PAUSE=300; return 1; }
+  # (28 Dec) LAND_DEADLINE (epoch; unset or 0: none): no wait that would end past it, it gives up instead (the loop's
+  # landings: before batch-pr.yml's step ends). LAND_TOTAL_MAX (s; unset or 0: none): it also gives up after that many
+  # seconds of such waits in all, LAND_WAITED_ALL, which a read of main does not set back to 0 (one landing: --land-group)
+  LAND_PAUSE=$(git_wait "$LAND_REFUSED" "$1" "${LAND_REFUSED_SLEEP:-60}" "$(_land_epoch "${LAND_DEADLINE:-}")" 120) || { LAND_PAUSE=300; return 1; }
   LAND_WAITED=$(( ${LAND_WAITED:-0} + LAND_PAUSE ))
-  (( LAND_WAITED <= $(_sob_n "${LAND_REFUSED_SECONDS:-}" 600 0 3600) ))
+  LAND_WAITED_ALL=$(( ${LAND_WAITED_ALL:-0} + LAND_PAUSE ))
+  (( LAND_WAITED <= $(_sob_n "${LAND_REFUSED_SECONDS:-}" 600 0 3600) )) || return 1
+  local all; all=$(_sob_n "${LAND_TOTAL_MAX:-}" 0 0 3600)
+  (( all == 0 || LAND_WAITED_ALL <= all ))
 }
 _map_note_refused() {  # $1 <kept>: a refusal now (whole or not at all: a claim beside this one may read it meanwhile)
   local t
@@ -1563,7 +1643,7 @@ _open_heads_named() {
     local specs=() x
     for x in "$@"; do specs+=("+refs/pull/$x/head:refs/batch/open/$x"); done
     left=$(( deadline - $(date +%s) )); (( left > 5 )) || { echo "out of time" > "$err"; return 1; }
-    GIT_NO_LAZY_FETCH=1 timeout -k 5 "$left" git -C "$WS" fetch -q --no-tags "${ntips[@]}" origin "${specs[@]}" 2> "$err"
+    GIT_NO_LAZY_FETCH=1 git_read timeout -k 5 "$left" git -C "$WS" fetch -q --no-tags "${ntips[@]}" origin "${specs[@]}" 2> "$err"
   }
   for (( i = 0; i < ${#want[@]}; i += 50 )); do
     chunk=("${want[@]:i:50}")
@@ -1652,7 +1732,7 @@ _open_heads_take() {  # $1 the queue, $2 out: the heads ("<sha>\t<ref>" lines), 
   OPEN_HEADS_NEWEST=${at:-0}
   [[ -n $at ]] && (( now - at < secs )) || return 1
   rm -f "$out.shared" "$out.again" "$out.nohead" "$out.updated"
-  { tt=$(_heads_left 120 "$hdl") && timeout -k 5 "$tt" git -C "$WS" fetch -q --no-tags --no-filter origin "+refs/tags/oma-open-batches/heads/$at:$r" 2>/dev/null; } ||
+  { tt=$(_heads_left 120 "$hdl") && git_read timeout -k 5 "$tt" git -C "$WS" fetch -q --no-tags --no-filter origin "+refs/tags/oma-open-batches/heads/$at:$r" 2>/dev/null; } ||
     { echo "open batches map: the shared heads heads/$at could not be fetched: listed here" >&2; return 1; }
   # (--no-filter: this partial clone's fetches leave the files out, and each of the three was then one more read of
   # GitHub's, when read below. A file still missing is fetched there as before, so each read is time-boxed; lazy fetching
@@ -1730,7 +1810,7 @@ _open_heads_take() {  # $1 the queue, $2 out: the heads ("<sha>\t<ref>" lines), 
     if ! tt=$(_heads_left "${BATCH_MAP_LS_SECONDS:-180}" "$hdl"); then
       for k in "${reread[@]:i}"; do left[$k]=1; done; hit=1; break
     fi
-    timeout -k 5 "$tt" git -C "$WS" fetch -q --no-tags "${ntips[@]}" origin "${specs[@]:i:cs}" 2> "$errf" && continue
+    git_read timeout -k 5 "$tt" git -C "$WS" fetch -q --no-tags "${ntips[@]}" origin "${specs[@]:i:cs}" 2> "$errf" && continue
     rc=$?
     if _map_throttled "$errf"; then for k in "${reread[@]:i}"; do left[$k]=1; done; ref=1; OPEN_HEADS_REFUSED=1; break; fi
     # (cut by the deadline, or a site claim's fetch timed out: the chunk and the rest unread, not every head listed here)
@@ -1754,7 +1834,7 @@ _open_heads_take() {  # $1 the queue, $2 out: the heads ("<sha>\t<ref>" lines), 
       (( t1 >= 5 )) || { echo "open batches map: ERROR BUDGET EXHAUSTED: the heads new or updated since heads/$at not all fetched one by one within BATCH_HEADS_SHARE_FETCH_SECONDS ($(( pdl - pdl0 )) s): listed here" >&2
         echo "::warning title=open heads budget exhausted::per-ref head fetches ran out of BATCH_HEADS_SHARE_FETCH_SECONDS; listed here (tools/batch_lib.sh _open_heads_take)" >&2
         rm -f "$out.shared" "$errf"; return 1; }
-      timeout -k 5 "$t1" git -C "$WS" fetch -q --no-tags "${ntips[@]}" origin "+refs/pull/$k/head:refs/batch/open/$k" 2> "$errf" && continue
+      git_read timeout -k 5 "$t1" git -C "$WS" fetch -q --no-tags "${ntips[@]}" origin "+refs/pull/$k/head:refs/batch/open/$k" 2> "$errf" && continue
       rc=$?
       if _map_throttled "$errf"; then for k in "${reread[@]:j}"; do left[$k]=1; done; ref=1; OPEN_HEADS_REFUSED=1; break 2; fi
       if grep -qi "couldn't find remote ref" "$errf" 2>/dev/null; then gone[$k]=1; continue; fi
@@ -1973,13 +2053,13 @@ _open_blocker_has() {  # $1 the map, $2 the batch, $3 the path: 0 it has the fil
     if (( fetched < max )); then
       how=fetch
       main_tips
-      if _bop_git 120 -C "$WS" fetch -q --no-tags --refmap= "${MAIN_TIPS[@]}" origin "+refs/pull/$n/head:refs/batch/open/$n" 2>/dev/null; then
+      if git_read _bop_git 120 -C "$WS" fetch -q --no-tags --refmap= "${MAIN_TIPS[@]}" origin "+refs/pull/$n/head:refs/batch/open/$n" 2>/dev/null; then
         cur=$(_bop_git 0 -C "$WS" rev-parse -q --verify "refs/batch/open/$n^{commit}" 2>/dev/null) || cur=unknown
       else cur=unknown; fi
     else
       how=ls
       if [[ ! -s $map.recheck.ls ]]; then
-        if _bop_git "${BATCH_MAP_LS_SECONDS:-180}" -C "$WS" ls-remote --refs origin 'refs/pull/*/head' > "$map.recheck.ls.$$" 2>/dev/null &&
+        if git_read _bop_git "${BATCH_MAP_LS_SECONDS:-180}" -C "$WS" ls-remote --refs origin 'refs/pull/*/head' > "$map.recheck.ls.$$" 2>/dev/null &&
            [[ -s $map.recheck.ls.$$ ]]; then mv -f "$map.recheck.ls.$$" "$map.recheck.ls"
         else rm -f "$map.recheck.ls.$$"; echo failed > "$map.recheck.ls"; fi
       fi
@@ -2395,7 +2475,7 @@ _bop_whole_keep() {  # $1 kept dir, $2 the map, $3 the extra object directories 
     if (( ${#want[@]} && ! ${refused:-0} && $(_map_cooldown "$kept") == 0 )); then
       left=$(_heads_left 60 "$end") || { : > "$out.whole"; return 0; }
       main_tips
-      timeout "$left" git -C "$WS" fetch -q --no-tags --refmap= "${MAIN_TIPS[@]}" origin "${want[@]}" 2> "$out.several.err" ||
+      git_read timeout "$left" git -C "$WS" fetch -q --no-tags --refmap= "${MAIN_TIPS[@]}" origin "${want[@]}" 2> "$out.several.err" ||
         { if _map_throttled "$out.several.err"; then _map_note_refused "$kept"; fi; }
     fi
     while read -r sha mb ref; do
@@ -2708,7 +2788,7 @@ _sob_take_list() {  # $1 out, $2 a list's time, $3 log note: fetched (1: not), c
 }
 _sob_lock_time() {  # $1 slot, $2 slot length: when its lock was taken (its commit's time; unreadable: the slot's end)
   local r="refs/oma/open-lock-$$" t=""
-  if timeout -k 5 60 git -C "$WS" fetch -q --no-tags origin "+refs/tags/oma-open-batches/lock/$1:$r" 2>/dev/null; then
+  if git_read timeout -k 5 60 git -C "$WS" fetch -q --no-tags origin "+refs/tags/oma-open-batches/lock/$1:$r" 2>/dev/null; then
     t=$(timeout -k 5 30 git -C "$WS" log -1 --format=%ct "$r" 2>/dev/null); git -C "$WS" update-ref -d "$r" 2>/dev/null
   fi
   [[ $t =~ ^[0-9]+$ ]] && (( t >= $1 * $2 && t < ($1 + 1) * $2 )) || t=$(( ($1 + 1) * $2 - 1 ))
@@ -2734,7 +2814,7 @@ _sob_shrunk() {  # $1 a list just made: 0 (and a warning) when it is empty after
     awk -v lim=$(( $(date +%s) + 60 )) '$1 <= lim' | sort -n | tail -1)
   [[ -n $at ]] || return 1
   (( $(date +%s) - at < $(_sob_n "${BATCH_LIST_SHARE_SHRINK_SECONDS:-}" 1800 0 6000) )) || return 1
-  timeout -k 5 60 git -C "$WS" fetch -q --no-tags origin "+refs/tags/oma-open-batches/list/$at:$r" 2>/dev/null || return 1
+  git_read timeout -k 5 60 git -C "$WS" fetch -q --no-tags origin "+refs/tags/oma-open-batches/list/$at:$r" 2>/dev/null || return 1
   prev=$(git -C "$WS" log -1 --format=%s "$r" 2>/dev/null | sed -nE 's/^open batches listed at [0-9]+: ([0-9]+)$/\1/p')
   git -C "$WS" update-ref -d "$r" 2>/dev/null
   [[ $prev =~ ^[0-9]+$ ]] || return 1
@@ -2747,7 +2827,7 @@ _sob_shrunk() {  # $1 a list just made: 0 (and a warning) when it is empty after
 }
 _sob_push() {  # git push of the refspecs given, with the token, as batch_pr.sh's landings; SOB_ERR: the error's last lines
   local a=() o
-  [[ -n ${GH_TOKEN:-} ]] && a=(-c "http.https://github.com/.extraheader=AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)")
+  [[ -n ${GH_TOKEN:-} ]] && a=(-c "http.https://github.com/.extraheader=" -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)")
   o=$(timeout -k 5 "${SOB_PUSH_SECONDS:-120}" git -C "$WS" "${a[@]}" push -q origin "$@" 2>&1) && return 0
   SOB_ERR=$(printf '%s' "$o" | grep -v 'negotiation' | tail -2 | tr '\n' ' ' | cut -c1-200); return 1
 }
@@ -2785,7 +2865,7 @@ _sob_fetch() {  # $1 a list's time, $2 out: the list fetched and checked into $2
   # its checks). The checkout is a partial clone (--filter=blob:none): --no-filter brings the three files in the same
   # read; one not fetched with the commit is fetched when read, so every read is time-boxed too
   local at=$1 out=$2 r="refs/oma/open-list-$$" meta n
-  timeout -k 5 120 git -C "$WS" fetch -q --no-tags --no-filter origin "+refs/tags/oma-open-batches/list/$at:$r" 2>/dev/null || return 1
+  git_read timeout -k 5 120 git -C "$WS" fetch -q --no-tags --no-filter origin "+refs/tags/oma-open-batches/list/$at:$r" 2>/dev/null || return 1
   meta=$(timeout -k 5 60 git -C "$WS" cat-file blob "$r:meta" 2>/dev/null) &&
     timeout -k 5 120 git -C "$WS" cat-file blob "$r:queue" > "$out.sob" 2>/dev/null &&
     timeout -k 5 120 git -C "$WS" cat-file blob "$r:paths" > "$out.sob.paths" 2>/dev/null ||
@@ -2901,6 +2981,8 @@ gap_wait_for() {  # $1 main as fetched: seconds before a landing may push (BATCH
     read -r _ t <<< "$(merger_group "$1")"
     if [[ ${t:-} =~ ^[0-9]{1,12}$ ]] && (( $(date +%s) - 10#$t >= 10#${BATCH_MERGER_YIELD:-600} )); then g=$(( 10#${BATCH_STARVED_GAP:-480} )); fi
   fi
+  # (in the merger's quiet time, merger_window: 40 s, so that two or three landings fit in it)
+  if (( g > 40 && $(merger_window "$1") >= 30 )); then g=40; fi
   last=$(head -c 20 "${BATCH_PUSH_STAMP:-/dev/null}" 2>/dev/null); [[ $last =~ ^[0-9]+$ ]] || last=0
   on=$(git -C "$WS" log -1 --first-parent --since=1.hour.ago --format=%ct -E --grep='^\[(batch|site)\] ' "$1" 2>/dev/null)
   [[ $on =~ ^[0-9]+$ ]] && (( on > last )) && last=$on
@@ -2948,6 +3030,27 @@ merger_state() {  # reads $my_f into ms_sha ms_seen ms_open ms_look (decimal; no
   [[ $a =~ ^[0-9a-f]{40}$ && $b =~ ^[0-9]{1,12}$ && $c =~ ^[0-9]{1,12}$ && $d =~ ^[0-9]{1,12}$ ]] || return 0
   ms_sha=$a; ms_seen=$(( 10#$b )); ms_open=$(( 10#$c )); ms_look=$(( 10#$d ))
 }
+# The merger's quiet time (.github/lanes-merger-window on main, the one line "on"; anything else: the 45 s openings alone).
+# The merger's turn for its next group comes 180 s after its last push ENDED at the earliest (.github/merger-push-gap,
+# tools/merger_spacing.sh writer_gap_remaining), and a group's commits were made before that push. So until 170 s after the
+# commit time of its newest group a landing cannot meet a group's push, whenever this job looked. (The merger builds its
+# next group ahead, up to 92 s before its turn: a landing after that costs it a build, not the push.) 28 Dec: the lanes'
+# reads of main take 38 s and more, they missed the 45 s openings, waited out their 600 s and then landed every 100 to 120 s
+# at any time: 7 of the merger's 15 groups from 21:18Z to 22:44Z were built again or lost their push (22:44Z, 27 requests).
+# Its groups are those it pushed with Git: only these set that clock, and their committer is the job's own account. A
+# merge made through GitHub's API (tools/rest_merge.py, a person's) has GitHub as committer, sets no clock and is passed over.
+# Only while the push gap on main is the one line "180". (A wave of 36 requests or more may go earlier, up to one push's
+# length: the merger has 27 slots. More slots: the switch off, or MERGER_EARLY_MIN_GROUP above them.)
+merger_window() {  # $1 main as fetched: the seconds left of that time (0: none)
+  local t now on
+  on=$(GIT_NO_LAZY_FETCH=1 git -C "$WS" ls-tree "$1" -- .github/lanes-merger-window .github/merger-push-gap 2>/dev/null)
+  [[ $on == "100644 blob b3d86404ab540b6e27a80c1e6db0d9c0113e2ddd"$'\t'".github/lanes-merger-window"$'\n'"100644 blob 3af99eeec11bbfeb1fc5514129c2cd6e97503dbd"$'\t'".github/merger-push-gap" ]] || { echo 0; return 0; }
+  t=$(GIT_NO_LAZY_FETCH=1 git -C "$WS" log --first-parent -n 200 --format='%H %ct %P%x09%ce%x09%s' "$1" 2>/dev/null |
+    awk -F'\t' '{ n = split($1, h, " ") } n == 4 && $2 == "41898282+github-actions[bot]@users.noreply.github.com" &&
+      $3 !~ /^\[(batch|site)\] / && $3 ~ /\(#[0-9]+\)$/ { print h[2]; exit }')
+  now=$(date +%s)
+  if [[ ${t:-} =~ ^[0-9]{1,12}$ ]] && (( 10#$t <= now + 5 && now < 10#$t + 170 )); then echo $(( 10#$t + 170 - now )); else echo 0; fi
+}
 merger_yield_for() {  # $1 main as fetched: seconds to wait for the merger's turn (0: none)
   local my_y my_o my_sl my_idle my_d my_f ms_sha ms_seen ms_open ms_look m t now look
   merger_params || { echo 0; return 0; }
@@ -2966,6 +3069,7 @@ merger_yield_for() {  # $1 main as fetched: seconds to wait for the merger's tur
   fi
   { printf '%s %s %s %s\n' "$ms_sha" "$ms_seen" "$ms_open" "$look" > "$my_f.$BASHPID" && mv -f "$my_f.$BASHPID" "$my_f" || rm -f "$my_f.$BASHPID"; } 2>/dev/null
   if (( now - 10#$t >= my_idle || now < ms_open || now - ms_seen >= my_y )); then echo 0; return 0; fi
+  if (( $(merger_window "$1") >= 30 )); then echo 0; return 0; fi
   t=$(( my_y - (now - ms_seen) )); (( t <= my_sl )) || t=$my_sl
   echo "$t"
 }
@@ -2977,7 +3081,7 @@ merger_yield_for() {  # $1 main as fetched: seconds to wait for the merger's tur
 # on main as any cut push (took_late / ls-remote). Under 10 s left: no push. Outside openings (no turns, the yield over,
 # the merger idle): 150, as before.
 merger_push_ok() {
-  local my_y my_o my_sl my_idle my_d my_f ms_sha ms_seen ms_open ms_look m t now
+  local my_y my_o my_sl my_idle my_d my_f ms_sha ms_seen ms_open ms_look m t now left
   merger_push_s=150
   merger_params || return 0
   read -r m t <<< "$(merger_group "$1")"
@@ -2987,6 +3091,8 @@ merger_push_ok() {
   merger_state
   [[ $ms_sha == "$m" ]] || return 1   # (a group not weighed yet: merger_yield_for first)
   (( now - ms_seen >= my_y )) && return 0
+  # (in the merger's quiet time the push must end with it, and has 30 s at least)
+  left=$(merger_window "$1"); if (( left >= 30 )); then merger_push_s=$(( left < 150 ? left : 150 )); return 0; fi
   (( now < ms_open )) || return 1
   merger_push_s=$(( ms_open - my_o + my_d - now ))
   (( merger_push_s >= 10 )) || { merger_push_s=150; return 1; }
@@ -3161,7 +3267,9 @@ group_tried() {
 group_took_late() {
   local k m n d ms=()
   for (( k = ${#tried[@]} - 1; k >= 0; k-- )); do
-    git -C "$WS" merge-base --is-ancestor "${tried[$k]}" "$1" 2>/dev/null || continue
+    # (a tip that is not in the clone, its chain made on a main read through REST, is not on this main: never asked of GitHub, which
+    # could answer with the whole history)
+    GIT_NO_LAZY_FETCH=1 git -C "$WS" merge-base --is-ancestor "${tried[$k]}" "$1" 2>/dev/null || continue
     d="$BC.tried.$k"
     { [[ -f $d/whole ]] && mapfile -t ms < "$d/members" && (( ${#ms[@]} )); } || { echo "$(date -u +%H:%M:%S) a group push tried before (${tried[$k]:0:10}) is on main, but its records are lost" >&2; return 2; }
     for m in "${ms[@]}"; do
@@ -3181,12 +3289,40 @@ group_took_late() {
   done
   return 1
 }
+# late_look <main it was pushed on> <what the push answered> <command>: the last look for a push whose answer was lost. Main is
+# read, and "<command> <main>" says whether a tried push is on it (0, or 2; 1: no). While main is still the one that the last
+# push was made on, that push can yet land: read again twice, BATCH_LATE_SLEEP (20) s apart, unless a rule refused it.
+late_look() {
+  local n m rc by; by=$(_land_epoch "${LAND_DEADLINE:-}"); [[ $by =~ ^[1-9][0-9]{0,11}$ ]] || by=0
+  for n in 1 2 3; do
+    main_tips
+    if git_read timeout -k 5 "${BATCH_LATE_FETCH:-90}" git -C "$WS" fetch -q --no-tags "${MAIN_TIPS[@]}" origin "+refs/heads/main:refs/batch/main"; then
+      m=$(git -C "$WS" rev-parse refs/batch/main); rc=0; "$3" "$m" || rc=$?
+      (( rc == 1 )) || return "$rc"
+      [[ $m == "$1" && ! $2 =~ (hook\ declined|rule\ violations|protected\ branch) ]] || return 1
+    fi
+    (( n < 3 )) || break
+    (( by == 0 || $(date +%s) + 120 < by )) || break   # (no wait past the loop's own end)
+    sleep "${BATCH_LATE_SLEEP:-20}"
+  done
+  return 1
+}
 catalogue_files() {  # $1 a statement, reduction or proof path: its root problem's catalogue files (content/proposals/<id>.json,
   # content/physics/problems/<id>.json: the lint's extra problems, tools/lint.py), one per line; a reduction or a step
   # (<id>.R1, <id>.R1.H2, nested) maps to its root problem, as the lint reads it
   local id
   id=$(root_of "$(basename "$1" .lean)")
-  printf 'content/proposals/%s.json\ncontent/physics/problems/%s.json\n' "$id" "$id"
+  # Mirror catalogue_paths in proof_checkout.py, including literal predecessor ids.
+  local -a ids=("$id")
+  if [[ $id =~ ^([a-z0-9][a-z0-9-]{4,70})-c([2-9]|[1-9][0-9])$ ]]; then
+    ids+=("${BASH_REMATCH[1]}")
+    if [[ $1 == statements/* ]] && (( BASH_REMATCH[2] > 2 )); then
+      ids+=("${BASH_REMATCH[1]}-c$((BASH_REMATCH[2]-1))")
+    fi
+  fi
+  for id in "${ids[@]}"; do
+    printf 'content/proposals/%s.json\ncontent/physics/problems/%s.json\n' "$id" "$id"
+  done
 }
 catalogue_changed() {  # $1 a statement, reduction or proof path, $2 the paths changed on main (one per line): 0 when its
   # root problem's catalogue file is among them, so the lint that accepted it may not accept it now
@@ -3228,6 +3364,93 @@ alone_mem() { local m=${CHECK_MEM_ALONE:-13G}
 # "off", "shadow", unreadable or expired: the lanes push themselves, as before (byte for byte the same path). Read from
 # the main the lane has just fetched (refs/batch/main or its sha), never from the job's own checkout: a rollback on main
 # (delete the file) reaches every running lane at its next landing.
+# Main through REST for a group's landing (tools/batch_pr.sh --land-group), as the site lanes read it (tools/site_batch.sh lmr_*,
+# .github/lane_main_rest.py, whose header says what is read and how it is proved). Switch: .github/lanes-main-rest on main,
+# "on <expiry, epoch seconds> <names>", with the name "batch" among them: "site-4 batch", "all batch" ("all" is the lanes', not this loop). Absent,
+# expired, without that name, or not readable here (never a fetch): off, as before.
+# Git is asked first. Once it refuses main (HTTP 429), or does not bring it within GMR_FETCH_SECONDS (300), a group already planned on a main that Git gave goes on with main as
+# REST gives it, in place of a pause of 60 to 180 s: its chain is made again on it, or it is planned again once Git reads
+# main. Never planned on it: the plan compares folders and reads files that only Git brings.
+# What is read, and what is made on it, is in a store of this landing's own (GMR_DIR), which Git sees only while GMR_TIP is
+# set. The clone and refs/batch/main stay as Git left them: a commit in the clone whose history is not there would be taken
+# for whole by the next Git read. So gmr_off comes before every Git read of main, and gmr_bring before the credit.
+GMR_TIP=""; GMR_LAST=""; GMR_HOLD=0; GMR_DIR=""; GMR_CLONE=""
+gmr_off() { [[ -z $GMR_TIP ]] || { GMR_TIP=""; unset GIT_OBJECT_DIRECTORY GIT_ALTERNATE_OBJECT_DIRECTORIES; }; }
+gmr_file() {  # $1 commit, $2 a file of .github: its content when it can be had without GitHub (0), nothing when the commit has none (0); 1: not known here
+  local line oid f=${ROOT:-}/$2
+  line=$(GIT_NO_LAZY_FETCH=1 git -C "$WS" ls-tree "$1" -- "$2" 2>/dev/null) || return 1
+  [[ -n $line ]] || return 0
+  oid=$(awk '$1 == "100644" && $2 == "blob" { print $3; exit }' <<< "$line"); [[ $oid =~ ^[0-9a-f]{40}$ ]] || return 1
+  if [[ -f $f && $(git -C "$WS" hash-object --no-filters -- "$f" 2>/dev/null) == "$oid" ]]; then git -C "$WS" hash-object -w --no-filters -- "$f" > /dev/null 2>&1 || return 1; fi
+  GIT_NO_LAZY_FETCH=1 git -C "$WS" cat-file blob "$oid" 2>/dev/null
+}
+gmr_on() {
+  local line
+  [[ -z ${GIT_OBJECT_DIRECTORY:-}${GIT_ALTERNATE_OBJECT_DIRECTORIES:-} && -n ${GH_TOKEN:-} && -f ${ROOT:-}/.github/lane_main_rest.py ]] && type -P gh > /dev/null || return 1
+  line=$(gmr_file refs/batch/main .github/lanes-main-rest) || return 1
+  [[ $line =~ ^on\ ([1-9][0-9]{9})(\ all(\ batch)?|(\ site-[0-9]|\ batch)+)$ ]] && (( BASH_REMATCH[1] > $(date +%s) )) && [[ "${BASH_REMATCH[2]} " == *" batch "* ]]
+}
+gmr_read() {  # main read through REST: GMR_TIP, its tip, and Git sees the store. 1: not read
+  local gd from tip t0 s=${GMR_SECONDS:-150} notes=${BATCH_PUSH_STAMP:-$BC.push}.main-rest   # (the job's, kept from landing to landing: its hour of calls)
+  gmr_off; gmr_on || return 1
+  gd=$(git -C "$WS" rev-parse --absolute-git-dir 2>/dev/null) && from=$(git -C "$WS" rev-parse -q --verify "refs/batch/main^{commit}" 2>/dev/null) || return 1
+  if [[ -z $GMR_DIR ]]; then
+    rm -rf -- "$BC.main-rest" && git init -q --bare --template= "$BC.main-rest" 2>/dev/null && mkdir -p "$BC.main-rest/objects/info" "$notes" &&
+      printf '%s\n' "$gd/objects" > "$BC.main-rest/objects/info/alternates" || return 1
+    GMR_DIR=$BC.main-rest; GMR_CLONE=$gd/objects
+  fi
+  # (from the main read before in this landing, while Git has not brought it: a few calls, not all the way again)
+  if [[ -n $GMR_LAST ]] && GIT_NO_LAZY_FETCH=1 git --git-dir="$GMR_DIR" merge-base --is-ancestor "$from" "$GMR_LAST" 2>/dev/null; then from=$GMR_LAST; fi
+  t0=$(date +%s)
+  tip=$(OMA_LANE_NOTES=$notes OMA_API_OBJECT_WAIT=$notes/api-wait OMA_API_OBJECT_FLOOR=${LANE_API_FLOOR:-3000} \
+    timeout -k 5 "$s" python3 -I "$ROOT/.github/lane_main_rest.py" "$GMR_DIR" "$from" "$(( s > 20 ? s - 5 : s ))" 2> "$BC.main-rest.err") || tip=""
+  if [[ ! $tip =~ ^[0-9a-f]{40}$ ]]; then
+    echo "$(date -u +%H:%M:%S) main not read through REST either: $(tail -n 1 "$BC.main-rest.err" 2>/dev/null | tr -cd 'A-Za-z0-9 :=,()/.-' | cut -c1-120)" >&2; return 1
+  fi
+  merger_t0=$t0; GMR_TIP=$tip; GMR_LAST=$tip; export GIT_OBJECT_DIRECTORY="$GMR_DIR/objects" GIT_ALTERNATE_OBJECT_DIRECTORIES="$GMR_CLONE"
+  # (the site's reservation switch must be readable: one that is not reads as off in tools/path_reserve.sh, and the push would go without it)
+  if ! gmr_file "$tip" .github/path-reserve > /dev/null; then
+    echo "$(date -u +%H:%M:%S) main ${tip:0:12} read through REST, but not .github/path-reserve: left to Git" >&2; gmr_off; return 1
+  fi
+  echo "$(date -u +%H:%M:%S) main ${tip:0:12} read through REST in $(( $(date +%s) - t0 ))s (.github/lanes-main-rest)" >&2
+}
+gmr_hold() {  # after a refusal that REST stood in for, Git is left alone for 60 to 90 s, never less than it asked for
+  local w; w=$(git_wait 1 "$BC.main.err" "${GMR_HOLD_S:-60}" 0 120) || w=900
+  GMR_HOLD=$(( $(date +%s) + w ))
+}
+gmr_wait() {  # that time slept, but not past the landing's own end (LAND_DEADLINE)
+  local w=$(( GMR_HOLD - $(date +%s) )) by; by=$(_land_epoch "${LAND_DEADLINE:-}")
+  (( by == 0 || by - $(date +%s) > w )) || w=$(( by - $(date +%s) ))
+  GMR_HOLD=0; (( w <= 0 )) || sleep "$w"
+}
+gmr_fetch() {  # main read by Git into refs/batch/main, cut after GMR_FETCH_SECONDS while REST may stand in for it. 0 read (or REST did); 1: refused, or failed
+  local cut=() rc=0 s=${GMR_FETCH_SECONDS:-300}
+  [[ $s =~ ^[1-9][0-9]{0,3}$ ]] || s=300
+  # (bring: after the landing; the read is cut too, and no REST stands in for it)
+  if [[ ${1:-} == bring ]] || { [[ -n ${1:-} ]] && gmr_on; }; then cut=(timeout -k 2 "$s"); fi
+  main_tips; merger_t0=$(date +%s)
+  git_told "$BC.main.err" "${cut[@]}" git -C "$WS" fetch -q --no-tags "${MAIN_TIPS[@]}" origin "+refs/heads/main:refs/batch/main" || rc=$?
+  (( rc )) || return 0
+  [[ ${1:-} != bring ]] && (( ${#cut[@]} )) && { (( rc == 124 || rc == 137 )) || _map_throttled "$BC.main.err"; } && gmr_read && gmr_hold
+}
+gmr_bring() {  # $1 a commit just landed on a main read through REST: main read by Git until the clone has it (the credit reads its files and its
+  # history). 1: not within the refusals' time of this landing, which begins again here
+  local tries=0 by t0; t0=$(date +%s)
+  gmr_off; LAND_REFUSED=0; LAND_WAITED=0; LAND_WAITED_ALL=0
+  ! GIT_NO_LAZY_FETCH=1 git -C "$WS" merge-base --is-ancestor "$1" refs/batch/main 2>/dev/null || return 0
+  by=$(_land_epoch "${LAND_DEADLINE:-}")
+  while (( ++tries <= 40 )); do
+    gmr_wait
+    # (a read that hangs is no refusal, land_pause does not count it: after the first, at most as long in all, and none begins past the landing's own end)
+    (( tries == 1 || ($(date +%s) - t0 < ${GMR_BRING_S:-1800} && (by == 0 || $(date +%s) < by)) )) || return 1
+    if gmr_fetch bring; then
+      LAND_REFUSED=0; LAND_WAITED=0
+      ! GIT_NO_LAZY_FETCH=1 git -C "$WS" merge-base --is-ancestor "$1" refs/batch/main 2>/dev/null || return 0
+      sleep 5   # (a late answer: main as it was before the push)
+    else land_pause "$BC.main.err" || return 1; sleep "$LAND_PAUSE"; fi
+  done
+  return 1
+}
 # publisher_lanes_on <commit of main>: 0 when the lanes go through the publisher.
 # Round 8: no remote call while the switch is off. $WS is a blob-less partial clone in production: the switch's blob is
 # not in it (its sparse checkout leaves .github out), and reading it fetched it from GitHub, a lazy fetch main's tools
@@ -3537,9 +3760,9 @@ outbox_offered_any() {
 # outbox_commit_readable <commit>: 0 once the commit is in this clone (main fetched, else the commit itself), 1 if not
 outbox_commit_readable() {
   git -C "$WS" cat-file -e "$1^{commit}" 2>/dev/null && return 0
-  timeout 300 git -C "$WS" fetch -q --no-tags origin "+refs/heads/main:${BATCH_MAIN_REF:-refs/batch/main}" 2>/dev/null
+  git_read timeout 300 git -C "$WS" fetch -q --no-tags origin "+refs/heads/main:${BATCH_MAIN_REF:-refs/batch/main}" 2>/dev/null
   git -C "$WS" cat-file -e "$1^{commit}" 2>/dev/null && return 0
-  timeout 120 git -C "$WS" fetch -q --no-tags --no-write-fetch-head origin "$1" 2>/dev/null
+  git_read timeout 120 git -C "$WS" fetch -q --no-tags --no-write-fetch-head origin "$1" 2>/dev/null
   git -C "$WS" cat-file -e "$1^{commit}" 2>/dev/null
 }
 # outbox_open: outbox_latest less the rows of the claims still running in the lane's other slot (SITE_OUTBOX_LIVE, a

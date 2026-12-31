@@ -40,12 +40,33 @@ because the land job reads the rented runner's batches through the server's read
 be on the same box. Moving a client to another box: set its URL variable AND replace its key secret(s) with the ones
 that box issued for it, in the same change; a key the box does not know is refused (401), never sent elsewhere.
 
+## The merger's files on a second box (compared only)
+
+`MERGER_SECOND_CHECK=shadow` sends the files the merger gave its usual box to a second one too, and compares the verdicts
+(`tools/merger_second.py`). The merger decides everything as before: nothing the second box says writes a queue row.
+
+| Setting | Kind | Value |
+|---|---|---|
+| `MERGER_SECOND_CHECK` | repository variable | `shadow`; empty (the default): off |
+| `MERGER_SECOND_URL` | repository secret (a variable's value shows in the log) | the second box's gateway, `https://<host>[:<port>]` |
+| `MERGER_SECOND_KEY_ID`, `MERGER_SECOND_KEY` | repository secrets | a gateway key that box issued for the merger, used nowhere else |
+
+- It needs `MERGER_CHECK` at `hz1` or `shadow`. It asks GitHub for nothing: it reads what that check has fetched.
+- It sends up to 6 files at a time, and only while the second box has nothing queued and a free slot.
+- The merger's verdict is check-proof's, or the usual box's where check-proof gave none.
+- Each difference is a line `MERGER_SECOND second_accepted_merger_rejected ...` (or the reverse) in the merger's log. The
+  counts are in the job's summary, every pair in the artifact `merger_second`. A file that the second box refused and that
+  is on main by now counts apart (`second_rejected_on_main_now`): it may have landed before the second box looked.
+- The second box need not sign receipts for this. Landing on its word would need them, its public key in
+  `tools/receipt_keys.json`, and a change of the merger.
+
 ## A new box on one site lane (check only)
 
 A new box is tried on live files without deciding anything: one site lane sends its files there, and the runner checks
 every one of them again with Lean. The limits of this stage (Julian, 22 December):
 
-1. One `[site]` lane only, one run at a time. The other lanes stay on hz1.
+1. One `[site]` lane only, one run at a time. The other lanes stay on hz1. (Since 28 December the variable can name
+   several lanes, below. How many it names is the owners' decision.)
 2. It starts only after about 1,000 replayed files match with no wrong verdict: no file accepted that we rejected, no
    valid proof rejected, every other difference explained. The summary in `.github/site-ax-replay` (below) says so.
 3. It stops at the first wrong verdict, and the lane goes back to hz1.
@@ -55,7 +76,7 @@ Land mode, or credit on the box's word, still needs the six test cases first.
 
 | Setting | Kind | Value |
 |---|---|---|
-| `SITE_AX_LANE` | repository variable | the lane, for example `site-5`; empty (the default) or deleted: off |
+| `SITE_AX_LANE` | repository variable | the lane, for example `site-5`, or several with a comma and no space between them, `site-4,site-5`; empty (the default) or deleted: off |
 | `LEANFAST_AX_URL` | repository secret, never a variable (a variable's value shows in the public run's log) | the box's gateway, `https://<host>[:<port>]` |
 | `LEANFAST_AX_KEY_ID`, `LEANFAST_AX_SECRET` | repository secrets | a gateway key that box issued for this lane, used nowhere else |
 | `.github/site-ax-replay` | file on main, by pull request | the replay's summary: the four lines below |
@@ -86,34 +107,46 @@ new replay when the box or its checker changes.
   (or `DIFFERS`, with both reasons), and a total for each claim. A file the runner had no time to check goes back to the
   queue and shows as `not checked here`. A rejection here by a rule of the landing (already on main, already proved) is
   not compared: it depends on main at that moment, not on the box.
-- Before every claim the lane reads `.github` on main again (one REST request, three tries, no git fetch). The claim
-  goes to the box only if the stop is not there and the replay's summary is. If GitHub cannot say, that claim goes to
+- Before every claim the lane reads `.github` on main again, and the tag `oma-site-ax/in-use` (two REST requests,
+  three tries, no git fetch). The claim goes to the box only if neither the stop nor that tag is there and the replay's
+  summary is. If GitHub cannot say, that claim goes to
   the usual server and the next one asks again.
-- One run at a time: the job of the lane `SITE_AX_LANE` names is alone in the concurrency group `site-ax`, and before
-  its first file it makes the tag `oma-site-ax/in-use`, which GitHub makes once only. The tag is taken away at the
-  run's end, also when the run is cancelled, once no stop is left to write. If the tag is there, no other run uses the
-  box. So a stop that could not be written, or a runner that died, leaves the box unused.
-- If `SITE_AX_LANE` names a lane that does not run (past `SITE_LANE_COUNT`, a typing error, or no run of it going or
+- One run of a lane at a time: the job of a lane `SITE_AX_LANE` names is alone in the concurrency group
+  `site-ax-<lane>`, and before its first file it makes the tag `oma-site-ax/in-use-<lane>`, which GitHub makes once
+  only. The tag is taken away at the run's end, also when the run is cancelled, once no stop is left to write. If the
+  tag is there, no other run of that lane uses the box. So a runner that died leaves the box unused by its lane; the
+  other lanes go on.
+- Several lanes share one stop, `.github/site-ax-lane-stop`: a wrong verdict in one ends the box for all of them. Each
+  reads the stop before its next claim. With `SITE_AX_MODE=land` it also reads it before every push that lands an accept
+  of the box, so a claim that another lane has already sent does not land on the box's word either. A run that cannot
+  write the stop makes the tag `oma-site-ax/in-use` at once, which keeps every lane off the box as the stop does. If a
+  landing cannot read whether the tag is there, the box's accepts in that push go back to the queue. If
+  GitHub refuses that too, the run's error says that the other lanes may still use the box: add the stop by hand.
+- Several lanes also share `SITE_AX_BATCH_MAX`: with 60 and three lanes, each claim has at most 20 files.
+- If a lane that `SITE_AX_LANE` names does not run (past `SITE_LANE_COUNT`, a typing error, or no run of it going or
   queued), or if GitHub does not list the runs, the loop's run has a red job, `ax_lane`. It asks for about 8 minutes
   first. Nothing depends on that job: the loop and the other lanes go on. The job is red at once while the site lane
   split is on: a split lane keeps its usual server. It counts a run of the lane that started before `SITE_AX_LANE` was
   set, which uses the usual server to its end (up to about 3 hours), and a dead run that GitHub still lists as queued.
-- To move the lane: empty `SITE_AX_LANE`, wait for the old lane's run to end, then name the new one. A new lane named
-  while the old one's run goes on waits for its end and checks nothing meanwhile.
+- To move the lane, or to add or take away lanes: change `SITE_AX_LANE`. A run that is going keeps what it started with,
+  so for up to about four hours a lane taken away may use the box beside a new one.
 - The stop: the first `DIFFERS` (the box accepted a file the runner rejects, or rejected one it accepts), or the third
   file in one run whose verdict from the box the runner could not check (a fault, a time limit or a kill here; the same
   file twice counts once). A box that rejects a file as already proved while the runner accepts it `DIFFERS` too: that
   stops the box, also when only its copy of main was a few minutes apart from the runner's. One or two of
   those only show a warning, because a GitHub 429 or a slow proof on the runner is no fault of the box; none of those
   files lands on the box's word. No verdict from the box is not a stop. The runner's verdicts on the claim stand, the
-  box gets nothing more, and the lane's next claim goes to its usual server, its settings as they were. The run shows
+  box gets nothing more, and the lane's next claim goes to its usual server, its settings as they were. With
+  `SITE_AX_MODE=land` the stop also holds for claims already checked, of any lane: each landing reads it on the main it
+  is made on, and the box's accepts that have not landed go back to the queue. The run shows
   a warning with the file, its receipt and both sides, and the same text goes to `.github/site-ax-lane-stop` on main.
-- To clear a stop, once the cause is known and fixed: delete `.github/site-ax-lane-stop` from main, and the tag
-  `oma-site-ax/in-use` if it is there and the run its message names has ended (`git push origin
-  :refs/tags/oma-site-ax/in-use`). The lane's next run uses the box again if `SITE_AX_LANE` still names it.
+- To clear a stop, once the cause is known and fixed: delete `.github/site-ax-lane-stop` from main, and the tags
+  `oma-site-ax/in-use` and `oma-site-ax/in-use-<lane>` if they are there and the run their message names has ended
+  (`git push origin :refs/tags/oma-site-ax/in-use`). Each lane's next run uses the box again if `SITE_AX_LANE` still
+  names it.
 - Off: empty `SITE_AX_LANE`. The variables are read when a lane's run starts, so the change applies from that lane's
   next run, up to about four hours later; until then the box still decides nothing. To cut it off sooner, add
   `.github/site-ax-lane-stop` to main with any text (from the next claim), or disable its gateway key on the box (at
   once: the lane's claims are then checked on the runner).
 - Such a lane is slower than the others, because the runner compiles every file (three at a time). `SITE_AX_BATCH_MAX`
-  (default 60) bounds its claims and `SITE_REMOTE_WAIT_MAX` (1800 s here) the wait for the box.
+  (default 60, shared by the lanes named) bounds its claims and `SITE_REMOTE_WAIT_MAX` (1800 s here) the wait for the box.

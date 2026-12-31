@@ -212,65 +212,26 @@ lemma W_zero (r : Fin 2 → Fin 4) (c : ℕ) : W 0 r c = if hrow r ∧ rowRgs c 
     rw [← h0]
     exact ⟨h1 0, (RGSfrom_one c f).1 hR⟩
 
-/-- Prepending the row r to an array with n + 1 rows. -/
-def consEmb (n : ℕ) (r : Fin 2 → Fin 4) :
-    (Fin (n + 1) → Fin 2 → Fin 4) ↪ (Fin (n + 2) → Fin 2 → Fin 4) where
-  toFun g := Fin.cons r g
-  inj' g g' h := by
-    funext i
-    have := congrFun h i.succ
-    simpa using this
-
-lemma consEmb_apply (n : ℕ) (r : Fin 2 → Fin 4) (g : Fin (n + 1) → Fin 2 → Fin 4) :
-    consEmb n r g = Fin.cons r g := rfl
-
 lemma W_succ (n : ℕ) (r : Fin 2 → Fin 4) (c : ℕ) :
     W (n + 1) r c = if hrow r ∧ rowRgs c r then
       ∑ s : Fin 2 → Fin 4, (if ok r s then W n s (newc c r) else 0) else 0 := by
-  have e : ((univ : Finset (Fin (n + 2) → Fin 2 → Fin 4)).filter
-      (fun f => Valid f ∧ RGSfrom c f ∧ f 0 = r)) =
-      (((univ : Finset (Fin (n + 1) → Fin 2 → Fin 4)).filter
-        (fun g => ((hrow r ∧ rowRgs c r) ∧ ok r (g 0)) ∧ Valid g ∧
-          RGSfrom (newc c r) g)).map (consEmb n r)) := by
-    ext f
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map, consEmb_apply]
-    constructor
-    · rintro ⟨hv, hR, h0⟩
-      refine ⟨Fin.tail f, ?_, ?_⟩
-      · have hf : f = Fin.cons r (Fin.tail f) := by
-          rw [← h0]; exact (Fin.cons_self_tail f).symm
-        rw [hf, valid_cons] at hv
-        rw [hf, RGSfrom_cons] at hR
-        exact ⟨⟨⟨hv.1, hR.1⟩, hv.2.1⟩, hv.2.2, hR.2⟩
-      · rw [← h0]; exact Fin.cons_self_tail f
-    · rintro ⟨g, ⟨⟨⟨h1, h2⟩, h3⟩, hg, hR⟩, rfl⟩
-      exact ⟨(valid_cons r g).2 ⟨h1, h3, hg⟩, (RGSfrom_cons c r g).2 ⟨h2, hR⟩, by simp⟩
-  unfold W
-  rw [e, Finset.card_map]
-  split_ifs with hrc
-  · rw [Finset.card_eq_sum_card_fiberwise (f := fun g => g 0) (t := univ) (by simp)]
-    refine Finset.sum_congr rfl (fun s _ => ?_)
-    split_ifs with hrs
-    · congr 1
-      ext g
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-      constructor
-      · rintro ⟨⟨_, hg⟩, h0⟩
-        exact ⟨hg.1, hg.2, h0⟩
-      · rintro ⟨hg, hR, h0⟩
-        exact ⟨⟨⟨hrc, by rw [h0]; exact hrs⟩, hg, hR⟩, h0⟩
-    · rw [Finset.card_eq_zero]
-      ext g
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.notMem_empty, iff_false]
-      rintro ⟨⟨⟨_, h2⟩, _⟩, h0⟩
-      exact hrs (by rw [← h0]; exact h2)
-  · rw [Finset.card_eq_zero]
-    ext g
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.notMem_empty, iff_false]
-    rintro ⟨⟨h1, _⟩, _⟩
-    exact hrc h1
-
-/-! ## Kernel form of the transfer -/
+  rw [W,card_filter,← (Fin.consEquiv _).sum_comp,Fintype.sum_prod_type]
+  simp only [Fin.consEquiv,Equiv.coe_fn_mk,Fin.cons_zero,valid_cons,RGSfrom_cons]
+  rw [sum_eq_single r]
+  · by_cases h : hrow r ∧ rowRgs c r
+    · rw [if_pos h,← sum_fiberwise _ (fun g => g 0)]
+      refine sum_congr rfl fun s _ => ?_
+      rw [sum_filter]
+      by_cases ho : ok r s
+      · rw [if_pos ho,W,card_filter]
+        exact sum_congr rfl fun g _ => by by_cases e : g 0 = s <;> simp [h.1,h.2,e,ho]
+      · rw [if_neg ho]
+        exact sum_eq_zero fun g _ => by by_cases e : g 0 = s <;> simp [e,ho]
+    · rw [if_neg h]
+      exact sum_eq_zero fun g _ => if_neg fun e => h ⟨e.1.1,e.2.1.1⟩
+  · intro s _ hs
+    simp [hs]
+  · simp
 
 lemma sum_cons {m : ℕ} (f : (Fin (m + 1) → Fin 4) → ℕ) :
     ∑ s : Fin (m + 1) → Fin 4, f s = ∑ x : Fin 4, ∑ t : Fin m → Fin 4, f (Fin.cons x t) := by
@@ -311,26 +272,17 @@ lemma W_zero_fun : W 0 = W0f := by
   funext s c
   exact W_zero s c
 
-/-- W(1, r, c) for c <= 4, nested by the entries of r and then c. -/
-def L1 : List (List (List ℕ)) :=
-  [[[4, 4, 7, 10, 10], [5, 5, 5, 6, 6], [0, 0, 6, 6, 6], [0, 0, 0, 6, 6]], [[0, 5, 5, 6, 6], [0, 7, 7, 10, 10], [0, 6, 6, 6, 6], [0, 0, 0, 6, 6]], [[0, 0, 6, 6, 6], [0, 0, 6, 6, 6], [0, 0, 10, 10, 10], [0, 0, 6, 6, 6]], [[0, 0, 0, 6, 6], [0, 0, 0, 6, 6], [0, 0, 0, 6, 6], [0, 0, 0, 10, 10]]]
+-- Counts depend only on row validity, equality and the updated alphabet size.
+def triples (r : Fin 2 → Fin 4) (c : ℕ) : ℕ × ℕ × ℕ :=
+  if rowRgs c r then
+    if r 0 = r 1 then
+      if newc c r = 1 then (4,21,127) else if newc c r = 2 then (7,46,316) else (10,76,568)
+    else if newc c r = 2 then (5,30,196) else (6,44,328)
+  else (0,0,0)
 
-/-- W(1) as a table. -/
-def tab1 (r : Fin 2 → Fin 4) (c : ℕ) : ℕ := ((L1.getD (r 0).val []).getD (r 1).val []).getD c 0
-
-/-- W(2, r, c) for c <= 4, nested by the entries of r and then c. -/
-def L2 : List (List (List ℕ)) :=
-  [[[21, 21, 46, 76, 76], [30, 30, 30, 44, 44], [0, 0, 44, 44, 44], [0, 0, 0, 44, 44]], [[0, 30, 30, 44, 44], [0, 46, 46, 76, 76], [0, 44, 44, 44, 44], [0, 0, 0, 44, 44]], [[0, 0, 44, 44, 44], [0, 0, 44, 44, 44], [0, 0, 76, 76, 76], [0, 0, 44, 44, 44]], [[0, 0, 0, 44, 44], [0, 0, 0, 44, 44], [0, 0, 0, 44, 44], [0, 0, 0, 76, 76]]]
-
-/-- W(2) as a table. -/
-def tab2 (r : Fin 2 → Fin 4) (c : ℕ) : ℕ := ((L2.getD (r 0).val []).getD (r 1).val []).getD c 0
-
-/-- W(3, r, c) for c <= 4, nested by the entries of r and then c. -/
-def L3 : List (List (List ℕ)) :=
-  [[[127, 127, 316, 568, 568], [196, 196, 196, 328, 328], [0, 0, 328, 328, 328], [0, 0, 0, 328, 328]], [[0, 196, 196, 328, 328], [0, 316, 316, 568, 568], [0, 328, 328, 328, 328], [0, 0, 0, 328, 328]], [[0, 0, 328, 328, 328], [0, 0, 328, 328, 328], [0, 0, 568, 568, 568], [0, 0, 328, 328, 328]], [[0, 0, 0, 328, 328], [0, 0, 0, 328, 328], [0, 0, 0, 328, 328], [0, 0, 0, 568, 568]]]
-
-/-- W(3) as a table. -/
-def tab3 (r : Fin 2 → Fin 4) (c : ℕ) : ℕ := ((L3.getD (r 0).val []).getD (r 1).val []).getD c 0
+def tab1 r c := (triples r c).1
+def tab2 r c := (triples r c).2.1
+def tab3 r c := (triples r c).2.2
 
 lemma check1 : ∀ x y : Fin 4, ∀ c : Fin 5,
     T W0f ![x, y] c.val = tab1 ![x, y] c.val := by
@@ -381,11 +333,9 @@ lemma W_rec (n : ℕ) : ∀ (r : Fin 2 → Fin 4) (c : ℕ), c ≤ 4 →
     rw [W_succT (n + 4), W_succT (n + 3), W_succT (n + 2), W_succT (n + 1), W_succT n]
     unfold T
     split_ifs with h
-    · rw [Finset.mul_sum, Finset.mul_sum, Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
-      refine Finset.sum_congr rfl (fun x _ => ?_)
-      rw [Finset.mul_sum, Finset.mul_sum, Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
-      refine Finset.sum_congr rfl (fun y _ => ?_)
-      split_ifs
+    · simp only [mul_sum,←sum_add_distrib]
+      refine sum_congr rfl fun x _ => sum_congr rfl fun y _ => ?_
+      split
       · exact ih _ _ (newc_le c hc r)
       · simp
     · simp
@@ -399,7 +349,7 @@ lemma a_eq (n : ℕ) : a n = ∑ r : Fin 2 → Fin 4, W n r 0 := by
   rw [cond_iff, rmn_iff, and_assoc]
 
 lemma a_rec (n : ℕ) : a (n + 4) + 48 * a (n + 2) + 16 * a n = 13 * a (n + 3) + 52 * a (n + 1) := by
-  rw [a_eq, a_eq, a_eq, a_eq, a_eq, Finset.mul_sum, Finset.mul_sum, Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
+  simp only [a_eq,mul_sum,←sum_add_distrib]
   refine Finset.sum_congr rfl (fun r _ => ?_)
   exact W_rec n r 0 (by norm_num)
 
@@ -435,51 +385,12 @@ lemma a_four : a 4 = 2187 := by
 /-- Barker's g.f.: Sum_{n >= 1} a(n) x^n = x(9 - 66x + 92x^2 - 32x^3) / ((1 - x)(1 - 4x)(1 - 8x + 4x^2)). -/
 theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) *
     ((1 - X) * (1 - 4 * X) * (1 - 8 * X + 4 * X ^ 2)) = X * (9 - 66 * X + 92 * X ^ 2 - 32 * X ^ 3) := by
-  set A := PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) with hA
-  have e1 : A * ((1 - X) * (1 - 4 * X) * (1 - 8 * X + 4 * X ^ 2)) = A - A * X ^ 1 * C 13 + A * X ^ 2 * C 48 - A * X ^ 3 * C 52 + A * X ^ 4 * C 16 := by
-    rw [show (C (13 : ℚ) : ℚ⟦X⟧) = 13 from map_ofNat C 13,
-      show (C (16 : ℚ) : ℚ⟦X⟧) = 16 from map_ofNat C 16,
-      show (C (48 : ℚ) : ℚ⟦X⟧) = 48 from map_ofNat C 48,
-      show (C (52 : ℚ) : ℚ⟦X⟧) = 52 from map_ofNat C 52]
-    ring
-  have e2 : (X * (9 - 66 * X + 92 * X ^ 2 - 32 * X ^ 3) : ℚ⟦X⟧) = X ^ 1 * C 9 - X ^ 2 * C 66 + X ^ 3 * C 92 - X ^ 4 * C 32 := by
-    rw [show (C (9 : ℚ) : ℚ⟦X⟧) = 9 from map_ofNat C 9,
-      show (C (32 : ℚ) : ℚ⟦X⟧) = 32 from map_ofNat C 32,
-      show (C (66 : ℚ) : ℚ⟦X⟧) = 66 from map_ofNat C 66,
-      show (C (92 : ℚ) : ℚ⟦X⟧) = 92 from map_ofNat C 92]
-    ring
-  rw [e1, e2]
-  ext n
-  simp only [map_sub, map_add, map_neg, coeff_mul_C, coeff_mul_X_pow', coeff_X_pow, hA, coeff_mk]
-  rcases n with _ | _ | _ | _ | _ | n
-  · simp
-  · simp [a_one] <;> norm_num
-  · simp [a_one, a_two] <;> norm_num
-  · simp [a_one, a_two, a_three] <;> norm_num
-  · simp [a_one, a_two, a_three, a_four] <;> norm_num
-  · have h := a_rec (n + 1)
-    rw [show n + 1 + 4 = n + 5 from rfl, show n + 1 + 3 = n + 4 from rfl, show n + 1 + 2 = n + 3 from rfl, show n + 1 + 1 = n + 2 from rfl] at h
-    have hq : (a (n + 5) : ℚ) + 48 * (a (n + 3) : ℚ) + 16 * (a (n + 1) : ℚ) = 13 * (a (n + 4) : ℚ) + 52 * (a (n + 2) : ℚ) := by exact_mod_cast h
-    simp only [show ¬ (n + 5 = 0) by omega,
-      if_false,
-      if_true,
-      show 1 ≤ n + 5 by omega,
-      show n + 5 - 1 = n + 4 by omega,
-      show ¬ (n + 4 = 0) by omega,
-      show 2 ≤ n + 5 by omega,
-      show n + 5 - 2 = n + 3 by omega,
-      show ¬ (n + 3 = 0) by omega,
-      show 3 ≤ n + 5 by omega,
-      show n + 5 - 3 = n + 2 by omega,
-      show ¬ (n + 2 = 0) by omega,
-      show 4 ≤ n + 5 by omega,
-      show n + 5 - 4 = n + 1 by omega,
-      show ¬ (n + 1 = 0) by omega,
-      show ¬ (n + 5 = 1) by omega,
-      show ¬ (n + 5 = 2) by omega,
-      show ¬ (n + 5 = 3) by omega,
-      show ¬ (n + 5 = 4) by omega]
-    linear_combination hq
+  ring_nf
+  ext (_|_|_|_|_|m) <;>
+    simp [← map_ofNat C,coeff_mul_X_pow',coeff_X_pow,coeff_X,a_one,a_two,a_three,a_four] <;> try norm_num
+  have h := a_rec (m+1)
+  qify at h
+  linear_combination h
 
 theorem cf (b : ℕ → ℕ) (h0 : b 0 = 2) (h1 : b 1 = 9) (h2 : b 2 = 51) (h3 : b 3 = 323)
     (hr : ∀ n, b (n + 4) + 48 * b (n + 2) + 16 * b n = 13 * b (n + 3) + 52 * b (n + 1)) :
@@ -504,38 +415,24 @@ theorem cf (b : ℕ → ℕ) (h0 : b 0 = 2) (h1 : b 1 = 9) (h2 : b 2 = 51) (h3 :
   have Frec : ∀ n, F (n + 4) + 48 * F (n + 2) + 16 * F n = 13 * F (n + 3) + 52 * F (n + 1) := by
     intro n
     simp only [hF]
-    have r0 := Urec n
-    have r1 := Urec (n + 1)
-    have r2 := Urec (n + 2)
-    rw [show n + 1 + 2 = n + 3 from rfl, show n + 1 + 1 = n + 2 from rfl] at r1
-    rw [show n + 2 + 2 = n + 4 from rfl, show n + 2 + 1 = n + 3 from rfl] at r2
-    linear_combination r2 - 5 * r1 + 4 * r0
-  have U2 : U 2 = 104 / 3 := by
-    rw [show U 2 = U (0 + 2) from rfl, Urec, show U (0 + 1) = U 1 from rfl, U1, U0]; norm_num
-  have U3 : U 3 = 776 / 3 := by
-    rw [show U 3 = U (1 + 2) from rfl, Urec, show U (1 + 1) = U 2 from rfl, U2, U1]; norm_num
-  have key : ∀ k, (b k : ℝ) = F k ∧ (b (k + 1) : ℝ) = F (k + 1) ∧ (b (k + 2) : ℝ) = F (k + 2) ∧
-      (b (k + 3) : ℝ) = F (k + 3) := by
-    intro k
-    induction k with
-    | zero =>
-      simp only [hF, Nat.zero_add]
-      rw [h0, h1, h2, h3, U0, U1, U2, U3]
-      norm_num
-    | succ k ih =>
-      obtain ⟨i0, i1, i2, i3⟩ := ih
-      refine ⟨i1, i2, i3, ?_⟩
-      have h := hr k
-      have hq : ((b (k + 4) : ℕ) : ℝ) + 48 * b (k + 2) + 16 * b k =
-          13 * b (k + 3) + 52 * b (k + 1) := by exact_mod_cast h
-      have hf := Frec k
-      rw [show k + 1 + 3 = k + 4 from rfl]
-      linear_combination hq - hf - 48 * i2 - 16 * i0 + 13 * i3 + 52 * i1
+    linear_combination Urec (n+2) - 5 * Urec (n+1) + 4 * Urec n
+  have key (k : ℕ) : (b k : ℝ) = F k := by
+    induction k using Nat.strong_induction_on with
+    | _ k ih =>
+      rcases k with _|_|_|_|k
+      · norm_num [hF,h0,U0]
+      · norm_num [hF,h1,U1]
+      · norm_num [hF,h2,show U 2 = _ from Urec 0,U0,U1]
+      · norm_num [hF,h3,show U 3 = _ from Urec 1,show U 2 = _ from Urec 0,U0,U1]
+      have h := congrArg (Nat.cast : ℕ → ℝ) (hr k)
+      push_cast at h
+      rw [ih k (by omega),ih (k+1) (by omega),ih (k+2) (by omega),ih (k+3) (by omega)] at h
+      linear_combination h - Frec k
   intro n hn
   have hz : (2 : ℝ) ^ (-1 + (n : ℤ)) = 2 ^ n / 2 := by
     rw [zpow_add₀ two_ne_zero, zpow_neg_one, zpow_natCast]
     ring
-  rw [(key n).1, hz]
+  rw [key n, hz]
   simp only [hF, hU]
   rw [pow_add (2 + s) 1 n, pow_one,
     show (4 + 2 * s) ^ n = 2 ^ n * (2 + s) ^ n by rw [← mul_pow]; ring_nf]
@@ -548,29 +445,8 @@ theorem closed_form : ∀ n : ℕ, 1 ≤ n → (a n : ℝ) =
         (1 / 3) * 2 ^ (-1 + (n : ℤ)) * (2 + Real.sqrt 3) ^ (1 + n) :=
   cf a a_zero a_one a_two a_three a_rec
 
-/-- Both of Barker's conjectures. -/
-theorem conjecture :
-    PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) *
-      ((1 - X) * (1 - 4 * X) * (1 - 8 * X + 4 * X ^ 2)) = X * (9 - 66 * X + 92 * X ^ 2 - 32 * X ^ 3) ∧
-    ∀ n : ℕ, 1 ≤ n → (a n : ℝ) =
-      (1 / 3) + 4 ^ n -
-        (1 / 6) * (4 - 2 * Real.sqrt 3) ^ n * (-2 + Real.sqrt 3) +
-        (1 / 3) * 2 ^ (-1 + (n : ℤ)) * (2 + Real.sqrt 3) ^ (1 + n) :=
-  ⟨gf, closed_form⟩
-
-/-- Controls: the entry's terms a(1..10), from the recurrence and the first values. -/
-theorem controls : a 1 = 9 ∧ a 2 = 51 ∧ a 3 = 323 ∧ a 4 = 2187 ∧ a 5 = 15435 ∧ a 6 = 111659 ∧ a 7 = 819243 ∧ a 8 = 6058155 ∧ a 9 = 44991659 ∧ a 10 = 334914219 := by
-  have r1 := a_rec 1; have r2 := a_rec 2; have r3 := a_rec 3; have r4 := a_rec 4; have r5 := a_rec 5; have r6 := a_rec 6
-  have h1 := a_one; have h2 := a_two; have h3 := a_three; have h4 := a_four
-  norm_num at r1 r2 r3 r4 r5 r6
-  omega
-
-/-- Control by direct enumeration of the definition: a(1) = 9. -/
-theorem control_direct : a 1 = 9 := by
-  unfold a
-  decide +kernel
-
 end OMA.S_oeis_a210054
 
+open OMA.S_oeis_a210054 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a210054.main :=
-  OMA.S_oeis_a210054.conjecture
+  ⟨gf, closed_form⟩

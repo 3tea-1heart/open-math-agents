@@ -263,29 +263,15 @@ theorem top_next : ∀ r : Row, rowOK 0 none r →
     1 ≤ newT 0 r ∧ newT 0 r ≤ 3 ∧ P (newT 0 r) r := by
   decide +kernel
 
-def tbl1L : List ℕ :=
-  [5, 3, 0, 0, 0, 0, 3, 5, 3, 5, 0, 0, 0, 0, 5, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 5, 0, 0, 0, 0, 5, 3, 5, 3, 0, 0,
-    0, 0, 3, 5, 16, 10, 10, 0, 0, 10, 10, 16, 10, 16, 10, 0, 0, 10, 16, 10, 10, 10, 16, 0, 0,
-    16, 10, 10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 10, 10, 16, 0, 0, 16, 10, 10,
-    10, 16, 10, 0, 0, 10, 16, 10, 16, 10, 10, 0, 0, 10, 10, 16, 24, 16, 16, 16, 16, 16, 16, 24,
-    16, 24, 16, 16, 16, 16, 24, 16, 16, 16, 24, 16, 16, 24, 16, 16, 16, 16, 16, 24, 24, 16, 16,
-    16, 16, 16, 16, 24, 24, 16, 16, 16, 16, 16, 24, 16, 16, 24, 16, 16, 16, 24, 16, 16, 16, 16,
-    24, 16, 24, 16, 16, 16, 16, 16, 16, 24]
+-- On the reachable states only the level and equality up to reflection
+-- of the last two entries affect the one- and two-row counts.
+def counts (t : ℕ) (q : Row) : ℕ × ℕ :=
+  if q 0 = q 1 ∨ (q 0).val + (q 1).val = 7 then
+    if t = 1 then (5,56) else if t = 2 then (16,208) else (24,384)
+  else if t = 1 then (3,36) else if t = 2 then (10,136) else (16,256)
 
-def tbl2L : List ℕ :=
-  [56, 36, 0, 0, 0, 0, 36, 56, 36, 56, 0, 0, 0, 0, 56, 36, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 36, 56, 0, 0, 0, 0, 56, 36, 56,
-    36, 0, 0, 0, 0, 36, 56, 208, 136, 136, 0, 0, 136, 136, 208, 136, 208, 136, 0, 0, 136, 208,
-    136, 136, 136, 208, 0, 0, 208, 136, 136, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-    136, 136, 208, 0, 0, 208, 136, 136, 136, 208, 136, 0, 0, 136, 208, 136, 208, 136, 136, 0,
-    0, 136, 136, 208, 384, 256, 256, 256, 256, 256, 256, 384, 256, 384, 256, 256, 256, 256,
-    384, 256, 256, 256, 384, 256, 256, 384, 256, 256, 256, 256, 256, 384, 384, 256, 256, 256,
-    256, 256, 256, 384, 384, 256, 256, 256, 256, 256, 384, 256, 256, 384, 256, 256, 256, 384,
-    256, 256, 256, 256, 384, 256, 384, 256, 256, 256, 256, 256, 256, 384]
-
-def tbl1 (t : ℕ) (q : Row) : ℕ := tbl1L.getD (64 * (t - 1) + 8 * (q 0).val + (q 1).val) 0
-def tbl2 (t : ℕ) (q : Row) : ℕ := tbl2L.getD (64 * (t - 1) + 8 * (q 0).val + (q 1).val) 0
+def tbl1 (t : ℕ) (q : Row) := (counts t q).1
+def tbl2 (t : ℕ) (q : Row) := (counts t q).2
 
 theorem c1_key : ∀ t : Fin 3, ∀ q : Row, P (t.val + 1) q →
     cnt 1 (t.val + 1) (some q) = tbl1 (t.val + 1) q := by
@@ -367,29 +353,13 @@ theorem a_rec (n : ℕ) : (a (n + 4) : ℤ) = 20 * a (n + 3) - 64 * a (n + 2) :=
 theorem gf :
     (1 - 4 * X) * (1 - 16 * X) * mk (fun n => if n = 0 then 0 else (a n : ℤ)) =
       (X * (1 - 17 * X + 40 * X ^ 2) : PowerSeries ℤ) := by
-  set s : PowerSeries ℤ := mk (fun n => if n = 0 then 0 else (a n : ℤ)) with hs
-  have hd : (1 - 4 * X) * (1 - 16 * X) * s =
-      s - (s * C (20 : ℤ)) * X ^ 1 + (s * C (64 : ℤ)) * X ^ 2 := by
-    simp only [pow_one, map_ofNat]
-    ring
-  have hn : (X * (1 - 17 * X + 40 * X ^ 2) : PowerSeries ℤ) =
-      C (1 : ℤ) * X ^ 1 - C (17 : ℤ) * X ^ 2 + C (40 : ℤ) * X ^ 3 := by
-    simp only [pow_one, map_ofNat, map_one]
-    ring
-  rw [hd, hn]
-  ext n
-  simp only [map_add, map_sub, coeff_mul_X_pow', coeff_mul_C, coeff_C, hs, coeff_mk]
-  rcases (by omega : n = 0 ∨ n = 1 ∨ n = 2 ∨ n = 3 ∨ 4 ≤ n) with h | h | h | h | h
-  · subst h; simp
-  · subst h; simp [a1]
-  · subst h; simp [a1, a2]
-  · subst h; simp [a1, a2, a3]
-  · obtain ⟨m, rfl⟩ : ∃ m, n = m + 4 := ⟨n - 4, by omega⟩
-    have := a_rec m
-    simp only [show m + 4 - 1 = m + 3 by omega, show m + 4 - 2 = m + 2 by omega,
-      show m + 4 - 3 = m + 1 by omega]
-    simp
-    omega
+  rw [mul_comm]
+  ring_nf
+  ext (_|_|_|_|m) <;>
+    simp [← map_ofNat C, -eq_intCast, coeff_mul_X_pow', coeff_X_pow, coeff_X,
+      Nat.add_assoc, a1, a2, a3] <;> norm_num
+  have h := a_rec m
+  omega
 
 noncomputable def R (n : ℕ) : ℝ := ((16 : ℝ) ^ n + 8 * 4 ^ n) / 128
 
@@ -402,21 +372,15 @@ theorem R_eq (n : ℕ) : (2 : ℝ) ^ (2 * (n : ℤ) - 7) * (4 ^ n + 8) = R n := 
 
 theorem R_rec (j : ℕ) : R (j + 2) = 20 * R (j + 1) - 64 * R j := by
   unfold R
-  rw [pow_succ, pow_succ, pow_succ, pow_succ]
   ring
 
-theorem closed (m : ℕ) : (a (m + 2) : ℝ) = R (m + 2) ∧ (a (m + 3) : ℝ) = R (m + 3) := by
-  induction m with
-  | zero =>
-    refine ⟨?_, ?_⟩
-    · rw [a2, R]; norm_num
-    · rw [a3, R]; norm_num
-  | succ m ih =>
-    obtain ⟨h1, h2⟩ := ih
-    refine ⟨h2, ?_⟩
-    have hr : (a (m + 4) : ℝ) = 20 * (a (m + 3) : ℝ) - 64 * (a (m + 2) : ℝ) := by
-      exact_mod_cast a_rec m
-    rw [show m + 1 + 3 = m + 4 by ring, hr, show m + 4 = (m + 2) + 2 by ring, R_rec, h1, h2]
+theorem closed (m : ℕ) : (a (m + 2) : ℝ) = R (m + 2) := by
+  induction m using Nat.twoStepInduction with
+  | zero => norm_num [a2, R]
+  | one => norm_num [a3, R]
+  | more m h₁ h₂ =>
+    rw [R_rec (m + 2), ← h₁, ← h₂]
+    exact_mod_cast a_rec m
 
 end A233196Proof
 
@@ -424,5 +388,5 @@ open A233196Proof in
 theorem OMA.solution : type_of% @OMA.S_oeis_a233196.main := by
   refine ⟨gf, fun n hn => ?_⟩
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 2 := ⟨n - 2, by omega⟩
-  rw [(closed m).1, R_eq]
+  rw [closed m, R_eq]
 

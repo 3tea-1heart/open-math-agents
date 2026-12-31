@@ -1,5 +1,15 @@
 import OMAStatements.S_oeis_a347018
-import Mathlib
+import Mathlib.Algebra.BigOperators.Ring.Finset
+import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
+import Mathlib.Data.Finset.Prod
+import Mathlib.Data.List.Basic
+import Mathlib.Algebra.BigOperators.Group.Finset.Piecewise
+import Mathlib.Tactic.IntervalCases
+import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.Tauto
+import Mathlib.Tactic.Ring
+import Mathlib.Tactic.NormNum
+import Mathlib.Tactic.Linarith
 
 /-!
 Proof of the recurrence for A347018. Reversal is an involution on the language, so
@@ -105,7 +115,7 @@ def cntA (k : ℕ) (u : List Bool) : ℕ :=
 def cntQ (j : ℕ) (m u : List Bool) : ℕ :=
   ((words j).filter (fun h => ¬ bad (u ++ (h ++ m ++ h.reverse) ++ u.reverse))).card
 
-lemma step_gen (k : ℕ) (u : List Bool) (hu : u.length ≤ 5) (b : Bool)
+lemma step_gen (k : ℕ) (u : List Bool) (b : Bool)
     (G : List Bool → List Bool → List Bool)
     (hG : ∀ v w, v.length = 6 → (bad (v ++ G v w) ↔ pre6 v ∨ bad (v.tail ++ G v.tail w))) :
     ((words k).filter (fun w => ¬ bad ((u ++ [b]) ++ G (u ++ [b]) w))).card =
@@ -126,7 +136,7 @@ lemma step_gen (k : ℕ) (u : List Bool) (hu : u.length ≤ 5) (b : Bool)
       simp [hp]
   · rw [if_neg h6, if_neg (fun h => h6 h.1), one_mul]
 
-lemma stepA (k : ℕ) (u : List Bool) (hu : u.length ≤ 5) :
+lemma stepA (k : ℕ) (u : List Bool) :
     cntA (k + 1) u = cf u false * cntA k (nxt u false) + cf u true * cntA k (nxt u true) := by
   have hG : ∀ v w : List Bool, v.length = 6 →
       (bad (v ++ (w ++ [false])) ↔ pre6 v ∨ bad (v.tail ++ (w ++ [false]))) :=
@@ -134,7 +144,7 @@ lemma stepA (k : ℕ) (u : List Bool) (hu : u.length ≤ 5) :
   have key : ∀ b : Bool, ((words k).filter (fun w => ¬ bad (u ++ b :: w ++ [false]))).card =
       cf u b * cntA k (nxt u b) := by
     intro b
-    have h := step_gen k u hu b (fun _ w => w ++ [false]) hG
+    have h := step_gen k u b (fun _ w => w ++ [false]) hG
     unfold cntA
     refine (Eq.trans ?_ h).trans ?_
     · congr 1; apply Finset.filter_congr; intro w _; simp
@@ -143,7 +153,7 @@ lemma stepA (k : ℕ) (u : List Bool) (hu : u.length ≤ 5) :
   rw [card_succ, key false, key true]
   rfl
 
-lemma stepQ (j : ℕ) (m u : List Bool) (hm : m.reverse = m) (hu : u.length ≤ 5) :
+lemma stepQ (j : ℕ) (m u : List Bool) (hm : m.reverse = m) :
     cntQ (j + 1) m u = cf u false * cntQ j m (nxt u false) + cf u true * cntQ j m (nxt u true) := by
   unfold cntQ
   rw [card_succ]
@@ -169,7 +179,7 @@ lemma stepQ (j : ℕ) (m u : List Bool) (hm : m.reverse = m) (hu : u.length ≤ 
       (fun h => ¬ bad (u ++ (b :: h ++ m ++ (b :: h).reverse) ++ u.reverse))).card =
       cf u b * cntQ j m (nxt u b) := by
     intro b
-    have h := step_gen j u hu b (fun v h => (h ++ m ++ h.reverse) ++ v.reverse) hG
+    have h := step_gen j u b (fun v h => (h ++ m ++ h.reverse) ++ v.reverse) hG
     unfold cntQ
     refine (Eq.trans ?_ h).trans ?_
     · congr 1; apply Finset.filter_congr; intro w _; simp
@@ -177,125 +187,50 @@ lemma stepQ (j : ℕ) (m u : List Bool) (hm : m.reverse = m) (hu : u.length ≤ 
   rw [key false, key true]
   rfl
 
-/-! ## Tables -/
+-- The first four layers begin with the left separator. After that,
+-- five bits of context suffice. Generate the state set and the tables
+-- from the transition itself, including the three possible centers.
+def bits : ℕ → List (List Bool)
+  | 0 => [[]]
+  | n+1 => (bits n).flatMap fun u => [false::u,true::u]
 
-def St : List (List Bool) := [[false], [false,false], [false,true], [false,false,false], [false,false,true], [false,true,false], [false,true,true], [false,false,false,false], [false,false,false,true], [false,false,true,false], [false,false,true,true], [false,true,false,false], [false,true,false,true], [false,true,true,false], [false,true,true,true], [false,false,false,false,false], [false,false,false,false,true], [false,false,false,true,false], [false,false,false,true,true], [false,false,true,false,false], [false,false,true,false,true], [false,false,true,true,false], [false,false,true,true,true], [false,true,false,false,false], [false,true,false,false,true], [false,true,false,true,false], [false,true,false,true,true], [false,true,true,false,false], [false,true,true,false,true], [false,true,true,true,false], [false,true,true,true,true], [true,false,false,false,false], [true,false,false,false,true], [true,false,false,true,false], [true,false,false,true,true], [true,false,true,false,false], [true,false,true,false,true], [true,false,true,true,false], [true,false,true,true,true], [true,true,false,false,false], [true,true,false,false,true], [true,true,false,true,false], [true,true,false,true,true], [true,true,true,false,false], [true,true,true,false,true], [true,true,true,true,false], [true,true,true,true,true]]
-
-def tabA : List (List ℕ) := [
-  [1,1,1,1,1,1,1,1,1,1,1,1,0,1,1,1,1,1,1,1,0,1,1,1,1,0,0,1,0,1,1,1,1,1,1,0,0,1,1,1,1,0,1,1,0,1,1],
-  [2,2,2,2,2,1,2,2,2,1,2,2,0,1,2,2,2,1,2,2,0,1,2,2,2,0,0,2,1,1,2,2,2,1,2,0,0,1,2,2,2,0,2,2,1,1,2],
-  [4,4,3,4,3,2,3,4,3,2,3,4,0,3,3,4,3,2,3,4,0,3,3,4,3,0,0,4,2,3,3,4,3,2,3,0,0,2,3,4,3,0,3,4,2,3,3],
-  [7,7,5,7,5,4,6,7,5,4,6,7,0,6,6,7,5,4,6,7,0,6,6,7,5,0,0,7,3,6,6,7,5,4,6,0,0,4,6,7,5,0,5,7,3,6,6],
-  [12,12,10,12,10,7,12,12,10,7,12,12,0,10,12,12,10,7,12,12,0,10,12,12,10,0,0,12,5,10,12,12,10,7,12,0,0,7,12,12,10,0,10,12,5,10,12],
-  [22,22,19,22,19,12,22,22,19,12,22,22,0,17,22,22,19,12,22,22,0,17,22,22,19,0,0,22,10,17,22,22,19,12,22,0,0,12,22,22,19,0,19,22,10,17,22],
-  [41,41,34,41,34,22,39,41,34,22,39,41,0,32,39,41,34,22,39,41,0,32,39,41,34,0,0,41,19,32,39,41,34,22,39,0,0,22,39,41,34,0,34,41,19,32,39],
-  [75,75,61,75,61,41,71,75,61,41,71,75,0,60,71,75,61,41,71,75,0,60,71,75,61,0,0,75,34,60,71,75,61,41,71,0,0,41,71,75,61,0,61,75,34,60,71],
-  [136,136,112,136,112,75,131,136,112,75,131,136,0,109,131,136,112,75,131,136,0,109,131,136,112,0,0,136,61,109,131,136,112,75,131,0,0,75,131,136,112,0,112,136,61,109,131],
-  [248,248,206,248,206,136,240,248,206,136,240,248,0,197,240,248,206,136,240,248,0,197,240,248,206,0,0,248,112,197,240,248,206,136,240,0,0,136,240,248,206,0,206,248,112,197,240],
-  [454,454,376,454,376,248,437,454,376,248,437,454,0,360,437,454,376,248,437,454,0,360,437,454,376,0,0,454,206,360,437,454,376,248,437,0,0,248,437,454,376,0,376,454,206,360,437],
-  [830,830,685,830,685,454,797,830,685,454,797,830,0,660,797,830,685,454,797,830,0,660,797,830,685,0,0,830,376,660,797,830,685,454,797,0,0,454,797,830,685,0,685,830,376,660,797],
-  [1515,1515,1251,1515,1251,830,1457,1515,1251,830,1457,1515,0,1206,1457,1515,1251,830,1457,1515,0,1206,1457,1515,1251,0,0,1515,685,1206,1457,1515,1251,830,1457,0,0,830,1457,1515,1251,0,1251,1515,685,1206,1457],
-  [2766,2766,2287,2766,2287,1515,2663,2766,2287,1515,2663,2766,0,2200,2663,2766,2287,1515,2663,2766,0,2200,2663,2766,2287,0,0,2766,1251,2200,2663,2766,2287,1515,2663,0,0,1515,2663,2766,2287,0,2287,2766,1251,2200,2663],
-  [5053,5053,4178,5053,4178,2766,4863,5053,4178,2766,4863,5053,0,4017,4863,5053,4178,2766,4863,5053,0,4017,4863,5053,4178,0,0,5053,2287,4017,4863,5053,4178,2766,4863,0,0,2766,4863,5053,4178,0,4178,5053,2287,4017,4863],
-  [9231,9231,7629,9231,7629,5053,8880,9231,7629,5053,8880,9231,0,7340,8880,9231,7629,5053,8880,9231,0,7340,8880,9231,7629,0,0,9231,4178,7340,8880,9231,7629,5053,8880,0,0,5053,8880,9231,7629,0,7629,9231,4178,7340,8880]]
-
-def tabQ0 : List (List ℕ) := [
-  [1,1,1,1,1,1,1,1,1,1,1,1,0,1,1,1,1,1,1,1,0,1,1,1,1,0,0,1,0,1,1,1,1,1,1,0,0,1,1,1,1,0,1,1,0,1,1],
-  [2,2,2,2,2,1,2,2,2,1,2,2,0,1,2,2,2,1,2,2,0,1,2,2,2,0,0,2,1,1,2,2,2,1,2,0,0,1,2,2,2,0,2,2,1,1,2],
-  [4,4,3,4,3,2,3,4,3,2,3,4,0,3,3,4,3,2,3,4,0,3,3,4,3,0,0,4,2,3,3,4,3,2,3,0,0,2,3,4,3,0,3,4,2,3,3],
-  [7,7,5,7,5,4,6,7,5,4,6,7,0,6,6,7,5,4,6,7,0,6,6,7,5,0,0,7,3,6,6,7,5,4,6,0,0,4,6,7,5,0,5,7,3,6,6],
-  [12,12,10,12,10,7,12,12,10,7,12,12,0,10,12,12,10,7,12,12,0,10,12,12,10,0,0,12,5,10,12,12,10,7,12,0,0,7,12,12,10,0,10,12,5,10,12],
-  [22,22,19,22,19,12,22,22,19,12,22,22,0,17,22,22,19,12,22,22,0,17,22,22,19,0,0,22,10,17,22,22,19,12,22,0,0,12,22,22,19,0,19,22,10,17,22],
-  [41,41,34,41,34,22,39,41,34,22,39,41,0,32,39,41,34,22,39,41,0,32,39,41,34,0,0,41,19,32,39,41,34,22,39,0,0,22,39,41,34,0,34,41,19,32,39],
-  [75,75,61,75,61,41,71,75,61,41,71,75,0,60,71,75,61,41,71,75,0,60,71,75,61,0,0,75,34,60,71,75,61,41,71,0,0,41,71,75,61,0,61,75,34,60,71],
-  [136,136,112,136,112,75,131,136,112,75,131,136,0,109,131,136,112,75,131,136,0,109,131,136,112,0,0,136,61,109,131,136,112,75,131,0,0,75,131,136,112,0,112,136,61,109,131]]
-
-def tabQF : List (List ℕ) := [
-  [1,1,0,1,0,1,1,1,0,1,1,1,0,1,1,1,0,1,1,1,0,1,1,1,0,0,0,1,0,1,1,1,0,1,1,0,0,1,1,1,0,0,0,1,0,1,1],
-  [1,1,2,1,2,1,2,1,2,1,2,1,0,1,2,1,2,1,2,1,0,1,2,1,2,0,0,1,0,1,2,1,2,1,2,0,0,1,2,1,2,0,2,1,0,1,2],
-  [3,3,3,3,3,1,3,3,3,1,3,3,0,1,3,3,3,1,3,3,0,1,3,3,3,0,0,3,2,1,3,3,3,1,3,0,0,1,3,3,3,0,3,3,2,1,3],
-  [6,6,4,6,4,3,4,6,4,3,4,6,0,5,4,6,4,3,4,6,0,5,4,6,4,0,0,6,3,5,4,6,4,3,4,0,0,3,4,6,4,0,4,6,3,5,4],
-  [10,10,7,10,7,6,9,10,7,6,9,10,0,9,9,10,7,6,9,10,0,9,9,10,7,0,0,10,4,9,9,10,7,6,9,0,0,6,9,10,7,0,7,10,4,9,9],
-  [17,17,15,17,15,10,18,17,15,10,18,17,0,14,18,17,15,10,18,17,0,14,18,17,15,0,0,17,7,14,18,17,15,10,18,0,0,10,18,17,15,0,15,17,7,14,18],
-  [32,32,28,32,28,17,32,32,28,17,32,32,0,24,32,32,28,17,32,32,0,24,32,32,28,0,0,32,15,24,32,32,28,17,32,0,0,17,32,32,28,0,28,32,15,24,32],
-  [60,60,49,60,49,32,56,60,49,32,56,60,0,47,56,60,49,32,56,60,0,47,56,60,49,0,0,60,28,47,56,60,49,32,56,0,0,32,56,60,49,0,49,60,28,47,56],
-  [109,109,88,109,88,60,103,109,88,60,103,109,0,88,103,109,88,60,103,109,0,88,103,109,88,0,0,109,49,88,103,109,88,60,103,0,0,60,103,109,88,0,88,109,49,88,103]]
-
-def tabQT : List (List ℕ) := [
-  [1,1,1,1,1,0,1,1,1,0,1,1,0,0,1,1,1,0,1,1,0,0,1,1,1,0,0,1,1,0,1,1,1,0,1,0,0,0,1,1,1,0,1,1,1,0,1],
-  [2,2,1,2,1,1,1,2,1,1,1,2,0,2,1,2,1,1,1,2,0,2,1,2,1,0,0,2,1,2,1,2,1,1,1,0,0,1,1,2,1,0,1,2,1,2,1],
-  [3,3,2,3,2,2,3,3,2,2,3,3,0,3,3,3,2,2,3,3,0,3,3,3,2,0,0,3,1,3,3,3,2,2,3,0,0,2,3,3,2,0,2,3,1,3,3],
-  [5,5,5,5,5,3,6,5,5,3,6,5,0,4,6,5,5,3,6,5,0,4,6,5,5,0,0,5,2,4,6,5,5,3,6,0,0,3,6,5,5,0,5,5,2,4,6],
-  [10,10,9,10,9,5,10,10,9,5,10,10,0,7,10,10,9,5,10,10,0,7,10,10,9,0,0,10,5,7,10,10,9,5,10,0,0,5,10,10,9,0,9,10,5,7,10],
-  [19,19,15,19,15,10,17,19,15,10,17,19,0,15,17,19,15,10,17,19,0,15,17,19,15,0,0,19,9,15,17,19,15,10,17,0,0,10,17,19,15,0,15,19,9,15,17],
-  [34,34,27,34,27,19,32,34,27,19,32,34,0,28,32,34,27,19,32,34,0,28,32,34,27,0,0,34,15,28,32,34,27,19,32,0,0,19,32,34,27,0,27,34,15,28,32],
-  [61,61,51,61,51,34,60,61,51,34,60,61,0,49,60,61,51,34,60,61,0,49,60,61,51,0,0,61,27,49,60,61,51,34,60,0,0,34,60,61,51,0,51,61,27,49,60],
-  [112,112,94,112,94,61,109,112,94,61,109,112,0,88,109,112,94,61,109,112,0,88,109,112,94,0,0,112,51,88,109,112,94,61,109,0,0,61,109,112,94,0,94,112,51,88,109]]
-
-
-
-def look (t : List (List ℕ)) (k : ℕ) (u : List Bool) : ℕ := (t.getD k []).getD (St.idxOf u) 0
-
-lemma St_len : ∀ u ∈ St, u.length ≤ 5 := by decide +kernel
+def St := ((List.range 4).flatMap fun n => (bits n).map (false::·)) ++ bits 5
 
 lemma St_closed : ∀ u ∈ St, nxt u false ∈ St ∧ nxt u true ∈ St := by decide +kernel
 
-lemma tabA_base : ∀ u ∈ St, look tabA 0 u = if bad (u ++ [false]) then 0 else 1 := by
+-- Group contexts with equal initial counts and equal labeled successors.
+-- Append bits after a leading one to preserve the length of the context.
+def ix (u : List Bool) : ℕ :=
+  ([0,0,0,0,0,1,0,0,0,1,2,3,0,0,0,0,0,1,2,3,0,4,5,3,0,0,0,0,0,0,0,0,0,1,2,3,0,4,5,3,0,1,6,6,0,7,5,3,0,1,2,3,6,6,8,3,0,1,4,9,0,7,5,3] : List ℕ).getD (u.foldl (fun n b => 2*n+b.toNat) 1) 0
+
+-- A zero edge is forbidden. Other edges are one-based state numbers.
+def edges : List (ℕ × ℕ) := [(1,2),(3,4),(1,5),(6,4),(7,7),(1,8),(0,0),(5,10),(1,0),(9,4)]
+def edge (u : List Bool) (b : Bool) :=
+  if cf u b=0 then 0 else ix (nxt u b)+1
+def getV (v : List ℤ) : ℕ → ℤ
+  | 0 => 0
+  | i+1 => v.getD i 0
+def update (v : List ℤ) := edges.map fun p => getV v p.1 + getV v p.2
+def start : List ℤ := [1,1,1,1,0,1,0,0,1,1]
+def tabA : ℕ → List ℤ
+  | 0 => start
+  | n+1 => update (tabA n)
+def tabV : ℕ → List ℤ
+  | 0 => start
+  | 1 => [2,1,1,2,0,1,0,1,1,1]
+  | n+2 => update (tabV n)
+def readAt (v : List ℤ) (u : List Bool) := v.getD (ix u) 0
+
+lemma links : ∀ u ∈ St, ix u < 10 ∧ edges[ix u]? = some (edge u false,edge u true) := by
   decide +kernel
 
-lemma tabA_step : ∀ k < 15, ∀ u ∈ St, look tabA (k + 1) u =
-    cf u false * look tabA k (nxt u false) + cf u true * look tabA k (nxt u true) := by
-  decide +kernel
-
-lemma tabQ_base : ∀ u ∈ St,
-    look tabQ0 0 u = (if bad (u ++ ([] ++ [] ++ []) ++ u.reverse) then 0 else 1) ∧
-    look tabQF 0 u = (if bad (u ++ ([] ++ [false] ++ []) ++ u.reverse) then 0 else 1) ∧
-    look tabQT 0 u = (if bad (u ++ ([] ++ [true] ++ []) ++ u.reverse) then 0 else 1) := by
-  decide +kernel
-
-lemma tabQ_step : ∀ k < 8, ∀ u ∈ St,
-    look tabQ0 (k + 1) u =
-      cf u false * look tabQ0 k (nxt u false) + cf u true * look tabQ0 k (nxt u true) ∧
-    look tabQF (k + 1) u =
-      cf u false * look tabQF k (nxt u false) + cf u true * look tabQF k (nxt u true) ∧
-    look tabQT (k + 1) u =
-      cf u false * look tabQT k (nxt u false) + cf u true * look tabQT k (nxt u true) := by
-  decide +kernel
-
-lemma cntA_tab : ∀ k ≤ 15, ∀ u ∈ St, cntA k u = look tabA k u := by
-  intro k
-  induction k with
-  | zero =>
-    intro _ u hu
-    rw [tabA_base u hu, cntA, card_zero]
-    simp
-  | succ k ih =>
-    intro hk u hu
-    rw [stepA k u (St_len u hu), tabA_step k (by omega) u hu,
-      ih (by omega) _ (St_closed u hu).1, ih (by omega) _ (St_closed u hu).2]
-
-lemma cntQ_tab : ∀ k ≤ 8, ∀ u ∈ St, cntQ k [] u = look tabQ0 k u ∧
-    cntQ k [false] u = look tabQF k u ∧ cntQ k [true] u = look tabQT k u := by
-  intro k
-  induction k with
-  | zero =>
-    intro _ u hu
-    obtain ⟨h1, h2, h3⟩ := tabQ_base u hu
-    simp only [cntQ, card_zero, List.reverse_nil]
-    rw [h1, h2, h3]
-    refine ⟨?_, ?_, ?_⟩ <;> split_ifs <;> simp_all
-  | succ k ih =>
-    intro hk u hu
-    obtain ⟨h1, h2, h3⟩ := tabQ_step k (by omega) u hu
-    obtain ⟨a1, a2, a3⟩ := ih (by omega) _ (St_closed u hu).1
-    obtain ⟨b1, b2, b3⟩ := ih (by omega) _ (St_closed u hu).2
-    have l := St_len u hu
-    refine ⟨?_, ?_, ?_⟩
-    · rw [stepQ k _ u rfl l, h1, a1, b1]
-    · rw [stepQ k _ u rfl l, h2, a2, b2]
-    · rw [stepQ k _ u rfl l, h3, a3, b3]
-
-/-! ## Recurrence propagation -/
+lemma readNext (v : List ℤ) (u) (h : u ∈ St) : readAt (update v) u =
+    (cf u false:ℤ)*readAt v (nxt u false) + (cf u true:ℤ)*readAt v (nxt u true) := by
+  have e (b) : getV v (edge u b)=(cf u b:ℤ)*readAt v (nxt u b) := by
+    unfold edge cf
+    split <;> simp [getV,readAt]
+  rw [readAt,update,List.getD_eq_getElem?_getD,List.getElem?_map,(links u h).2]
+  exact congrArg₂ (· + ·) (e false) (e true)
 
 def rc (i : ℕ) : ℤ := [2, 1, -3, 2, -1, -2, 1, 3, -4, -1, 2, -2, 2, 1, -1].getD i 0
 
@@ -343,69 +278,51 @@ lemma fV_eval (k : ℕ) (u : List Bool) : fV k u =
   · rw [h, words_zero_pal, if_pos rfl, Finset.sum_singleton]
   · rw [h, words_one_pal, if_neg (by omega), Finset.sum_pair (by decide)]
 
-lemma recA : ∀ k, Rop (fun t => fA t [false]) k = 0 := by
-  intro k
-  refine propagate fA 1 (by norm_num) ?_ ?_ k [false] (by decide)
-  · intro k u hu
-    simp only [fA]
-    rw [stepA k u (St_len u hu)]
-    push_cast; ring
-  · intro k hk u hu
-    obtain rfl : k = 0 := by omega
-    simp only [Rop, fA, Finset.sum_range_succ, Finset.sum_range_zero]
-    norm_num only
-    rw [cntA_tab 15 (by norm_num) u hu, cntA_tab 14 (by norm_num) u hu,
-      cntA_tab 13 (by norm_num) u hu, cntA_tab 12 (by norm_num) u hu,
-      cntA_tab 11 (by norm_num) u hu, cntA_tab 10 (by norm_num) u hu,
-      cntA_tab 9 (by norm_num) u hu, cntA_tab 8 (by norm_num) u hu,
-      cntA_tab 7 (by norm_num) u hu, cntA_tab 6 (by norm_num) u hu,
-      cntA_tab 5 (by norm_num) u hu, cntA_tab 4 (by norm_num) u hu,
-      cntA_tab 3 (by norm_num) u hu, cntA_tab 2 (by norm_num) u hu,
-      cntA_tab 1 (by norm_num) u hu, cntA_tab 0 (by norm_num) u hu]
-    revert u
+lemma moveA (k) (u) : fA (k+1) u =
+    (cf u false:ℤ)*fA k (nxt u false) + (cf u true:ℤ)*fA k (nxt u true) := by
+  unfold fA
+  rw [stepA]
+  push_cast
+  rfl
+
+lemma moveV (k) (u) : fV (k+2) u =
+    (cf u false:ℤ)*fV k (nxt u false) + (cf u true:ℤ)*fV k (nxt u true) := by
+  rw [fV_eval,fV_eval,fV_eval,show (k+2)%2=k%2 by omega,show (k+2)/2=k/2+1 by omega]
+  split_ifs
+  · rw [stepQ _ _ u rfl]; push_cast; ring
+  · rw [stepQ _ _ u rfl,stepQ _ _ u rfl]; push_cast; ring
+
+lemma valA (k u) (h : u ∈ St) : fA k u = readAt (tabA k) u := by
+  induction k generalizing u with
+  | zero => revert u; decide +kernel
+  | succ k ih =>
+    rw [tabA,readNext _ _ h,moveA,ih _ (St_closed _ h).1,ih _ (St_closed _ h).2]
+
+lemma valV (k u) (h : u ∈ St) : fV k u = readAt (tabV k) u := by
+  induction k using Nat.twoStepInduction generalizing u with
+  | zero => revert u; decide +kernel
+  | one => revert u; decide +kernel
+  | more k ih _ =>
+    rw [tabV,readNext _ _ h,moveV,ih _ (St_closed _ h).1,ih _ (St_closed _ h).2]
+
+lemma recA (k) : Rop (fun t => fA t [false]) k = 0 := by
+  refine propagate fA 1 (by decide) (fun i u _ => moveA i u) ?_ k [false] (by decide)
+  intro j hj u hu
+  obtain rfl : j=0 := by omega
+  have r : ∀ i < 10, Rop (fun t => (tabA t).getD i 0) 0 = 0 := by
+    simp only [Rop,Finset.sum_range_succ,Finset.sum_range_zero]
     decide +kernel
+  simp_rw [fun t => valA t u hu]
+  exact r _ (links u hu).1
 
-lemma recV : ∀ k, Rop (fun t => fV t [false]) k = 0 := by
-  intro k
-  refine propagate fV 2 (by norm_num) ?_ ?_ k [false] (by decide)
-  · intro k u hu
-    have l := St_len u hu
-    rw [fV_eval, fV_eval, fV_eval, show (k + 2) % 2 = k % 2 by omega,
-      show (k + 2) / 2 = k / 2 + 1 by omega]
-    split_ifs
-    · rw [stepQ _ _ u rfl l]; push_cast; ring
-    · rw [stepQ _ _ u rfl l, stepQ _ _ u rfl l]; push_cast; ring
-  · intro k hk u hu
-    have T := fun j (hj : j ≤ 8) => cntQ_tab j hj u hu
-    interval_cases k
-    · simp only [Rop, fV_eval, Finset.sum_range_succ, Finset.sum_range_zero]
-      norm_num only
-      rw [(T 7 (by norm_num)).2.1, (T 7 (by norm_num)).2.2, (T 7 (by norm_num)).1,
-        (T 6 (by norm_num)).2.1, (T 6 (by norm_num)).2.2, (T 6 (by norm_num)).1,
-        (T 5 (by norm_num)).2.1, (T 5 (by norm_num)).2.2, (T 5 (by norm_num)).1,
-        (T 4 (by norm_num)).2.1, (T 4 (by norm_num)).2.2, (T 4 (by norm_num)).1,
-        (T 3 (by norm_num)).2.1, (T 3 (by norm_num)).2.2, (T 3 (by norm_num)).1,
-        (T 2 (by norm_num)).2.1, (T 2 (by norm_num)).2.2, (T 2 (by norm_num)).1,
-        (T 1 (by norm_num)).2.1, (T 1 (by norm_num)).2.2, (T 1 (by norm_num)).1,
-        (T 0 (by norm_num)).2.1, (T 0 (by norm_num)).2.2, (T 0 (by norm_num)).1]
-      clear T
-      revert u
-      decide +kernel
-    · simp only [Rop, fV_eval, Finset.sum_range_succ, Finset.sum_range_zero]
-      norm_num only
-      rw [(T 8 (by norm_num)).1,
-        (T 7 (by norm_num)).2.1, (T 7 (by norm_num)).2.2, (T 7 (by norm_num)).1,
-        (T 6 (by norm_num)).2.1, (T 6 (by norm_num)).2.2, (T 6 (by norm_num)).1,
-        (T 5 (by norm_num)).2.1, (T 5 (by norm_num)).2.2, (T 5 (by norm_num)).1,
-        (T 4 (by norm_num)).2.1, (T 4 (by norm_num)).2.2, (T 4 (by norm_num)).1,
-        (T 3 (by norm_num)).2.1, (T 3 (by norm_num)).2.2, (T 3 (by norm_num)).1,
-        (T 2 (by norm_num)).2.1, (T 2 (by norm_num)).2.2, (T 2 (by norm_num)).1,
-        (T 1 (by norm_num)).2.1, (T 1 (by norm_num)).2.2, (T 1 (by norm_num)).1,
-        (T 0 (by norm_num)).2.1, (T 0 (by norm_num)).2.2, (T 0 (by norm_num)).1]
-      clear T
-      revert u
-      decide +kernel
-
+lemma recV (k) : Rop (fun t => fV t [false]) k = 0 := by
+  refine propagate fV 2 (by decide) (fun i u _ => moveV i u) ?_ k [false] (by decide)
+  intro j hj u hu
+  have r : ∀ n < 2, ∀ i < 10, Rop (fun t => (tabV t).getD i 0) n = 0 := by
+    simp only [Rop,Finset.sum_range_succ,Finset.sum_range_zero]
+    decide +kernel
+  simp_rw [fun t => valV t u hu]
+  exact r _ hj _ (links u hu).1
 
 /-! ## Reversal involution and palindromes -/
 
@@ -529,21 +446,12 @@ lemma two_a (k : ℕ) : 2 * a (k + 3) = fA k [false] + fV k [false] := by
 
 def vals : List ℤ := [1, 2, 3, 5, 8, 14, 24, 43, 74, 134, 238, 433, 778, 1416, 2564]
 
-lemma tabvals : ∀ k ≤ 14, (look tabA k [false] : ℤ) +
-    (if k % 2 = 0 then (look tabQ0 (k / 2) [false] : ℤ)
-      else (look tabQF (k / 2) [false] : ℤ) + (look tabQT (k / 2) [false] : ℤ)) =
-    2 * vals.getD k 0 := by
-  decide +kernel
-
-lemma hv : ∀ k ≤ 14, a (k + 3) = vals.getD k 0 := by
-  intro k hk
-  have h1 := two_a k
-  have h2 := tabvals k hk
-  have hF : [false] ∈ St := by decide
-  rw [fA, cntA_tab k (by omega) _ hF, fV_eval] at h1
-  obtain ⟨q0, qF, qT⟩ := cntQ_tab (k / 2) (by omega) _ hF
-  rw [q0, qF, qT] at h1
-  linarith
+lemma hv (k) (h : k ≤ 14) : a (k+3) = vals.getD k 0 := by
+  have b : ∀ i ≤ 14, readAt (tabA i) [false] + readAt (tabV i) [false] = 2*vals.getD i 0 :=
+    by decide +kernel
+  have e := two_a k
+  rw [valA _ _ (by decide),valV _ _ (by decide),b k h] at e
+  omega
 
 lemma rec_all (k : ℕ) : 2 * a (k + 18) =
     ∑ i ∈ Finset.range 15, rc i * (2 * a (k + 14 - i + 3)) := by
@@ -569,34 +477,16 @@ lemma rec_expand (n : ℕ) : ∑ i ∈ Finset.range 15, rc i * a (n - 1 - i) =
 end OMA.P_oeis_a347018
 
 open OMA.S_oeis_a347018 OMA.P_oeis_a347018 in
-theorem OMA.P_oeis_a347018.main' :
-    (List.range 15).map (fun i => a (i+1)) =
-      [1,1,1,2,3,5,8,14,24,43,74,134,238,433,778] ∧
-    ∀ n : ℕ, 15 < n →
-      a n = 2*a (n-1) + a (n-2) - 3*a (n-3) + 2*a (n-4) - a (n-5)
-        - 2*a (n-6) + a (n-7) + 3*a (n-8) - 4*a (n-9) - a (n-10)
-        + 2*a (n-11) - 2*a (n-12) + 2*a (n-13) + a (n-14) - a (n-15) := by
-  have ha1 : a 1 = 1 := rfl
-  have ha2 : a 2 = 1 := rfl
-  have ha3 : a 3 = 1 := (hv 0 (by norm_num)).trans rfl
-  have ha4 : a 4 = 2 := (hv 1 (by norm_num)).trans rfl
-  have ha5 : a 5 = 3 := (hv 2 (by norm_num)).trans rfl
-  have ha6 : a 6 = 5 := (hv 3 (by norm_num)).trans rfl
-  have ha7 : a 7 = 8 := (hv 4 (by norm_num)).trans rfl
-  have ha8 : a 8 = 14 := (hv 5 (by norm_num)).trans rfl
-  have ha9 : a 9 = 24 := (hv 6 (by norm_num)).trans rfl
-  have ha10 : a 10 = 43 := (hv 7 (by norm_num)).trans rfl
-  have ha11 : a 11 = 74 := (hv 8 (by norm_num)).trans rfl
-  have ha12 : a 12 = 134 := (hv 9 (by norm_num)).trans rfl
-  have ha13 : a 13 = 238 := (hv 10 (by norm_num)).trans rfl
-  have ha14 : a 14 = 433 := (hv 11 (by norm_num)).trans rfl
-  have ha15 : a 15 = 778 := (hv 12 (by norm_num)).trans rfl
-  have ha16 : a 16 = 1416 := (hv 13 (by norm_num)).trans rfl
-  have ha17 : a 17 = 2564 := (hv 14 (by norm_num)).trans rfl
-  refine ⟨?_, ?_⟩
-  · simp only [List.range_succ, List.range_zero, List.nil_append, List.map_cons, List.map_nil,
-      List.map_append]
-    rw [ha1, ha2, ha3, ha4, ha5, ha6, ha7, ha8, ha9, ha10, ha11, ha12, ha13, ha14, ha15]
+theorem OMA.solution : type_of% @OMA.S_oeis_a347018.main := by
+  have small (n) (hn : n ≤ 17) : a n = (0::1::1::vals).getD n 0 := by
+    rcases n with _|_|_|k
+    · rfl
+    · rfl
+    · rfl
+    exact hv k (by omega)
+  constructor
+  · simp (disch := decide) only [List.range_succ,List.range_zero,List.nil_append,
+      List.map_cons,List.map_nil,List.map_append,small]
     rfl
   · intro n hn
     rw [← rec_expand]
@@ -613,10 +503,6 @@ theorem OMA.P_oeis_a347018.main' :
         ring
       rw [Finset.sum_congr rfl this, ← Finset.mul_sum] at hr
       linarith
-    · rcases h1617 with rfl | rfl
-      · simp only [Finset.sum_range_succ, Finset.sum_range_zero, rc]
-        norm_num [ha1, ha2, ha3, ha4, ha5, ha6, ha7, ha8, ha9, ha10, ha11, ha12, ha13, ha14, ha15, ha16, ha17]
-      · simp only [Finset.sum_range_succ, Finset.sum_range_zero, rc]
-        norm_num [ha1, ha2, ha3, ha4, ha5, ha6, ha7, ha8, ha9, ha10, ha11, ha12, ha13, ha14, ha15, ha16, ha17]
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a347018.main := OMA.P_oeis_a347018.main'
+    · rcases h1617 with rfl|rfl <;>
+        simp (disch := decide) only [Finset.sum_range_succ,Finset.sum_range_zero,small] <;>
+        decide +kernel

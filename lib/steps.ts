@@ -2,6 +2,13 @@ import type { Step } from "@/lib/db";
 
 /** Reductions and steps share naming rules with tools/lint.py: keep them identical. */
 export const STEP_RE = /^(.+)\.R(\d{1,2})\.H([1-4])$/;
+/** A step's ancestors, nearest first (X.R1.H2.R3.H1 -> X.R1.H2, X): tools/lint.py lineage without the id itself and
+ * without twins. A problem id (no .Rn.Hk) has none. */
+export function stepAncestors(id: string): string[] {
+  const out: string[] = [];
+  for (let m = STEP_RE.exec(id); m; m = STEP_RE.exec(m[1])) out.push(m[1]);
+  return out;
+}
 export const REDUCTION_FILE_RE = /^reductions\/(.+)\.R(\d{1,2})\.lean$/;
 
 const san = (id: string) => "R_" + id.replace(/[^A-Za-z0-9]/g, "_");
@@ -114,6 +121,23 @@ export function stepOfRows(rows: readonly (StepRow | Step)[], id: string): Step 
     }
   }
   return undefined;
+}
+
+/** Reductions of one problem or step whose steps are registered: a later one stays on main, but its steps are not on the
+ * desk (supabase oma_register_reduction "too_many_reductions"). The ledger pays the first three merged, which may be others. */
+export const REGISTERED_MAX = 3;
+/** Why the list has no step `id`: the first reduction of its chain, from the problem down, that is not in the list.
+ * "unregistered": its target `of` already has REGISTERED_MAX others there. "unknown": any other id the list does not have. */
+export function missingStep(rows: readonly (StepRow | Step)[], id: string): { why: "unregistered" | "unknown"; reduction: string; of: string } {
+  const chain: { reduction: string; of: string }[] = [];
+  for (let s = parseStep(id); s; s = parseStep(s.parent)) chain.unshift({ reduction: s.reduction, of: s.parent });
+  const listed = new Map(chain.map((c) => [c.of, new Set<string>()]));
+  for (const row of rows) {
+    const { parent, reduction } = stepFacts(row);
+    listed.get(parent)?.add(reduction);
+  }
+  const gap = chain.find((c) => !listed.get(c.of)!.has(c.reduction)) ?? chain[chain.length - 1] ?? { reduction: "", of: id };
+  return { ...gap, why: (listed.get(gap.of)?.size ?? 0) >= REGISTERED_MAX && !listed.get(gap.of)!.has(gap.reduction) ? "unregistered" : "unknown" };
 }
 
 // Query one problem without constructing every step, its module and its pull request URL.
@@ -269,6 +293,23 @@ export function snapshotDisproved(rows: readonly Verdict[], id: string) {
       else set.delete(s.problem_id);
     }
     disproved.set(rows, set);
+    ids = set;
+  }
+  return ids.has(id);
+}
+
+// A step with an accepted proof in the same rows, the latest polarity for its id (snapshotDisproved's rule). The rows count a
+// proof merged on main whether or not the steps' own table has a row for it yet.
+const proved = new WeakMap<readonly Verdict[], ReadonlySet<string>>();
+export function snapshotProved(rows: readonly Verdict[], id: string) {
+  let ids = proved.get(rows);
+  if (!ids) {
+    const set = new Set<string>();
+    for (const s of rows) {
+      if (s.polarity === "disproof") set.delete(s.problem_id);
+      else set.add(s.problem_id);
+    }
+    proved.set(rows, set);
     ids = set;
   }
   return ids.has(id);

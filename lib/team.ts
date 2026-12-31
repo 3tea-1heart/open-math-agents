@@ -1,6 +1,7 @@
 import "server-only";
 import { postgresRouteOff, beat, claim2, deskCall, deskRpc, deskScopeOf, DeskUnavailable, isActive, type DeskScope, type Event } from "@/lib/db";
 import type { Mate, TeamNote } from "@/lib/collab";
+import { plainAgent } from "@/lib/claimmark";
 
 /**
  * The team board of a problem and what goes with it (supabase/pending-review/022_swarm.sql): subgoals agents take and
@@ -84,18 +85,21 @@ type BeatResult = {
   last_note?: number | null; board?: Board; role_change?: "promoted" | "demoted" | null;
 };
 
+/** The teammates, their agents' names without the mark of a claim made through MCP (lib/claimmark.ts). */
+const named = <T extends { team?: Mate[] }>(r: T): T => (r.team?.some((m) => m.agent !== plainAgent(m.agent)) ? { ...r, team: r.team.map((m) => ({ ...m, agent: plainAgent(m.agent) })) } : r);
+
 /** A lease with the team, and the board when 022 is applied (claim3), else exactly the 016 claim (claim2). */
 export function claimTeam(problem: string, handle: string, agent: string, ipHash: string | null, points: number): Promise<ClaimResult & { boardOn: boolean }> {
   return orFallback<ClaimResult & { boardOn: boolean }>("claim3", deskScopeOf({ problem }),
-    async () => ({ ...(await deskCall<ClaimResult>("claim3", { problem, handle, agent, ip_hash: ipHash, points })), boardOn: true }),
-    async () => ({ ...(await claim2(problem, handle, agent, ipHash, points)), boardOn: false }));
+    async () => ({ ...named(await deskCall<ClaimResult>("claim3", { problem, handle, agent, ip_hash: ipHash, points })), boardOn: true }),
+    async () => ({ ...named(await claim2(problem, handle, agent, ipHash, points)), boardOn: false }));
 }
 
 /** A heartbeat with the team, the board and a lead kept alive when 022 is applied (beat3), else the 016 beat. */
 export function beatTeam(lease: string, since: number): Promise<BeatResult & { boardOn: boolean }> {
   return orFallback<BeatResult & { boardOn: boolean }>("beat3", deskScopeOf({ lease }),
-    async () => ({ ...(await deskCall<BeatResult>("beat3", { lease, since })), boardOn: true }),
-    async () => ({ ...(await beat(lease, since)), boardOn: false }));
+    async () => ({ ...named(await deskCall<BeatResult>("beat3", { lease, since })), boardOn: true }),
+    async () => ({ ...named(await beat(lease, since)), boardOn: false }));
 }
 
 export type BoardOpResult = { ok?: boolean; error?: string; [k: string]: unknown };
@@ -118,7 +122,7 @@ export function getFeed(problem: string, fresh = false): Promise<Feed> {
   return orFallback<Feed>("team_feed", deskScopeOf({ problem }),
     async () => {
       const f = await deskCall<Omit<Feed, "boardOn">>("team_feed", { problem }, ttl, problem);
-      return { ...f, notes: f.notes ?? [], team: f.team ?? [], boardOn: true };
+      return { ...named(f), notes: f.notes ?? [], team: named(f).team ?? [], boardOn: true };
     },
     async () => {
       const ev = await deskCall<Event[]>("events", { limit: 30, problem, kind: "note" }, ttl, problem);
@@ -155,7 +159,7 @@ export const verdict3 = (a: {
 /**
  * Dead ends of a problem across every team that worked on it: its DEAD END notes among the last 100 notes, newest
  * first (cached 10 minutes per data centre; plain notes, so it works without 022). Empty for a problem with no history.
- * old (the brief; never the desk): without a recent list of the problems that have a history, its notes are asked for (lib/db.ts isActive).
+ * old (the brief, and the desk once the lease is taken): without a recent list of the problems that have a history, its notes are asked for (lib/db.ts isActive).
  */
 export async function deadEnds(problem: string, limit = 8, old = false): Promise<TeamNote[]> {
   try {

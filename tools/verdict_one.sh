@@ -363,9 +363,11 @@ recover_late_credit() {
     (.files | type == "array" and all(.[]; (.sha | oid) and (.filename | type == "string") and
       (.status | type == "string"))) and
     (.commit.message | type == "string")' late-merge.json >/dev/null || return 1
-  # GitHub can mark a second PR with the same head merged. Credit only this PR's own checked one-file push.
+  # GitHub can mark a second PR with the same head merged. Credit only this PR's own checked one-file push, or the
+  # merger's own REST merge (tools/rest_merge.py: the same commit, made and signed by GitHub for the job's token).
   jq -e --arg head "$head" --arg merge "$merge" --arg suffix " (#$PR)" --arg path "$path" --arg blob "$blob" '
-    .sha == $merge and .committer.login == "github-actions[bot]" and
+    .sha == $merge and (.committer.login == "github-actions[bot]" or (.committer.login == "web-flow" and
+      .author.login == "github-actions[bot]" and .commit.verification.verified == true)) and
     (.parents | length == 2) and .parents[1].sha == $head and
     (.commit.message | split("\n")[0] | endswith($suffix) and (test("^\\[batch\\]"; "i") | not)) and (.files | length == 1) and
     (.files[0] | .filename == $path and .sha == $blob and
@@ -535,14 +537,18 @@ own_landing_on() {
 }
 # Did this pull request itself land $FPATH? For when Git cannot say; two REST reads. The merge commit GitHub names for it
 # must carry its number and change exactly that file. 0: yes (LANDED set); 1: no, another pull request did; 3: a batch
-# job landed it; 2: unknown (no answer, or its head is on main and GitHub has not marked it merged yet).
+# job landed it; 2: unknown (no answer, or its head is on main and GitHub has not marked it merged yet, or the main that
+# lacks its head is one from before the landing: refused_at).
 own_landing_rest() {
   local got="" merged="" sha="" parents="" files="" subject=""
   got=$(timeout -k 1 20 bash -c 'gh "$@"' _ api "repos/$REPO/pulls/$PR" --jq '[.merged, (.merge_commit_sha // "-")] | @tsv' 2>/dev/null) || return 2
   IFS=$'\t' read -r merged sha <<< "$got"
   if [[ $merged == false ]]; then
-    got=$(timeout -k 1 30 bash -c 'gh "$@"' _ api "repos/$REPO/compare/$HEAD_SHA...main?per_page=1&page=2" --jq .merge_base_commit.sha 2>/dev/null) &&
-      [[ $got =~ ^[0-9a-f]{40}$ && $got != "$HEAD_SHA" ]] && return 1
+    # (from main to the head: base_commit is then the very main GitHub compared with)
+    got=$(timeout -k 1 30 bash -c 'gh "$@"' _ api "repos/$REPO/compare/main...$HEAD_SHA?per_page=1&page=2" \
+      --jq '[.merge_base_commit.sha, .base_commit.sha] | @tsv' 2>/dev/null) || return 2
+    IFS=$'\t' read -r merged sha <<< "$got"
+    [[ $merged =~ ^[0-9a-f]{40}$ && $merged != "$HEAD_SHA" ]] && refused_at "$sha" && return 1
     return 2
   fi
   [[ $merged == true && $sha =~ ^[0-9a-f]{40}$ ]] || return 2
@@ -555,6 +561,33 @@ own_landing_rest() {
   [[ ${subject,,} != '[batch]'* ]] || return 3
   [[ $files == "$FPATH" ]] || return 2
   LANDED=$sha
+}
+# Does the rule that refused this file (already on main, not shorter) hold on that main too? 0: yes; 1: no, or not known.
+# GitHub can answer with the main of a moment ago: a pull request that landed just then is not in its history yet, and
+# neither is the file (or, for a replacement, main still has the longer proof). Such a main says nothing about whose
+# landing it was: its author was told someone else was first, and got no credit.
+refused_at() {  # $1 a commit of main
+  local got="" enc="" rc=0
+  [[ ${1:-} =~ ^[0-9a-f]{40}$ ]] || return 1
+  if [[ ${MODE:-} == replace ]]; then
+    gh_checked_file "$FPATH" "$1" refused.lean || return 1
+    got=$(python3 -I base/tools/prooflen.py refused.lean checked.lean 2>/dev/null) || return 1
+    [[ $got == "not_shorter "* ]] && return 0
+    [[ $got == "shorter "* ]] || return 1
+    python3 -I base/tools/prooflen.py --check-headers refused.lean checked.lean > /dev/null 2>&1 || rc=$?
+    (( rc == 1 )); return   # (shorter there, but a "-- Credit:" or "-- Source:" line is missing: refused there too)
+  fi
+  # (seen there before the group turn; else this slot: that commit's own tree, when it is here; then one read of that file)
+  if (( ${EARLY_ON_MAIN:-0} )) && [[ $1 == "${lint_main:-}" ]]; then return 0; fi
+  if got=$(GIT_NO_LAZY_FETCH=1 "${LINT_GIT[@]:-git}" -C base ls-tree --name-only "$1" -- "$FPATH" 2>/dev/null); then [[ $got == "$FPATH" ]]; return; fi
+  if own_landing_on && [[ ! -e ${GITHUB_WORKSPACE:-.}/budget_low ]]; then
+    enc=$(jq -rn --arg p "$FPATH" '$p | split("/") | map(@uri) | join("/")') &&
+      got=$(timeout -k 1 20 bash -c 'gh "$@"' _ api "repos/$REPO/contents/$enc?ref=$1" --jq '.type + " " + .path' 2>/dev/null) &&
+      [[ $got == "file $FPATH" ]]; return
+  fi
+  # (REST not to be asked: Git, or a refusal would wait as long as the switch is off or the budget low)
+  timeout 60 git -C base fetch -q --no-tags --depth 1 origin "$1" 2>/dev/null &&
+    got=$(GIT_NO_LAZY_FETCH=1 git -C base ls-tree --name-only "$1" -- "$FPATH" 2>/dev/null) && [[ $got == "$FPATH" ]]
 }
 main_graph() {  # $1: a commit of main. Afterwards the shared commits-only graph of main ($HEAD_GRAPH) holds it.
   local config
@@ -818,7 +851,7 @@ projected_addition() {
   if (( staged )); then tick pathverified; fi
   return 0
 }
-GITREF=0 REST_FILES=0 HEAD_FETCH_FAILED=0 PROJECTED_FILES=0 GIT_READS_PAUSED=0
+GITREF=0 REST_FILES=0 REST_MAIN_CHECKED=0 HEAD_FETCH_FAILED=0 PROJECTED_FILES=0 GIT_READS_PAUSED=0
 # (intake: this review reads neither the head nor the merge ref through Git, so it is never the paused reads' probe)
 if (( ! INTAKE )); then git_reads_paused && GIT_READS_PAUSED=1; fi
 rm -f merge_ref.err
@@ -855,6 +888,18 @@ else
   gh_get "repos/$REPO/pulls/$PR/files" files.json '
     type == "array" and all(.[]; type == "object" and
     (.filename | type == "string") and (.status | type == "string"))'
+  # 28 Dec (OMA_REST_LANDED=1 from backlog.yml, whose default the workflow sets, or .github/merger-rest-landed "on" on
+  # main; absent: off): the REST list compares with the merge base, not main, so with two or more files the review ends
+  # "merge base, not main: no verdict" for as long as Git reads are refused. When two or more files are added against
+  # one read of main (compare main...head) and main's own trees prove each absent, Git's merge adds them, so its list has
+  # them too: rejected for the file count as with Git (tools/rest_landed.py; the list is never changed, so this only
+  # ever ends in that rejection).
+  if [[ -s files.json && -r base/tools/rest_landed.py ]] && { [[ ${OMA_REST_LANDED:-0} == 1 ]] ||
+      [[ $(awk 'NF {print $1; exit}' "${GITHUB_WORKSPACE:-.}/base/.github/merger-rest-landed" 2>/dev/null) == on ]]; }; then
+    if rl=$(timeout 150 python3 -I base/tools/rest_landed.py files.json "$HEAD_SHA" "$REPO" 2>/dev/null); then
+      echo "$rl"; [[ $rl == "rest landed: checked against main"* ]] && { REST_MAIN_CHECKED=1; tick restlanded; }
+    fi
+  fi
 fi
 if declare -F intake_compare >/dev/null; then intake_compare; fi
 MERGE_REF_MISSING=0
@@ -1155,7 +1200,7 @@ one_file_batch_gate() {
   tick onefilebatch
 }
 if [[ -n $ONE_FILE_BATCH ]]; then one_file_batch_gate; fi
-tick refs; REST_FILES=$REST_FILES HEAD_SHA=$HEAD_SHA GIT_READS_PAUSED=$GIT_READS_PAUSED MERGE_REF_MISSING=$MERGE_REF_MISSING python3 -I - <<'PY' > decision.txt
+tick refs; REST_FILES=$REST_FILES REST_MAIN_CHECKED=$REST_MAIN_CHECKED HEAD_SHA=$HEAD_SHA GIT_READS_PAUSED=$GIT_READS_PAUSED MERGE_REF_MISSING=$MERGE_REF_MISSING python3 -I - <<'PY' > decision.txt
 import json, re
 files = json.load(open("files.json")); v = json.load(open("artifact/verdict.json"))
 import os as _os
@@ -1176,7 +1221,8 @@ if not m or v.get("problem") not in (None, pid):
     # still shows), so more than one file there is no verdict now, read again later (the row waits, tools/merger_turn.py
     # .restwait). Rejected as before when Git reads are not paused and GitHub said the PR has no merge ref (conflict).
     import os
-    if (os.environ.get("REST_FILES") == "1" and len(files) > 1 and
+    # (28 Dec: two or more files confirmed to differ from live main, tools/rest_landed.py: Git's list rejects it too)
+    if (os.environ.get("REST_FILES") == "1" and os.environ.get("REST_MAIN_CHECKED") != "1" and len(files) > 1 and
             not (os.environ.get("GIT_READS_PAUSED") != "1" and os.environ.get("MERGE_REF_MISSING") == "1")):
         verdict, reason = "noverdict", "file list read through the REST API (merge base, not main)"
 print(verdict); print(path); print(v.get("kind", "")); print(v.get("polarity", "proof")); print(reason.replace("\n", " ")[:900]); print("replace" if st == "modified" else "new")
@@ -1689,10 +1735,20 @@ catalogue_pin() {
   local id f o out=""
   id=$(basename "$FPATH" .lean)
   while [[ $id =~ ^(.+)\.R[0-9]+(\.H[0-9]+)?$ ]]; do id=${BASH_REMATCH[1]}; done
-  for f in "content/proposals/$id.json" "content/physics/problems/$id.json"; do
-    if [[ -e base/$f ]]; then o=$(git hash-object -- "base/$f" 2>/dev/null) && [[ $o =~ ^[0-9a-f]{40}$ ]] || return 1
-    else o=-; fi
-    out+="$f=$o "
+  # Same ids as batch_lib.sh catalogue_files, without loading the batch worker.
+  local -a ids=("$id")
+  if [[ $id =~ ^([a-z0-9][a-z0-9-]{4,70})-c([2-9]|[1-9][0-9])$ ]]; then
+    ids+=("${BASH_REMATCH[1]}")
+    if [[ $FPATH == statements/* ]] && (( BASH_REMATCH[2] > 2 )); then
+      ids+=("${BASH_REMATCH[1]}-c$((BASH_REMATCH[2]-1))")
+    fi
+  fi
+  for id in "${ids[@]}"; do
+    for f in "content/proposals/$id.json" "content/physics/problems/$id.json"; do
+      if [[ -e base/$f ]]; then o=$(git hash-object -- "base/$f" 2>/dev/null) && [[ $o =~ ^[0-9a-f]{40}$ ]] || return 1
+      else o=-; fi
+      out+="$f=$o "
+    done
   done
   printf '%s' "${out% }"
 }
@@ -1778,6 +1834,27 @@ recent_main_copy() {
     (( rc == 6 && again )) || return "$rc"
     sleep 1; recent_runner_main || return 6
   done
+}
+# The runner's recent main read in place, through alternates, as the intake's reviews read it (tools/merger_intake.sh
+# intake_warm_main), instead of a copy of it into this slot. 29-30 Dec: up to 27 copies start together after a group
+# landed; alone one takes 4 s, together 779 of 1,973 were cut at 20 s, and those reviews then asked GitHub for main:
+# ready to land after 94 s on average, against 40 s for the 116 intake reviews. .github/merger-lint-alternates
+# "use <slots> <expiry-unix-second>": slots 1 to <slots>. Absent, expired or malformed: the copy, as before. Never with
+# the dedicated writer or the sole publisher (their offers name a main that this checkout holds).
+lint_alternates_on() {
+  local mode="" slots="" until="" rest="" slot=${PWD##*/work_}
+  [[ $slot =~ ^[1-9][0-9]*$ && -z ${WRITER_ADMISSION:-} && -z ${PUBLISHER_SHADOW:-} && ${PUBLISHER_MODE:-} != use ]] || return 1
+  read -r mode slots until rest 2>/dev/null < "${GITHUB_WORKSPACE:-}/base/.github/merger-lint-alternates" || :
+  [[ $mode == use && -z $rest && $slots =~ ^[1-9][0-9]?$ && $until =~ ^[1-9][0-9]{9}$ ]] &&
+    (( slot <= slots && $(date -u +%s) < until ))
+}
+recent_main_alternates() {  # sets RECENT_MAIN and INTAKE_ALT; any doubt: 1, and the caller copies main as before
+  local objects
+  recent_runner_main || { [[ $RECENT_MISS == headmoved ]] && sleep 1 && recent_runner_main; } || return 1
+  objects=$(git -C "$GITHUB_WORKSPACE/base" rev-parse --path-format=absolute --git-path objects 2>/dev/null) &&
+    [[ $objects == /* && $objects != *:* && -d $objects ]] &&
+    GIT_NO_LAZY_FETCH=1 GIT_ALTERNATE_OBJECT_DIRECTORIES=$objects git -C base cat-file -e "$RECENT_MAIN^{tree}" 2>/dev/null || return 1
+  INTAKE_ALT=$objects
 }
 # main ($1) provably has no content/proposals: its root and content trees are read here without a lazy fetch (an
 # unreadable tree is "unknown", never "absent")
@@ -2104,12 +2181,19 @@ if [ "$VERDICT" = "accepted" ]; then
     review_live_main=$candidate
     if git --no-lazy-fetch -C base cat-file -e "$candidate^{commit}" 2>/dev/null; then
       lint_main=$candidate; tick lintreuse
+    elif lint_alternates_on && recent_main_alternates; then :   # (taken below, no copy)
     else
       llrc=0; local_lint_try "$candidate" || llrc=$?
       if (( llrc == 0 )); then lint_main=$candidate; tick lintlocal
       elif (( llrc != 2 && llrc != 6 )); then local_lint_failed=$candidate local_lint_rc=$llrc   # not tried again below
       fi
     fi
+  fi
+  # (not live main, as the recent main below: only a lint on live main rejects, lint_live_retry)
+  if [[ -z $lint_main ]] && lint_alternates_on && recent_main_alternates; then
+    lint_main=$RECENT_MAIN INTAKE_LINT=1 lint_live_main=0
+    LINT_GIT=(env GIT_ALTERNATE_OBJECT_DIRECTORIES="$INTAKE_ALT" git)
+    tick lintalternates
   fi
   if [[ -z $lint_main ]]; then
     # Why the runner's recent main was not used is logged as a tick (lintmiss_<reason>), on good runs too
@@ -2546,6 +2630,9 @@ case "$VERDICT" in
           GMRC=2; echo "already on main ($FPATH listed at $lint_main)" > git_merge.log; echo "git merge (2): already on main, seen before the group turn"
         elif GM="$(gitmerge)"; then MERGED=1; MERGE_SHA="$GM"; echo "merged by git: $GM"; else GMRC=$?; echo "git merge ($GMRC): $(tail -c 300 git_merge.log)"; fi
         gm_ticks_merge
+        # Parked (tools/merger_park.sh): base is the dispatcher's checkout now; the credit takes the file kept at that time.
+        if [[ -e parked ]]; then export GIT_NO_LAZY_FETCH=1; fi
+        if [[ $MERGED == 1 && -s parked.blob ]]; then INTAKE_BLOB=$(< parked.blob); export CREDIT_SOURCE_FILE="$PWD/parked.lean"; fi
       fi
       # git_merge.sh could not confirm the head it deferred (moved, or its pull ref missing: the alternate read needs
       # today's per-review check): the retry takes today's path.
@@ -2561,11 +2648,11 @@ case "$VERDICT" in
         exit 1
       fi
       if [ "$GMRC" = 4 ]; then land_audit_hold "on the main it was to be pushed on"; fi
-      # (the merge API cannot pin the main it merges on: a physics problem's file, whose catalogue entry must be the
-      # one the lint read, never goes through it; it is reviewed again)
+      # The merge API cannot pin main. Recheck physics files and proposal corrections instead.
       if [ "$MERGED" = 0 ] && [ "$GMRC" != 2 ] &&
-         [[ $OMA_CATALOGUE_PIN == unknown || " $OMA_CATALOGUE_PIN " =~ \ content/physics/problems/[^=\ ]+=[0-9a-f]{40}\  ]]; then
-        echo "not merged by git: a physics problem's file never goes through the merge API (it cannot pin main): reviewed again"
+         [[ $OMA_CATALOGUE_PIN == unknown || " $OMA_CATALOGUE_PIN " =~ \ content/physics/problems/[^=\ ]+=[0-9a-f]{40}\  ||
+              ( " ${OMA_CATALOGUE_PIN:-} " =~ \ content/proposals/[^=\ ]+=[0-9a-f]{40}\  && ${FPATH:-} =~ -c([2-9]|[1-9][0-9])(\.R|\.lean$) ) ]]; then
+        echo "not merged by git: a pinned catalogue contract never goes through the merge API (it cannot pin main): reviewed again"
         exit 1
       fi
       # (nor does a one-file "[batch]" pull request: the API's commit would carry its title, the batch job's mark on main)
@@ -2659,8 +2746,13 @@ case "$VERDICT" in
       # one candidate commit is fetched for its trees (--depth 2). A --depth 1000 fetch of main into base (a full
       # checkout) also pulls the trees and blobs of every merged head 1000 levels down: it never finished in 120 s
       # (1 Dec: >300 s and >700 MB even without blobs), so no pull request was ever recognised, and each try loaded GitHub.
+      # The same when the push failed without a word of the rule and the merge API then refused: the file can be on main by
+      # that very push. This is the one read that says "on main" here; failed, the merge is tried again (remerge.flag).
+      if [ "$MERGED" = 0 ] && [ "$GMRC" != 2 ] && [ "$MODE" = new ] && gh api "repos/$REPO/contents/$FPATH?ref=main" >/dev/null 2>&1; then
+        GMRC=2; echo "already on main ($FPATH), read after the merge API failed" > git_merge.log
+      fi
       if [ "$MERGED" = 0 ] && [ "$GMRC" = 2 ]; then
-        LANDED="" LOOKED=0   # (LOOKED=1: main's history was read and holds no landing of this pull request)
+        LANDED="" LOOKED=0   # (LOOKED=1: main's history was read, holds no landing of this pull request, and refuses the file too)
         if LMAIN=$(timeout 30 git -C base ls-remote --heads origin refs/heads/main 2>/dev/null | cut -f1) &&
            [[ $LMAIN =~ ^[0-9a-f]{40}$ ]] && main_graph "$LMAIN" &&
            LLOG=$(git --no-lazy-fetch -C "$HEAD_GRAPH" log --first-parent -1000 --format='%H%x09%P%x09%s' "$LMAIN" 2>/dev/null) && [[ -n $LLOG ]]; then
@@ -2679,6 +2771,9 @@ case "$VERDICT" in
             else LOOKED=0; fi   # (a landing titled with this number, not confirmed)
             break
           done <<< "$LLOG"
+          if [[ -z $LANDED && $LOOKED == 1 ]] && ! refused_at "$LMAIN"; then
+            LOOKED=0; echo "main ${LMAIN:0:12}, as Git gave it, does not show why $FPATH was refused (older than its landing, or not read)"
+          fi
         fi
         # Git refused (429) or in doubt: GitHub's REST answers instead. No answer: the row is kept and tried later. A
         # pull request whose own landing went unconfirmed is never told that someone else was first.
@@ -2720,7 +2815,7 @@ case "$VERDICT" in
         printf 'a shorter proof was merged first\n' > reason.txt
         comment_rejection "Not merged: a proof of \`$PID\` at least as short was merged on main meanwhile (the shortest-proof rule is checked again when merging)." \
           "This pull request can never merge: please close it. Every open pull request costs GitHub work on every merge, for everyone."
-      elif [ "$GMRC" = 2 ] || { [ "$MODE" = new ] && gh api "repos/$REPO/contents/$FPATH?ref=main" >/dev/null 2>&1; }; then
+      elif [ "$GMRC" = 2 ]; then
         if added_later; then save_writer_turn; exit 1; fi
         printf 'already on main: another proof of this problem was merged first\n' > reason.txt
         comment_rejection "Not merged: \`$FPATH\` is already on main (someone else's proof was merged first)." \

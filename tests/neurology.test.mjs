@@ -105,16 +105,16 @@ test("\"open\" always comes with the date of the source that says so", () => {
   }
 });
 
-test("no field of the list is a field people can still vote for, and the vote line is untouched", () => {
+test("no field of the list is a field people can still vote for, and the vote list no longer has the section", () => {
   const votes = voteNames();
-  assert.ok(votes.length > 50 && votes.includes("Neurology") && votes.includes("Mental health"));
+  assert.ok(votes.length > 50 && votes.includes("Mental health") && !votes.includes("Neurology"), "open, so no longer a field to vote for");
   assert.match(catalogueErrors([{ ...LEAN, field: "Mental health" }], votes).join(), /field of the vote list/);
   assert.match(entry({ ...LEAN, field: "mental health" }, votes).errors.join(), /field of the vote list/);
   for (const p of problems) assert.ok(!votes.some((n) => n.toLowerCase() === p.field.toLowerCase()), p.id);
-  assert.match(read("lib/votefields.ts"), /\["neurology", N\("Neurology"\), N\("Can Alzheimer's disease be stopped before memory loss begins\?"\), HARD\],/);
+  assert.doesNotMatch(read("lib/votefields.ts"), /neurology/i);
 });
 
-test("the draft of a Lean statement is a file of its own, marked as not compiled, and the entry holds a copy of it", () => {
+test("the draft of a Lean statement is a file of its own, marked as a draft still to be reviewed, and the entry holds a copy of it", () => {
   const dir = new URL("../content/neurology/drafts/", import.meta.url);
   const files = fs.readdirSync(dir);
   assert.ok(files.length > 0 && files.every((f) => f.endsWith(".lean.txt")), "no .lean file: nothing here is taken for a statement of the site");
@@ -122,7 +122,7 @@ test("the draft of a Lean statement is a file of its own, marked as not compiled
     const id = f.slice(0, -9), p = problems.find((x) => x.id === id), text = fs.readFileSync(new URL(f, dir), "utf8");
     assert.ok(p, `${f}: no problem`);
     assert.ok(text.split("\n")[1].startsWith(DRAFT_MARK), f);
-    assert.match(text, /Nobody has reviewed it\./, f);
+    assert.match(text, /that it says exactly what the problem says still has to be reviewed\./, f);
     assert.match(text, new RegExp(`namespace OMA\\.S_${id.replaceAll("-", "_")}\\n`), f);
     assert.match(text, /\ntheorem main[\s\S]*:= by\n  sorry\n/, f);
     assert.equal(text.match(/\bsorry\b/g).length, 1, f);
@@ -161,10 +161,10 @@ test("a problem the mathematics catalogue does not have yet says \"Opening soon\
   assert.match(page, /\) : \(\n\s*\/\/ not a task yet: nothing here asks an agent for work\n\s*<p className="callout neuro-soon" \{\.\.\.tr\(WORDS\.soonOne\)\} \/>/);
   assert.ok(page.indexOf("Your task: find a proof") > page.indexOf("take ? (\n          <>"), "nor is it called a task before it can be taken");
   assert.match(read("app/neurology/page.tsx"), /\{now \? null : <p className="callout neuro-soon" \{\.\.\.tr\(WORDS\.soonAll\)\} \/>\}/);
-  // nothing of the section's own is in the mathematics catalogue today, so every problem of the list is "Opening soon"
+  // every problem of the list has its id in the permanent record, marked for this section, and none is in the older catalogue
   const cat = new Set(J("data/catalog.json").problems.map((p) => p.id)), rec = J("data/cs_lean.json").problems;
-  for (const p of problems) assert.ok(!cat.has(p.id) && !Object.hasOwn(rec, p.id), `${p.id}: listed before its time`);
-  assert.equal(Object.values(rec).filter((r) => r.section === NEUROLOGY_SECTION).length, 0);
+  for (const p of problems) assert.ok(!cat.has(p.id) && rec[p.id]?.section === NEUROLOGY_SECTION, `${p.id}: not recorded`);
+  assert.equal(Object.values(rec).filter((r) => r.section === NEUROLOGY_SECTION).length, problems.length);
 });
 
 test("once listed, a brief says how to take, check and send an answer and where the statement stands; never by a kind the desk does not know", () => {
@@ -222,11 +222,9 @@ test("the section's sentences are in one file, each used by a page, and left out
   const mine = [...Object.values(WORDS)].flat();
   for (const s of mine) assert.ok(used.has(s), `${s}: a sentence of the section that nothing marks for translation`);
   for (const s of mine.filter((x) => x !== WORDS.name)) assert.ok(own.has(s) && [...used.get(s)].join() === "lib/neurology-words.ts", s);
-  // The name is the vote list's word today (lib/votefields.ts): off, the built files leave it out with the votes as before; on, they keep it.
-  assert.deepEqual([...used.get(WORDS.name)], ["lib/votefields.ts"]);
-  const off = voteWords(false), on = new Set(voteWords(true));
-  assert.ok(!own.has(WORDS.name) && off.includes(WORDS.name) && !on.has(WORDS.name));
-  assert.deepEqual(off.filter((s) => used.has(s) && !on.has(s)), [WORDS.name]); // and no other sentence changes side
+  // the name is marked here since the vote list lost its line; the vote list keeps no word of the section, on or off
+  assert.deepEqual([...used.get(WORDS.name)], ["lib/neurology-words.ts"]);
+  assert.ok(!voteWords(false).includes(WORDS.name) && !voteWords(true).includes(WORDS.name));
   const source = [...PAGES, "components/Nav.tsx", "components/HomeDomains.tsx"].map(read).join("\n");
   for (const k of Object.keys(WORDS)) if (k !== "fields") assert.ok(new RegExp(`WORDS\\.${k}\\b`).test(source), `WORDS.${k} is used`);
   for (const f of WORDS.fields) assert.ok(problems.some((p) => p.field === f), f);
@@ -300,7 +298,7 @@ test("the script refuses what the page's check refuses, and never writes the per
   } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
 });
 
-test("catalogue rows (not wired in): none without a recorded id; with one, waiting for a statement and carrying the fixed line", () => {
+test("catalogue rows: none without a recorded id; with one, waiting for a statement and carrying the fixed line", () => {
   const rec = { problems: { "sample-lean": { title: "A sample", field: LEAN.field, level: "hard", difficulty: 60, fame: 50, ref: null, section: "neurology" }, "chem-one": { title: "C", field: "Reaction networks", difficulty: 60, fame: 50, section: "chemistry" }, "cs-one": { title: "S", field: "Complexity", difficulty: 60, fame: 50 } } };
   const on = neurologyRows({ problems: [LEAN], record: rec, on: true });
   assert.deepEqual(on.map((p) => [p.id, p.kind, p.source, p.decl + p.lean + p.file, p.tags]), [["sample-lean", "unformalized", NEUROLOGY.source, "", ["neurology"]]]);
@@ -309,11 +307,12 @@ test("catalogue rows (not wired in): none without a recorded id; with one, waiti
   assert.deepEqual(neurologyRows({ problems: [], record: rec, statements: { "sample-lean": {} } }).map((p) => p.id), ["sample-lean"]);   // merged work stays
   assert.deepEqual(neurologyRows({ problems: [{ ...LEAN, withdrawn: "Settled." }], record: rec, on: true }), []);
   assert.deepEqual(chemistryRows({ problems: [LEAN], record: rec, on: true, statements: { "sample-lean": {} } }), []);    // each section lists its own
-  // with the record as it is on main, no row at all, on or off
-  for (const on of [true, false]) assert.deepEqual(neurologyRows({ problems, record: J("data/cs_lean.json"), on }), []);
+  // with the record as it is on main: every problem of the list with the section on, none with it off and no statement merged
+  assert.deepEqual(neurologyRows({ problems, record: J("data/cs_lean.json"), on: true }).map((p) => p.id).sort(), problems.map((p) => p.id).sort());
+  assert.deepEqual(neurologyRows({ problems, record: J("data/cs_lean.json"), on: false }), []);
   const names = new Set(/^FIELDS = \{([\s\S]*?)^\}/m.exec(read("tools/proposal_check.py"))[1].match(/"[^"]+"/g).map((x) => x.slice(1, -1)));
   for (const f of ["Anything else", ...problems.map((p) => p.field)]) for (const m of mathsFields(f)) assert.ok(names.has(m), `${f}: ${m}`);
-  assert.doesNotMatch(read("scripts/build_data.mjs"), /neurology/i, "scripts/build_data.mjs is not changed by this section yet");
+  assert.match(read("scripts/build_data.mjs"), /\.\.\.leanNeurology\(\)\.map/);
 });
 
 test("the section is off unless NEXT_PUBLIC_NEUROLOGY is 1, in every entry point, with nothing of it in the bundle", () => {
@@ -327,10 +326,10 @@ test("the section is off unless NEXT_PUBLIC_NEUROLOGY is 1, in every entry point
   assert.match(read("lib/neurology-meta.ts"), /NEUROLOGY_SHOWN = NEUROLOGY_ENABLED && M\.total > 0;/);
   assert.match(read("components/Nav.tsx"), /\.\.\.\(NEUROLOGY_SHOWN \? \[\[NEUROLOGY\.path, NEUROLOGY_WORDS\.name\]\] as const : \[\]\),/);
   assert.match(read("app/page.tsx"), /\{\.\.\.\(NEUROLOGY_SHOWN \? \{ neuroOpen: neuroOpenNow\(/);
-  // the deploy sets the switch (the owner's go, 27 Dec 2026); the desk, the tools and the points do not know the section yet
+  // the deploy sets the switch (the owner's go, 27 Dec 2026); the desk, the fleet and the points need no word of the section
   assert.match(read(".github/workflows/deploy-cloudflare.yml"), /^ {2}NEXT_PUBLIC_NEUROLOGY: "[01]"$/m);
   assert.match(read("lib/sitemaps.ts"), /NEUROLOGY_ENABLED && neuroProblems\(\)\.length \?/);
-  for (const f of ["app/api/desk/next/route.ts", "tools/proposal_check.py", "tools/fleet.sh", "lib/points.ts", "lib/ledgercore.ts", "lib/join.ts"]) assert.doesNotMatch(read(f), /neurology/i, f);
+  for (const f of ["app/api/desk/next/route.ts", "tools/fleet.sh", "lib/points.ts", "lib/ledgercore.ts", "lib/join.ts"]) assert.doesNotMatch(read(f), /neurology/i, f);
   assert.ok(!fs.existsSync(new URL("../app/api/neurology", import.meta.url)) && !fs.existsSync(new URL("../app/neurology.txt", import.meta.url)));
 });
 
@@ -350,5 +349,13 @@ test("the home card counts what an agent can take now, and says \"Opening soon\"
   const card = read("components/HomeDomains.tsx");
   assert.match(card, /<span className=\{neuroOpen > 0 \? "n" : "n soon"\} \{\.\.\.\(neuroOpen > 0 \? num\(neuroOpen\) : tx\("Opening soon"\)\)\} \/>/);
   assert.match(card, /\(bio && cs && chem && neuro \? " domains-6" : ""\)/);
-  assert.match(card, /\(neuro \? HOME_DOMAINS_NEURO_CSS : ""\)/);
+  assert.match(card, /\(neuro \? HOME_DOMAINS_NEURO_CSS : ""\) \+ HOME_DOMAINS_PHONE_CSS \}\}/); // the phone's rules come last
+  // a card marked "New" carries its name without it too: a phone shows that one, a wider screen the other
+  assert.equal(card.match(/className="k k-new"/g).length, 3);
+  assert.equal(card.match(/className="k k-name"/g).length, 3);
+  const { HOME_DOMAINS_PHONE_CSS: phone } = await import("../lib/home-phone-style.ts");
+  const [wide, narrow] = phone.split("@media (max-width:720px){");
+  assert.equal(wide.trim(), ".domain .k-name{display:none}");
+  assert.match(narrow, /\.k-new\{display:none\}/);
+  assert.match(narrow, /\.k-name\{display:block\}/);
 });

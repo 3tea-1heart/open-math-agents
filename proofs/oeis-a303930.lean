@@ -1,7 +1,5 @@
 import OMAStatements.S_oeis_a303930
-import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.IntervalCases
-import Mathlib.Tactic.LinearCombination
+import Mathlib
 
 open Finset Matrix PowerSeries
 
@@ -24,15 +22,13 @@ lemma vector_rec (k : ℕ) :
     simp only [vector_step, ← entries_eq]
     decide +kernel
   | succ k ih =>
-    have h := congrArg (fun z : Fin 4 → ℤ => transfer *ᵥ z) ih
-    simp only [Matrix.mulVec_sub, Matrix.mulVec_smul, ← vector_step] at h
-    simpa [Nat.add_assoc, Nat.add_comm, Nat.add_left_comm] using h
+    change transfer *ᵥ v (k+3) = _
+    conv_lhs => rw [ih, mulVec_sub, mulVec_smul, mulVec_smul]
+    rfl
 
 lemma unrestr_rec (k : ℕ) :
     unrestricted (k+3) = 5 * unrestricted (k+2) - 5 * unrestricted (k+1) := by
-  have h := congrFun (vector_rec k) (0 : Fin 4)
-  simp only [Pi.sub_apply,Pi.smul_apply] at h
-  simpa [unrestricted,zsmul_eq_mul] using h
+  simpa [unrestricted, zsmul_eq_mul] using congrFun (vector_rec k) 0
 
 lemma horiz_rec (k : ℕ) :
     horizontal (k+2) = 3 * horizontal (k+1) - horizontal k := by
@@ -45,23 +41,16 @@ lemma refl_rec (k : ℕ) :
   · subst k
     simp only [Nat.zero_add, reflected, vector_step, ← entries_eq]
     decide +kernel
-  · let j := (k+5)/2 - 3
-    have hv := vector_rec j
-    have ha : j + 3 = (k+5)/2 := by omega
-    have hb : j + 2 = (k+3)/2 := by omega
-    have hc : j + 1 = (k+1)/2 := by omega
-    rw [ha,hb,hc] at hv
+  · have hv := vector_rec ((k+1)/2 - 1)
+    rw [show (k+1)/2 - 1 + 3 = (k+5)/2 by omega,
+        show (k+1)/2 - 1 + 2 = (k+3)/2 by omega,
+        Nat.sub_add_cancel (by omega)] at hv
     simp only [reflected, show (k+5)%2 = (k+1)%2 by omega,
       show (k+3)%2 = (k+1)%2 by omega]
-    have f (i : Fin 4) := congrFun hv i
-    simp only [Pi.sub_apply,Pi.smul_apply] at f
-    simp at f
-    have := f 0
-    have := f 1
-    have := f 2
-    have := f 3
-    split <;> omega
+    rw [hv]
+    split <;> simp [zsmul_eq_mul] <;> ring
 
+-- Multiply each recurrence by the other two factors.
 lemma numerator_residual (k : ℕ) :
     numerator (k+9) - 8 * numerator (k+8) + 16 * numerator (k+7) + 20 * numerator (k+6) - 95 * numerator (k+5) + 60 * numerator (k+4) + 80 * numerator (k+3) - 100 * numerator (k+2) + 25 * numerator (k+1) = 0 := by
   unfold numerator
@@ -71,7 +60,7 @@ lemma numerator_residual (k : ℕ) :
 
 theorem recurrence (n : ℕ) (hn : 9 ≤ n) :
     a n = 8 * a (n-1) - 16 * a (n-2) - 20 * a (n-3) + 95 * a (n-4) - 60 * a (n-5) - 80 * a (n-6) + 100 * a (n-7) - 25 * a (n-8) := by
-  obtain ⟨k,rfl⟩ : ∃ k : ℕ, n = k+9 := ⟨n-9, by omega⟩
+  obtain ⟨k,rfl⟩ := Nat.exists_eq_add_of_le' hn
   have h := congrArg (fun n : ℤ => (n : ℚ)) (numerator_residual k)
   push_cast at h
   simp (disch := decide) only [a,Nat.add_sub_assoc,Nat.reduceSub]

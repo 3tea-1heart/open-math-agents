@@ -1,11 +1,17 @@
 import OMAReductions.R_extremal_square_free_four_letters_R1
 
+-- Credit: @nlhoahiep
+-- Source: https://github.com/lefttosolve2/open-math-agents/pull/359333
+-- Stronger bound and proof simplification by @winsid96
+
 /-!
 # `extremal-square-free-four-letters.R1.H2`: no short square-free word over four letters is extremal
 
-We prove it for fewer than `105` letters (`short`); `H2` asks for fewer than `100`.
+For a square-free word of length below `139`, some insertion at a gap at most `6` preserves
+square-freeness. The original proof covered lengths below `105`. H2 only asks for lengths
+below `100` and permits any gap.
 
-Let `w` be extremal: every insertion completes a square. Look at the gaps `0, …, 5` only.
+Suppose every insertion in the first seven gaps (or all available gaps) completes a square.
 
 * `left_end`: a square of half-length `l > B` completed by an insertion at a gap `b ≤ B` has no room
   on the left, so `w j = w (j + l)` on almost all of `[B, l)`. Two such runs overlap, and since `w` is
@@ -13,9 +19,8 @@ Let `w` be extremal: every insertion completes a square. Look at the gaps `0, �
   insertions at these gaps need squares of half-length `≥ B + q`, then
   `2 ^ k * q + 2 * B ≤ |w| + 1`. (`B = 0`, `q = 1`, `k = 4` gives `|w| ≥ 15`.)
 * `chk012`, `chk0102`: a finite search, evaluated by the kernel, shows that every square-free word
-  with at least `13` letters has at least `5` insertions at the gaps `0, …, 5` that complete no square
-  of half-length `≤ 7`, whatever comes later in the word. With `B = 5`, `q = 3` this gives
-  `|w| ≥ 105`.
+  with at least `14` letters has at least `6` insertions at gaps `0, …, 6` that cannot complete
+  a square of half-length at most `7`. Taking `B = 6`, `q = 2` gives `|w| ≥ 139`.
 -/
 
 namespace OMA_ExtremalSquareFree_R1_H2
@@ -178,11 +183,14 @@ lemma ins_dig (w : List (Fin 4)) (m W b : ℕ) (c : Fin 4) (hw : Code w m W) (hb
     have hc := c.isLt
     rw [show (c.val + 4 * (W / 4 ^ b)) / 4 ^ 1 = W / 4 ^ b by omega]
 
+/-- The insertion at gap b creates a square starting at i with half-length l. -/
+abbrev Completes (w : List (Fin 4)) (b : ℕ) (c : Fin 4) (i l : ℕ) : Prop :=
+  ∀ t, t < l → (w.take b ++ c :: w.drop b)[i + t]? = (w.take b ++ c :: w.drop b)[i + l + t]?
+
 lemma sure_spec (w : List (Fin 4)) (L m W b : ℕ) (c : Fin 4) (hw : Code w m W)
     (h : sure L W m b c.val = true) (a ℓ : ℕ) (h1 : 1 ≤ ℓ) (h2 : ℓ ≤ L) (h3 : a ≤ b)
     (h4 : b < a + 2 * ℓ)
-    (hs : ∀ t, t < ℓ → (w.take b ++ c :: w.drop b)[a + t]? =
-      (w.take b ++ c :: w.drop b)[a + ℓ + t]?) : False := by
+    (hs : Completes w b c a ℓ) : False := by
   simp only [sure, Bool.and_eq_true] at h
   have hb := Nat.le_of_ble_eq_true h.1
   obtain ⟨t, ht, ht1, ht2⟩ := mis_spec _ _ _ _ (noSq_spec _ _ _ _ _ (noSqs_spec _ _ _ _ _ h.2 a h3) ℓ h1 h2 h4)
@@ -285,9 +293,12 @@ lemma scan_spec (L : ℕ) (w : List (Fin 4)) (m W : ℕ) (hw : Code w m W)
               · exact hnd'.1 (a5 q hq)
               · exact a6 q hq h9
 
+abbrev Free (w : List (Fin 4)) : Prop :=
+  ∀ i l, 1 ≤ l → i + 2 * l ≤ w.length →
+      ¬ ∀ j, i ≤ j → j < i + l → w[j]? = w[j + l]?
+
 lemma chk_spec (L : ℕ) (w : List (Fin 4))
-    (hsq : ∀ i l, 1 ≤ l → i + 2 * l ≤ w.length →
-      ¬ ∀ j, i ≤ j → j < i + l → w[j]? = w[j + l]?) :
+    (hsq : Free w) :
     ∀ f m W P k, 1 ≤ k → P.Nodup → Code w m W → chk L f m W P k = true →
       w.length < m + f ∨ ∃ S : Finset (ℕ × ℕ), k ≤ S.card ∧ ∀ p ∈ S, p ∈ P ∧ Good L w p := by
   intro f
@@ -330,10 +341,9 @@ lemma chk_spec (L : ℕ) (w : List (Fin 4))
 
 /-- A square of half-length `l > b` in the word with `c` inserted at gap `b`, read in `w`. -/
 lemma exI (w : List (Fin 4))
-    (hsq : ∀ i l, 1 ≤ l → i + 2 * l ≤ w.length →
-      ¬ ∀ j, i ≤ j → j < i + l → w[j]? = w[j + l]?)
+    (hsq : Free w)
     (b : ℕ) (c : Fin 4) (hb : b ≤ w.length) (i l : ℕ) (hl : b < l) (hi : i + 2 * l ≤ w.length + 1)
-    (h : ∀ t, t < l → (w.take b ++ c :: w.drop b)[i + t]? = (w.take b ++ c :: w.drop b)[i + l + t]?) :
+    (h : Completes w b c i l) :
     i ≤ b ∧ (∀ j, i ≤ j → j < b → w[j]? = w[j + l - 1]?) ∧
       (∀ j, b ≤ j → j + 1 < i + l → w[j]? = w[j + l]?) ∧ some c = w[b + l - 1]? := by
   have h' : ∀ j, i ≤ j → j < i + l → (if j < b then w[j]? else if j = b then some c else w[j - 1]?) =
@@ -383,12 +393,10 @@ lemma dbl (B q : ℕ) (E : Finset ℕ) : (∀ x ∈ E, B + q ≤ x) →
 /-- If `|T|` insertions at the gaps `0, …, B` complete squares of half-length `≥ B + q`, then `w`
 is exponentially long. -/
 lemma left_end (w : List (Fin 4))
-    (hsq : ∀ i l, 1 ≤ l → i + 2 * l ≤ w.length →
-      ¬ ∀ j, i ≤ j → j < i + l → w[j]? = w[j + l]?)
+    (hsq : Free w)
     (B q : ℕ) (hq : 1 ≤ q) (T : Finset (ℕ × Fin 4)) (hne : T.Nonempty)
     (hT : ∀ p ∈ T, p.1 ≤ B ∧ p.1 ≤ w.length ∧ ∃ i l, B + q ≤ l ∧ i + 2 * l ≤ w.length + 1 ∧
-      ∀ t, t < l → (w.take p.1 ++ p.2 :: w.drop p.1)[i + t]? =
-        (w.take p.1 ++ p.2 :: w.drop p.1)[i + l + t]?) :
+      Completes w p.1 p.2 i l) :
     2 ^ T.card * q + 2 * B ≤ w.length + 1 := by
   classical
   have hT' : ∀ p ∈ T, ∃ i l, p.1 ≤ B ∧ B + q ≤ l ∧ i + 2 * l ≤ w.length + 1 ∧ i ≤ p.1 ∧
@@ -451,39 +459,29 @@ lemma left_end (w : List (Fin 4))
   rw [Finset.card_image_of_injOn hinj] at this
   omega
 
-/-- The pairs (gap, letter) with gap at most `5`. -/
-def P5 : List (ℕ × ℕ) := [(0, 0), (0, 1), (0, 2), (0, 3), (1, 0), (1, 1), (1, 2), (1, 3),
-  (2, 0), (2, 1), (2, 2), (2, 3), (3, 0), (3, 1), (3, 2), (3, 3), (4, 0), (4, 1), (4, 2), (4, 3),
-  (5, 0), (5, 1), (5, 2), (5, 3)]
+/-- Candidate insertions, including at the left endpoint. -/
+def pairs : List (ℕ × ℕ) :=
+  (List.range 7).flatMap fun b => (List.range 4).map (Prod.mk b)
+
+abbrev Blocked (w : List (Fin 4)) : Prop :=
+  ∀ b (c : Fin 4), b ≤ 6 → b ≤ w.length → ∃ i l, 1 ≤ l ∧ i + 2 * l ≤ w.length + 1 ∧
+      Completes w b c i l
 
 set_option maxRecDepth 100000 in
 /-- Words that start with `0 1 2`. -/
-lemma chk012 : chk 7 10 3 36 P5 5 = true := by decide +kernel
+lemma chk012 : chk 7 11 3 36 pairs 6 = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
 /-- Words that start with `0 1 0 2`. -/
-lemma chk0102 : chk 7 9 4 132 P5 5 = true := by decide +kernel
+lemma chk0102 : chk 7 10 4 132 pairs 6 = true := by decide +kernel
 
-/-- Square-free words that start with `0 1 2` or `0 1 0 2` and have fewer than `105` letters. -/
-lemma short_norm (w : List (Fin 4))
-    (hsq : ∀ i l, 1 ≤ l → i + 2 * l ≤ w.length →
-      ¬ ∀ j, i ≤ j → j < i + l → w[j]? = w[j + l]?)
-    (hn : w.length < 105)
-    (hex : ∀ b (c : Fin 4), b ≤ w.length → ∃ i l, 1 ≤ l ∧ i + 2 * l ≤ w.length + 1 ∧
-      ∀ t, t < l → (w.take b ++ c :: w.drop b)[i + t]? = (w.take b ++ c :: w.drop b)[i + l + t]?)
+/-- Square-free words that start with `0 1 2` or `0 1 0 2` and have fewer than `139` letters. -/
+lemma short_norm (w : List (Fin 4)) (h15 : 15 ≤ w.length)
+    (hsq : Free w) (hn : w.length < 139) (hex : Blocked w)
     (hst : (w[0]? = some 0 ∧ w[1]? = some 1) ∧
       (w[2]? = some 2 ∨ (w[2]? = some 0 ∧ w[3]? = some 2))) : False := by
   classical
-  have h15 : 15 ≤ w.length := by
-    have := left_end w hsq 0 1 le_rfl (({0} : Finset ℕ) ×ˢ (Finset.univ : Finset (Fin 4)))
-      ⟨(0, 0), by simp⟩ (by
-        rintro ⟨b, c⟩ hp
-        obtain rfl : 0 = b := by simpa using hp
-        obtain ⟨i, l, h1, h2, h3⟩ := hex 0 c (by omega)
-        exact ⟨le_rfl, by omega, i, l, by omega, h2, h3⟩)
-    simp only [Finset.card_product, Finset.card_singleton, Finset.card_univ, Fintype.card_fin] at this
-    omega
-  have hS : ∃ S : Finset (ℕ × ℕ), 5 ≤ S.card ∧ ∀ p ∈ S, p ∈ P5 ∧ Good 7 w p := by
+  have hS : ∃ S : Finset (ℕ × ℕ), 6 ≤ S.card ∧ ∀ p ∈ S, p ∈ pairs ∧ Good 7 w p := by
     obtain ⟨⟨h0, h1⟩, h2 | ⟨h2, h3⟩⟩ := hst
     · have hc : Code w 3 36 := by
         refine ⟨by omega, by norm_num, fun i hi => ?_⟩
@@ -491,7 +489,7 @@ lemma short_norm (w : List (Fin 4))
         · rw [h0]; rfl
         · rw [h1]; rfl
         · rw [h2]; rfl
-      rcases chk_spec 7 w hsq 10 3 36 P5 5 (by norm_num) (by decide) hc chk012 with h | h
+      rcases chk_spec 7 w hsq 11 3 36 pairs 6 (by norm_num) (by decide) hc chk012 with h | h
       · omega
       · exact h
     · have hc : Code w 4 132 := by
@@ -501,12 +499,12 @@ lemma short_norm (w : List (Fin 4))
         · rw [h1]; rfl
         · rw [h2]; rfl
         · rw [h3]; rfl
-      rcases chk_spec 7 w hsq 9 4 132 P5 5 (by norm_num) (by decide) hc chk0102 with h | h
+      rcases chk_spec 7 w hsq 10 4 132 pairs 6 (by norm_num) (by decide) hc chk0102 with h | h
       · omega
       · exact h
   obtain ⟨S, hS1, hS2⟩ := hS
-  have hP : ∀ p ∈ P5, p.1 ≤ 5 ∧ p.2 < 4 := by decide
-  set T := (Finset.range 6 ×ˢ (Finset.univ : Finset (Fin 4))).filter
+  have hP : ∀ p ∈ pairs, p.1 ≤ 6 ∧ p.2 < 4 := by decide
+  set T := (Finset.range 7 ×ˢ (Finset.univ : Finset (Fin 4))).filter
     (fun q => ((q.1, q.2.val) : ℕ × ℕ) ∈ S) with hTdef
   have hsub : S ⊆ T.image (fun q => (q.1, q.2.val)) := by
     intro p hp
@@ -514,14 +512,14 @@ lemma short_norm (w : List (Fin 4))
     refine Finset.mem_image.2 ⟨(p.1, ⟨p.2, h2⟩), ?_, rfl⟩
     simp only [hTdef, Finset.mem_filter, Finset.mem_product, Finset.mem_range, Finset.mem_univ]
     exact ⟨⟨by omega, trivial⟩, hp⟩
-  have hTc : 5 ≤ T.card :=
+  have hTc : 6 ≤ T.card :=
     hS1.trans ((Finset.card_le_card hsub).trans Finset.card_image_le)
-  have := left_end w hsq 5 3 (by norm_num) T (Finset.card_pos.1 (by omega)) (by
+  have := left_end w hsq 6 2 (by norm_num) T (Finset.card_pos.1 (by omega)) (by
     rintro ⟨b, c⟩ hp
     obtain ⟨hp1, hp2⟩ := Finset.mem_filter.1 hp
-    have hb : b < 6 := Finset.mem_range.1 (Finset.mem_product.1 hp1).1
+    have hb : b < 7 := Finset.mem_range.1 (Finset.mem_product.1 hp1).1
     obtain ⟨m, W, hc, hs⟩ := (hS2 _ hp2).2
-    obtain ⟨i, l, h1, h2, h3⟩ := hex b c (by omega)
+    obtain ⟨i, l, h1, h2, h3⟩ := hex b c (by omega) (by omega)
     refine ⟨by simp only; omega, by simp only; omega, i, l, ?_, h2, h3⟩
     by_contra hl
     -- a short square meets the inserted letter, or it is a square of `w`
@@ -539,19 +537,16 @@ lemma short_norm (w : List (Fin 4))
       rw [ins_get w b c (by omega), ins_get w b c (by omega), if_pos (by omega),
         if_pos (by omega)] at this
       rwa [show i + (j - i) = j by omega, show i + l + (j - i) = j + l by omega] at this)
-  have h2 : 2 ^ 5 ≤ 2 ^ T.card := Nat.pow_le_pow_right (by norm_num) hTc
+  have h2 : 2 ^ 6 ≤ 2 ^ T.card := Nat.pow_le_pow_right (by norm_num) hTc
   omega
 
 /-- Renaming the letters so that a word starts with `0 1 2` or `0 1 0 2`. -/
-lemma rename : ∀ x y z : Fin 4, x ≠ y → x ≠ z → y ≠ z →
-    ∃ σ : Equiv.Perm (Fin 4), σ x = 0 ∧ σ y = 1 ∧ σ z = 2 := by decide
+lemma rename : ∀ x y z t : Fin 4, x ≠ y → y ≠ z → z ≠ t → (x = z → y ≠ t) →
+    ∃ σ : Equiv.Perm (Fin 4), (σ x = 0 ∧ σ y = 1) ∧
+      (σ z = 2 ∨ (σ z = 0 ∧ σ t = 2)) := by decide +kernel
 
 lemma short_all (w : List (Fin 4))
-    (hsq : ∀ i l, 1 ≤ l → i + 2 * l ≤ w.length →
-      ¬ ∀ j, i ≤ j → j < i + l → w[j]? = w[j + l]?)
-    (hn : w.length < 105)
-    (hex : ∀ b (c : Fin 4), b ≤ w.length → ∃ i l, 1 ≤ l ∧ i + 2 * l ≤ w.length + 1 ∧
-      ∀ t, t < l → (w.take b ++ c :: w.drop b)[i + t]? = (w.take b ++ c :: w.drop b)[i + l + t]?) :
+    (hsq : Free w) (hn : w.length < 139) (hex : Blocked w) :
     False := by
   classical
   have h15 : 15 ≤ w.length := by
@@ -559,7 +554,7 @@ lemma short_all (w : List (Fin 4))
       ⟨(0, 0), by simp⟩ (by
         rintro ⟨b, c⟩ hp
         obtain rfl : 0 = b := by simpa using hp
-        obtain ⟨i, l, h1, h2, h3⟩ := hex 0 c (by omega)
+        obtain ⟨i, l, h1, h2, h3⟩ := hex 0 c (by decide) (by omega)
         exact ⟨le_rfl, by omega, i, l, by omega, h2, h3⟩)
     simp only [Finset.card_product, Finset.card_singleton, Finset.card_univ, Fintype.card_fin] at this
     omega
@@ -570,57 +565,47 @@ lemma short_all (w : List (Fin 4))
     refine hsq i 1 le_rfl (by omega) (fun j hj1 hj2 => ?_)
     obtain rfl : j = i := by omega
     rw [g j (by omega), g (j + 1) (by omega), he]
-  -- the general step: rename by `σ`
-  have key : ∀ σ : Equiv.Perm (Fin 4), ((σ w[0] = 0 ∧ σ w[1] = 1) ∧
-      (σ w[2] = 2 ∨ (σ w[2] = 0 ∧ σ w[3] = 2))) → False := by
-    intro σ hσ
-    have hm : ∀ j : ℕ, (w.map σ)[j]? = w[j]?.map σ := fun j => List.getElem?_map
-    refine short_norm (w.map σ) ?_ (by simpa using hn) ?_ ?_
-    · intro i l h1 h2 h
-      rw [List.length_map] at h2
-      refine hsq i l h1 h2 (fun j hj1 hj2 => ?_)
-      have := h j hj1 hj2
-      rw [hm, hm] at this
-      exact Option.map_injective σ.injective this
-    · intro b c hb
-      rw [List.length_map] at hb
-      obtain ⟨i, l, h1, h2, h3⟩ := hex b (σ.symm c) hb
-      refine ⟨i, l, h1, by simpa using h2, fun t ht => ?_⟩
-      have e : (w.map σ).take b ++ c :: (w.map σ).drop b =
-          (w.take b ++ σ.symm c :: w.drop b).map σ := by simp
-      rw [e, List.getElem?_map, List.getElem?_map, h3 t ht]
-    · simp only [hm, g 0 (by omega), g 1 (by omega), g 2 (by omega), g 3 (by omega),
-        Option.map_some, Option.some.injEq]
-      exact hσ
-  by_cases h02 : w[0] = w[2]
-  · have h13 : w[1] ≠ w[3] := by
-      intro he
-      refine hsq 0 2 (by omega) (by omega) (fun j hj1 hj2 => ?_)
-      obtain rfl | rfl : j = 0 ∨ j = 1 := by omega
-      · rw [g 0 (by omega), g 2 (by omega), h02]
-      · rw [g 1 (by omega), g 3 (by omega), he]
-    obtain ⟨σ, a1, a2, a3⟩ := rename w[0] w[1] w[3] (n1 0 (by omega))
-      (h02 ▸ n1 2 (by omega)) h13
-    exact key σ ⟨⟨a1, a2⟩, Or.inr ⟨h02 ▸ a1, a3⟩⟩
-  · obtain ⟨σ, a1, a2, a3⟩ := rename w[0] w[1] w[2] (n1 0 (by omega)) h02 (n1 1 (by omega))
-    exact key σ ⟨⟨a1, a2⟩, Or.inl a3⟩
+  obtain ⟨σ, hσ⟩ := rename w[0] w[1] w[2] w[3]
+    (n1 0 (by decide)) (n1 1 (by decide)) (n1 2 (by decide)) (by
+      intro hx hy
+      refine hsq 0 2 (by decide) (by omega) (fun j hj1 hj2 => ?_)
+      interval_cases j
+      · rw [g 0 (by decide), g 2 (by decide), hx]
+      · rw [g 1 (by decide), g 3 (by decide), hy])
+  have hm : ∀ j : ℕ, (w.map σ)[j]? = w[j]?.map σ := fun j => List.getElem?_map
+  refine short_norm (w.map σ) (by simpa using h15) ?_ (by simpa using hn) ?_ ?_
+  · intro i l h1 h2 h
+    rw [List.length_map] at h2
+    refine hsq i l h1 h2 (fun j hj1 hj2 => ?_)
+    have := h j hj1 hj2
+    rw [hm, hm] at this
+    exact Option.map_injective σ.injective this
+  · intro b c h6 hb
+    rw [List.length_map] at hb
+    obtain ⟨i, l, h1, h2, h3⟩ := hex b (σ.symm c) h6 hb
+    refine ⟨i, l, h1, by simpa using h2, fun t ht => ?_⟩
+    have e : (w.map σ).take b ++ c :: (w.map σ).drop b =
+        (w.take b ++ σ.symm c :: w.drop b).map σ := by simp
+    rw [e, List.getElem?_map, List.getElem?_map, h3 t ht]
+  · simp only [hm, g 0 (by omega), g 1 (by omega), g 2 (by omega), g 3 (by omega),
+      Option.map_some, Option.some.injEq]
+    exact hσ
 
 open OMA.S_extremal_square_free_four_letters in
-/-- No square-free word with fewer than `105` letters is extremal. -/
-theorem short (w : List (Fin 4)) (hw : SquareFree w) (hn : w.length < 105) :
-    ∃ u v : List (Fin 4), ∃ a : Fin 4, w = u ++ v ∧ SquareFree (u ++ a :: v) := by
+/-- A square-free word of length below 139 admits a square-free insertion at a gap at most six. -/
+theorem short (w : List (Fin 4)) (hw : SquareFree w) (hn : w.length < 139) :
+    ∃ u v : List (Fin 4), ∃ a : Fin 4, w = u ++ v ∧ u.length ≤ 6 ∧ SquareFree (u ++ a :: v) := by
   by_contra hcon
-  have hsq : ∀ i l, 1 ≤ l → i + 2 * l ≤ w.length →
-      ¬ ∀ j, i ≤ j → j < i + l → w[j]? = w[j + l]? := by
+  have hsq : Free w := by
     intro i l h1 h3 h
     refine hw i (Finset.mem_range.2 (by omega)) l (Finset.mem_Icc.2 ⟨h1, by omega⟩) h3 ?_
     rw [sq_iff]
     intro t ht
     have := h (i + t) (by omega) (by omega)
     rwa [show i + t + l = i + l + t by omega] at this
-  refine short_all w hsq hn (fun b c hb => ?_)
+  refine short_all w hsq hn (fun b c h6 hb => ?_)
   by_contra hno
-  refine hcon ⟨w.take b, w.drop b, c, (List.take_append_drop _ _).symm, ?_⟩
+  refine hcon ⟨w.take b, w.drop b, c, (List.take_append_drop _ _).symm, by rw [List.length_take]; omega, ?_⟩
   have hlen : (w.take b ++ c :: w.drop b).length = w.length + 1 := by
     simp only [List.length_append, List.length_take, List.length_cons, List.length_drop]
     omega
@@ -630,5 +615,7 @@ theorem short (w : List (Fin 4)) (hw : SquareFree w) (hn : w.length < 105) :
 
 end OMA_ExtremalSquareFree_R1_H2
 
-theorem OMA.solution : OMA.R_extremal_square_free_four_letters_R1.H2 :=
-  fun w hw hn => OMA_ExtremalSquareFree_R1_H2.short w hw (by omega)
+theorem OMA.solution : OMA.R_extremal_square_free_four_letters_R1.H2 := by
+  intro w hw hn
+  obtain ⟨u, v, a, h, _, hs⟩ := OMA_ExtremalSquareFree_R1_H2.short w hw (by omega)
+  exact ⟨u, v, a, h, hs⟩

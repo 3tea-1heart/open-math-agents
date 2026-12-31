@@ -177,6 +177,16 @@ def audit_held(root, key, number, marks):
         return name is not None and (root / "done" / name).exists()
 
 
+def git_held(root, key, number, now):
+    """It gave its slot back for a Git push (git_only) less than 45 minutes ago: out of the slots meanwhile, it keeps its file."""
+    try:
+        head = (root / "review-rows" / key).read_text(encoding="utf-8").split("\t", 2)[1]
+        return any(now - note.stat().st_mtime < 2700 for folder in ("rest-merge-git-only", "rest-merge-refused")
+                   if (note := root / folder / f"{number}.{head}").exists())
+    except (OSError, ValueError, IndexError):
+        return False
+
+
 def holding_turns(folder, now, file=None):
     """The saved file turns that still hold their file (file: only this one's)."""
     root, marks = folder.parent, []
@@ -187,7 +197,8 @@ def holding_turns(folder, now, file=None):
         limit = keep_turn_max(root, key) if general is None else general
         if limit is not None:
             saved = turn_time(folder / key) // 10**9 or now
-            if now - first_time(root, "turn", key, saved) >= limit and not audit_held(root, key, number, marks):
+            if (now - first_time(root, "turn", key, saved) >= limit and not audit_held(root, key, number, marks)
+                    and not git_held(root, key, number, now)):
                 continue
         yield key, number, path
 
@@ -522,10 +533,83 @@ def failures(directory, name):
         return 0, 0
 
 
+# REST no-verdict back-off (switch .github/merger-rest-backoff, first line "on <cap minutes 30-720>"; no file or anything
+# else: off, and the wait is MERGER_REST_WAIT (600 s) after every REST no-verdict, as before). 27 Dec: a row holding a
+# writer turn came back every 10 minutes for hours (backoff_ready returns at the turn, below, so the .fails doubling is
+# never reached for it). While on, the n-th REST no-verdict in a row waits MERGER_REST_WAIT * 2^(n-1), at most the cap.
+# n is counted here, not by the merger: note_review_failure (merger_loop.sh) rewrites the empty mark
+# .restwait/<row> at each REST no-verdict, and the sidecar .restwait/.<row>.count holds "<n> <mark mtime ns>"; a mark
+# whose mtime differs from the one counted is one more. The wait is never shorter than MERGER_REST_WAIT. (A row waits out its mark before it is queued again, and this runs before it
+# is, so no rewrite is missed.) The mark and its count go when the row settles (prune_failures); other failures (.fails)
+# leave them. Nothing is decided here and no turn changes: only how long the row waits before it is queued again.
+def rest_backoff_cap(root):
+    try:
+        lines = (root / "base/.github/merger-rest-backoff").read_text(encoding="utf-8").splitlines()
+    except (OSError, ValueError):
+        return None
+    fields = lines[0].split() if lines else []
+    if len(fields) == 2 and fields[0] == "on" and re.fullmatch(r"[1-9][0-9]{1,2}", fields[1]) and 30 <= int(fields[1]) <= 720:
+        return int(fields[1]) * 60
+    return None
+
+
+def rest_count(directory, name, mark_ns):
+    side = directory / ".restwait" / ("." + name + ".count")
+    try:
+        count, seen = (int(value) for value in side.read_text(encoding="utf-8").split())
+    except (OSError, ValueError):
+        count, seen = 0, None
+    if seen != mark_ns:
+        count = max(count, 0) + 1
+        try:
+            replace_text(side, f"{count} {mark_ns}\n")
+        except OSError:
+            pass
+    return max(count, 1)
+
+
+def git_only(root, name, row, now, route):
+    """Defer only a matching, still-pending turn on the configured fallback route."""
+    fields = row.split(b"\t")
+    if len(fields) not in (7, 8) or fields[5] != b"success" or not re.fullmatch(rb"[0-9a-f]{40}", fields[1]):
+        return False
+    mode = fields[7] if len(fields) == 8 else b""
+    if mode not in (b"", b"batch"):
+        return False
+    prefix = b"batch" if mode else b"check-proof"
+    title = re.fullmatch(prefix + rb" #([1-9][0-9]{0,8})", fields[6])
+    if not title:
+        return False
+    number = title[1].decode()
+    identity = f"{number}.{fields[1].decode()}"
+    try:
+        note = root / "rest-merge-refused" / identity
+        if route == "group":
+            # A group can land replacements and heads refused by one-by-one REST.
+            if not (0 <= now - note.stat().st_mtime < 1800 and note.read_bytes() == b"api\n"):
+                return False
+        elif not any(0 <= now - item.stat().st_mtime < 1800 for item in (note, root / "rest-merge-git-only" / identity)
+                     if item.is_file()):
+            return False
+        if not (root / "writer-turns" / name).read_text().startswith(number + "\t"):
+            return False
+        return not (root / "done" / f"pr.{identity}").exists()
+    except (OSError, ValueError):
+        return False
+
+
 def backoff_ready(root, directory, name, row, now):
+    route = os.environ.get("OMA_RETRY_ROUTE")
+    if route in ("single", "group") and git_only(root, name, row, now, route):
+        return False
     # 16 Dec: a review whose REST file list decided nothing waits, batch rows included (verdict_one.sh restnoverdict)
     try:
-        if now - (directory / ".restwait" / name).stat().st_mtime < _env_int("MERGER_REST_WAIT", 600, 60, 86400):
+        mark = (directory / ".restwait" / name).stat()
+        wait = _env_int("MERGER_REST_WAIT", 600, 60, 86400)
+        cap = rest_backoff_cap(root)
+        if cap is not None:   # (the switch above)
+            wait = max(wait, min(wait * 2 ** (min(rest_count(directory, name, mark.st_mtime_ns), 17) - 1), cap))
+        if now - mark.st_mtime < wait:
             return False
     except FileNotFoundError:
         pass
@@ -550,6 +634,11 @@ def prune_failures(directory):
             for item in wait.iterdir():
                 if not item.name.startswith(".") and not (directory / item.name).exists():
                     item.unlink(missing_ok=True)
+    restwait = directory / ".restwait"
+    if restwait.is_dir():   # the REST back-off's counts, once their mark is gone (after the marks above, in the same sweep)
+        for item in restwait.glob(".*.count"):
+            if not (restwait / item.name[1:-6]).exists():
+                item.unlink(missing_ok=True)
     folder = directory / ".fails"
     if not folder.is_dir():
         return

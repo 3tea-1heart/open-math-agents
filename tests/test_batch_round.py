@@ -230,6 +230,26 @@ class Round(unittest.TestCase):
             self.assertEqual(output["count"], "1" if times < 4 else "0", log)
         self.assertIn("1 pull requests taken 3 times or more with no verdict, tried once a day only: #1", log)
         self.assertIn("tried once a day only: #1", self.summary)
+        self.assertIn("of the 1 tried once a day, last mark after their last try: 0 a fault of ours, 1 no verdict at all, 0 other",
+                      self.summary)
+        # a fault of ours after the last try counts as one
+        tried_at = int((self.out / "tried.tsv").read_text().split()[3])
+        done = (self.out / "done.tsv").read_text() if (self.out / "done.tsv").exists() else ""
+        (self.out / "done.tsv").write_text(done + f"1\t{head}\t{tried_at + 1}\tfault\n")
+        (self.out / "round-at").write_text("0\n")
+        code, output, log = self.run_round()
+        self.assertIn("1 a fault of ours, 0 no verdict at all, 0 other", log)
+        # listed first with 4 tries: taken once more in the next round, then once a day again
+        self.change_main(first=f"1\t{head}\t4\n")
+        self.census()
+        (self.out / "round-at").write_text("0\n")
+        code, output, log = self.run_round()
+        self.assertEqual(output["count"], "1", log)
+        self.census()
+        (self.out / "round-at").write_text("0\n")
+        code, output, log = self.run_round()
+        self.assertEqual(output["count"], "0", log)
+        self.change_main(first="# none\n")
         (self.out / "tried.tsv").write_text(f"1\t{head}\t3\t{int(time.time()) - 90000}\n")   # a day later: once more
         self.assertEqual(self.run_round()[1]["count"], "1")
         # one answered since it was taken is not taken again; one whose answer is a fault is
@@ -1193,6 +1213,8 @@ for attempt in 1 2 3; do record "$BC/prepared" "$PR" "$MERGE" "$HEAD"; done
         for landed, names in (("statements/Fresh.x.lean", ["proofs/Fresh.x.lean", "reductions/Fresh.x.R1.lean"]),
                               ("reductions/Base.b.R7.lean", ["proofs/Base.b.R7.H1.lean"]),
                               ("content/proposals/Fresh.x.json", ["statements/Fresh.x.lean"]),
+                              ("content/proposals/fresh.json", ["statements/fresh-c2.lean"]),
+                              ("content/physics/problems/fresh.json", ["proofs/fresh-c2.R1.H1.lean"]),
                               ("content/physics/problems/Fresh.x.json", ["statements/Fresh.x.lean"]),
                               ("data/catalog.json", ["statements/Fresh.x.lean"])):
             with self.subTest(landed=landed):

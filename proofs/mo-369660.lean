@@ -10,6 +10,7 @@ def fastTag (v : Boundary) : Option Tile :=
   some (if v.val % 7 % 2 = 0 then square else triangle)
 
 set_option maxHeartbeats 10000000 in
+section
 lemma tag_correct : ∀ v : Boundary, boundaryTag v = fastTag v := by decide
 
 def fastEdge (forward : Bool) (v : Boundary) : Option Tile :=
@@ -34,23 +35,19 @@ lemma mismatch_no_fit {arc : List Tile} (h : Mismatch arc) (forward : Bool)
   apply Option.some.inj
   rw [h₁, edge_correct, ← hj, h₂]
 
-set_option maxHeartbeats 10000000 in
 lemma wedge_cases : ∀ v : Boundary,
     oldWedge v = some [square] ∨
     oldWedge v = some [square, triangle] ∨
     oldWedge v = some [triangle, square] := by decide
 
-set_option maxHeartbeats 10000000 in
 lemma mismatch_one : Mismatch (singleArc [square] false) := by
   unfold Mismatch
   decide
 
-set_option maxHeartbeats 10000000 in
 lemma mismatch_two : Mismatch (singleArc [square, triangle] false) := by
   unfold Mismatch
   decide
 
-set_option maxHeartbeats 10000000 in
 lemma mismatch_three : Mismatch (singleArc [triangle, square] true) := by
   unfold Mismatch
   decide
@@ -61,10 +58,10 @@ def pArc : List Tile :=
 
 lemma pictured_eq : picturedArc = some pArc := by decide
 
-set_option maxHeartbeats 10000000 in
 lemma mismatch_pictured : Mismatch pArc := by
   unfold Mismatch
   decide
+end
 
 end OMA.P_mo_369660
 

@@ -62,6 +62,50 @@ Julian's rules (hz1 operator):
     flight, stay below MERGER_HZ1_BATCH (20: the key lts-merger-1 holds 20 open jobs). A pass vets up to twice
     MERGER_HZ1_BATCH heads (within MERGER_HZ1_SCAN) for this; those not sent are not counted and come again next pass.
 
+MERGER_CHECK=large (MERGER_CHECK_MODE large): the large files below ONLY: a pass with no list, or with hz1 not idle,
+sends nothing (exit 3 / 4); never an ordinary pass, no alternation; accepts become rows exactly as in hz1 mode.
+
+Large files (hz1 or large mode; off unless base/.github/merger-hz1-large.tsv lists pull requests, "number<TAB>head" a line):
+the heads that the batch checker sets aside as too large for a runner's memory (batch-check-large.tsv, memory.tsv) can
+be checked here, on the hz1 operator's terms (27 Dec): ONE file at a time, only while hz1 has no other work (GET
+/v1/capacity: queued_all 0 and a free slot), sent last in hz1's order (as if received now), up to the lint's own size
+limit (MERGER_HZ1_LARGE_BYTES, 524288, at most 4194304), with its own try time (MERGER_HZ1_LARGE_TRY_TIMEOUT, as
+MERGER_HZ1_TRY_TIMEOUT by default, at most 3600), and cancelled as soon as another file waits behind it (queued_all 1
+or more after its first MERGER_HZ1_LARGE_GRACE seconds, 60, at most 3600: room for its own start). A pass with such a head and an idle hz1
+sends only that file (no top-up; hz1 asked again just before it is sent); the pass after a large one is always an
+ordinary one, so the large files never starve the others; a listed head is never in an ordinary pass; when every
+listed head is held or skipped, the pass is the ordinary one. A cancel that fails keeps the batch named in
+hz1/inflight (the next pass asks again). The usual rules hold: duplicates, prerequisites, the receipt,
+MERGER_HZ1_TRIES, a row only for a verified accept.
+
+The walk (hz1 mode; switch base/.github/merger-hz1-walk, first word "on"; anything else or no file: off, as before). The
+open pull requests are walked oldest first as before, but only the ones hz1 can help count against MERGER_HZ1_SCAN:
+  - never looked at: a head the merger already holds (tools/merger_hold.txt, flaghold/: it has its accept, a person
+    decides), a draft, a label of WALK_HOLD;
+  - left for when no other is left: a title "[batch] ..." or a label of WALK_LATER (other jobs land them), and a title
+    that names a target whose file is on main. Then they are looked at in Git as before, so a wrong title loses its place
+    in the line, never its check.
+  With "on short" a title whose proof is on main comes right after the files main does not hold, oldest first: about
+    half of them are shorter (28 Dec) and can still land as replacements. The head's file is compared here with main's
+    (tools/prooflen.py and its --check-headers, as tools/verdict_one.sh does again before it lands): shorter, it is sent
+    like any other (hz1 applies the same rule); not shorter: skipped; not known: held back, looked at again. Several for
+    one file: one at a time, the oldest first; the next is compared with the proof main holds by then.
+  Titles, drafts and labels: one GraphQL read for WALK_BATCH heads, at most WALK_READS a pass, none while the merger's
+  budget is low ($ROOT/budget_low) or under WALK_FLOOR points; what was read is kept (hz1/walk.tsv: ids and a code; a
+  head is read once, a draft, hold or closed one again after WALK_AGAIN). Not read: the heads as they come, as before.
+  Heads held back (a duplicate, a missing prerequisite) take at most a quarter of a scan once their hold is over, the
+  one held longest first. A pass that found nothing to send but moved on returns 0: the next starts at once.
+
+The state (switch base/.github/merger-hz1-state, first word "on"; off by default): `state-save FILE` writes what the
+next merger may use, `state-load FILE` gives it to a merger that has none (tools/merger_loop.sh state_save, state_load):
+rejections and receipts refused here (24 h; not one refused for its main, "env_...", which a failed read of GitHub also
+gives, nor for a key not pinned yet, "unknown_key"), heads skipped for their own bytes (48 h; not one too large, which the
+large files' list may name by then, nor one skipped for what main holds), bytes held (6 h), sends without an answer (one
+try is always left), the walk's codes, and a first line with counts and the last lines of hz1/log.txt. What depends on main
+is asked again of base/ when it is loaded (still_so): a rejection is dropped when a merged module its file imports changed
+(or when they were not recorded), a title's "main" when that file is gone. For heads still open only, at most MERGER_HZ1_STATE_BYTES
+(3000000, 1000..9999999). An accept is never saved nor loaded: only a signed receipt read by this merger makes one.
+
 Subcommands (ROOT: the merger's directory, with base/ = main):
   pass     one cycle: candidates, Git reads, one POST /v1/batches (and its top-ups), their events, the verdicts
            recorded; in hz1 mode the rows printed on stdout (for the merger's spool). Exit 0: a batch was checked; 3:
@@ -72,6 +116,7 @@ Subcommands (ROOT: the merger's directory, with base/ = main):
            pair appended to $ROOT/merger_hz1_parity.jsonl; a line "MERGER_SHADOW <kind> pr=.. head=.. path=.." printed
            for each new pair that differs (hz1 accepts / check-proof rejects first of all).
   summary  the counts and the list of hz1-accepts that check-proof rejected, as Markdown (the job's summary).
+  state-save FILE, state-load FILE   (above)
   cancel   cancel the batches recorded in flight (after a hard stop; hz1/inflight: one batch id a line).
 
 Environment: MERGER_CHECK_MODE (shadow | hz1; else nothing is done), ROOT, REPO, GITHUB_RUN_ID (the row's URL),
@@ -123,10 +168,22 @@ def num(name, default, lo, hi):
     return max(lo, min(hi, n))
 
 
+def switched(base, name, word=None):
+    """base/.github/<name>: its first word is "on" (and its second this word, when one is given)."""
+    try:
+        with open(os.path.join(base, ".github", name), encoding="utf-8", errors="replace") as f:
+            return f.read(200).split()[:2 if word else 1] == ["on"] + [word] * bool(word)
+    except OSError:
+        return False
+
+
 class Cfg:
     def __init__(self):
         self.root = os.environ.get("ROOT") or os.getcwd()
         self.mode = os.environ.get("MERGER_CHECK_MODE", "off")
+        self.large_only = self.mode == "large"   # (hz1 mode for the listed large files only: the docstring)
+        if self.large_only:
+            self.mode = "hz1"
         self.repo = os.environ.get("REPO", "")
         self.run_id = os.environ.get("GITHUB_RUN_ID", "")
         self.git_url = os.environ.get("MERGER_HZ1_GIT_URL") or (f"https://github.com/{self.repo}" if self.repo else "")
@@ -143,7 +200,19 @@ class Cfg:
         self.hold = num("MERGER_HZ1_HOLD_SECONDS", 900, 0, 86400)
         self.topup = os.environ.get("MERGER_HZ1_TOPUP", "1").strip() != "0"
         self.topup_every = num("MERGER_HZ1_TOPUP_SECONDS", 20, 2, 600)
+        # (27 Dec, the lint's larger limits: up to 4 MiB a large file, tools/large_proofs.txt; its own try time, as long
+        # as hz1 allows, 3600; and a grace before a cancel up to 3600 s, so a long large check is not cancelled for a
+        # file that queues behind it. Unset: 524288, MERGER_HZ1_TRY_TIMEOUT and 60, as before)
+        self.large_bytes = num("MERGER_HZ1_LARGE_BYTES", 524288, 1024, 4194304)
+        self.large_try_timeout = num("MERGER_HZ1_LARGE_TRY_TIMEOUT", self.try_timeout, 60, 3600)
+        self.large_grace = num("MERGER_HZ1_LARGE_GRACE", 60, 10, 3600)
+        self.no_large = False   # (this pass: the ordinary one, the large files' turn given up)
         self.open_heads = {}   # (hz1 mode: {pr: head} of the open pull requests, read_refs)
+        self.walk = self.mode == "hz1" and not self.large_only and switched(os.path.join(self.root, "base"), "merger-hz1-walk")
+        self.short = {}   # ("on short": {(pr, head): the proof on main its title names}, this pass)
+        self.short_on = self.walk and switched(os.path.join(self.root, "base"), "merger-hz1-walk", "short")
+        self.more = False   # (the walk: heads left to look at after this pass)
+        self.state_bytes = num("MERGER_HZ1_STATE_BYTES", 3000000, 1000, 9999999)
         d = os.environ.get("MERGER_HZ1_DEADLINE", "")
         self.deadline = int(d) if re.fullmatch(r"[1-9][0-9]{9}", d) else 0
         self.keys = AL.parse_receipt_keys(os.environ.get("MERGER_HZ1_RECEIPT_KEYS") or PROD_KEYS)
@@ -253,7 +322,7 @@ def prune_held(cfg, now=None):
         r = line.split("\t")
         if (len(r) == 5 and re.fullmatch(r"[1-9][0-9]{0,11}", r[0])
                 and int(r[0]) >= (since_rej if r[3] == "rejected_bytes" else since) and re.fullmatch(r"[1-9][0-9]{0,8}", r[1])
-                and HEX40.fullmatch(r[2]) and r[3] in ("duplicate", "prerequisite", "repeat_timeout", "rejected_bytes") and PATH_RE.fullmatch(r[4])):
+                and HEX40.fullmatch(r[2]) and r[3] in ("duplicate", "prerequisite", "repeat_timeout", "rejected_bytes", "not_compared") and PATH_RE.fullmatch(r[4])):
             keep.append(line)
     if len(keep) != len(lines):
         write_atomic(path, "".join(k + "\n" for k in keep).encode())
@@ -469,6 +538,11 @@ def fetch(cfg, wants, filt=True, depth=True) -> bool:
     return True
 
 
+def in_base(cfg, oid) -> bool:
+    return subprocess.run(["git", "-C", cfg.base, "cat-file", "-e", oid], capture_output=True, timeout=60,
+                          env=dict(os.environ, GIT_NO_LAZY_FETCH="1")).returncode == 0
+
+
 def has(cfg, oid) -> bool:
     return git(cfg, "cat-file", "-e", oid, timeout=30).returncode == 0
 
@@ -492,6 +566,27 @@ def tree_blob(cfg, head, path):
         if m and m.group(3) == path:
             return m.group(2)
     return None
+
+
+def shorter(cfg, old, data):
+    """True: data is a shorter replacement of main's blob old by tools/prooflen.py, its headers kept (the rule and the
+    tool of tools/verdict_one.sh, from main's tools/); False: not; None: not compared."""
+    r = subprocess.run(["git", "-C", cfg.base, "cat-file", "blob", old], capture_output=True, timeout=60, env=dict(os.environ, GIT_NO_LAZY_FETCH="1"))
+    main = r.stdout if r.returncode == 0 else blob_bytes(cfg, old)
+    if main is None:
+        return None
+    with tempfile.TemporaryDirectory(dir=cfg.dir) as d:
+        a, b = os.path.join(d, "old.lean"), os.path.join(d, "new.lean")
+        write_atomic(a, main)
+        write_atomic(b, data)
+        tool = [sys.executable, "-I", os.path.join(cfg.base, "tools", "prooflen.py")]
+        try:
+            said = subprocess.run([*tool, a, b], capture_output=True, text=True, timeout=30).stdout.split()[:1]
+            if said == ["shorter"]:
+                return subprocess.run([*tool, "--check-headers", a, b], capture_output=True, timeout=30).returncode == 0
+        except subprocess.TimeoutExpired:
+            return None
+    return False if said == ["not_shorter"] else None
 
 
 def blob_bytes(cfg, oid):
@@ -541,7 +636,25 @@ def read_refs(cfg, list_remote=True):
     return {pr: h for pr, h in head.items() if pr in merge}
 
 
-def hz1_candidates(cfg, ans, tr, sk, hd=None):
+def large_listed(cfg):
+    """base/.github/merger-hz1-large.tsv: {(pr, head)} of the large files hz1 may check (the docstring); empty: off."""
+    try:
+        text = open(os.path.join(cfg.base, ".github", "merger-hz1-large.tsv"), encoding="utf-8", errors="replace").read()
+    except OSError:
+        return set()
+    rows = (line.split("\t") for line in text.splitlines())
+    return {(r[0], r[1]) for r in rows if len(r) >= 2 and re.fullmatch(r"[1-9][0-9]{0,9}", r[0]) and HEX40.fullmatch(r[1])}
+
+
+def hz1_idle(body):
+    """hz1 has no other work: queued_all 0, a free slot and room for this key (a large file goes only then)."""
+    if not isinstance(body, dict):
+        return False
+    qa, fs, room = _count(body.get("queued_all")), _count(body.get("free_slots")), room_of(body)
+    return qa == 0 and fs is not None and fs >= 1 and bool(room)
+
+
+def hz1_candidates(cfg, ans, tr, sk, hd=None, only=None, exclude=frozenset(), limit=0):
     refs = read_refs(cfg)
     if refs is None:
         return None
@@ -550,6 +663,10 @@ def hz1_candidates(cfg, ans, tr, sk, hd=None):
     out = []
     for pr in sorted(refs):   # oldest pull request first
         h = refs[pr]
+        if only is not None and (str(pr), h) not in only:
+            continue   # (a large-file pass: the listed heads only)
+        if (str(pr), h) in exclude:
+            continue   # (listed as large: never in an ordinary pass, only alone on an idle hz1)
         if (pr, h) in ans or (pr, h) in sk or tr.get((pr, h), 0) >= cfg.tries:
             continue
         if now - hd.get((pr, h), 0) < cfg.hold:
@@ -557,9 +674,257 @@ def hz1_candidates(cfg, ans, tr, sk, hd=None):
         if os.path.exists(os.path.join(cfg.root, "done", f"pr.{pr}.{h}")):
             continue   # (this head has its verdict already)
         out.append((pr, h, None))
-        if len(out) >= cfg.scan:
+        if len(out) >= (limit or cfg.scan):
             break
     return out
+
+
+# --- the walk (switch .github/merger-hz1-walk: the docstring) -----------------------------------------------------------
+WALK_BATCH, WALK_READS, WALK_FLOOR, WALK_AGAIN = 50, 8, 2000, 6 * 3600
+WALK_HOLD = {"needs-human-review", "physics-hold"}
+WALK_LATER = {"problem-proposal", "physics-proposal", "writeup"}
+WALK_CODES = ("go", "main", "later", "wait")   # (first; then a title whose file is on main; then the rest; not before WALK_AGAIN)
+_TITLE = re.compile(r"(?:(proof|reduction|statement|prove|disproof|solve)s?:? +(?:of +)?|(proofs|reductions|statements)/)?"
+                    r"([A-Za-z][A-Za-z0-9_.'-]*?)(?:\.lean)?(?: +\(shorter(?: proof)?\))?", re.I)
+
+
+def title_path(title):
+    """The file a title names (a bare target id, "Prove <id>", "proofs/<id>.lean", ...), or None."""
+    m = _TITLE.fullmatch(title.strip())
+    if not m or not re.search(r"[0-9.-]", m.group(3)):
+        return None
+    word, stem = (m.group(1) or m.group(2) or "").lower(), m.group(3)
+    kind = "statements" if word.startswith("statement") else "reductions" if re.search(r"\.R[0-9]+$", stem) else "proofs"
+    return f"{kind}/{stem}.lean"
+
+
+def on_main(cfg, oma, paths):
+    """Those of these paths main (oma) holds: names only, from base/'s trees; nothing when not read."""
+    if not paths:
+        return set()
+    env = dict(os.environ, GIT_NO_LAZY_FETCH="1", GIT_LITERAL_PATHSPECS="1")
+    try:
+        r = subprocess.run(["git", "-C", cfg.base, "ls-tree", "-z", "--name-only", oma, "--", *sorted(paths)],
+                           capture_output=True, timeout=120, env=env)
+    except subprocess.TimeoutExpired:
+        return set()
+    return set(r.stdout.decode("utf-8", "replace").split("\0")) & set(paths) if r.returncode == 0 else set()
+
+
+def walk_read(cfg, part):
+    """({pr: its GraphQL node, None when GitHub has none}, points left) of these pull requests, or (None, 0): not read."""
+    owner, _, name = cfg.repo.partition("/")
+    if not re.fullmatch(r"[A-Za-z0-9_.-]+", owner) or not re.fullmatch(r"[A-Za-z0-9_.-]+", name) or os.path.exists(os.path.join(cfg.root, "budget_low")):
+        return None, 0
+    fields = "state isDraft headRefOid title labels(first: 50) { nodes { name } }"
+    query = (f'query {{ rateLimit {{ remaining }} repository(owner: "{owner}", name: "{name}") {{ ' +
+             " ".join(f"p{pr}: pullRequest(number: {pr}) {{ {fields} }}" for pr in part) + " } }")
+    env = dict(os.environ)
+    try:   # (the App's token when there is one, as merger_loop.sh's gh(); never logged)
+        env["GH_TOKEN"] = open(os.environ.get("OMA_TOKEN_FILE") or os.devnull).read().strip() or env.get("GH_TOKEN", "")
+    except OSError:
+        pass
+    try:   # (gh exits 1 on a partial answer too: what stdout holds counts)
+        r = subprocess.run([os.environ.get("GH_BIN") or "gh", "api", "graphql", "-f", "query=" + query],
+                           capture_output=True, timeout=60, env=env)
+        data = json.loads(r.stdout)["data"]
+        repo, left = data["repository"], data["rateLimit"]["remaining"]
+        return {pr: repo[f"p{pr}"] for pr in part if f"p{pr}" in repo}, int(left)
+    except (subprocess.TimeoutExpired, OSError, ValueError, KeyError, TypeError):
+        return None, 0
+
+
+def walk_code(node, head, path_on_main):
+    """What the walk does with a head (WALK_CODES); None: the answer is about another head, or not usable."""
+    if node is None:
+        return "wait"
+    try:
+        labels = {n["name"] for n in node["labels"]["nodes"]}
+        state, draft, oid, title = node["state"], node["isDraft"], node["headRefOid"], node["title"]
+    except (KeyError, TypeError):
+        return None
+    if oid != head:
+        return None
+    if state != "OPEN" or draft or labels & WALK_HOLD:
+        return "wait"
+    if labels & WALK_LATER or title.lower().startswith("[batch]"):
+        return "later"
+    return "main" if path_on_main else "go"
+
+
+def walked(cfg):
+    """(pr, head) -> (time read, code, path) of hz1/walk.tsv (t, pr, head, code, "main": the path), the last line of each."""
+    return {(int(r[1]), r[2]): (int(r[0]), r[3], r[4] if len(r) > 4 else "") for r in tsv(cfg.p("walk.tsv"), 4)
+            if r[0].isdigit() and r[1].isdigit() and r[3] in WALK_CODES}
+
+
+def walk_candidates(cfg, ans, tr, sk, hd, exclude, oma):
+    """hz1_candidates, the scan spent on heads hz1 can help only (the docstring)."""
+    heads = hz1_candidates(cfg, ans, tr, sk, None, exclude=exclude, limit=10 ** 9)
+    if heads is None:
+        return None
+    try:
+        text = open(os.path.join(cfg.base, "tools", "merger_hold.txt"), encoding="utf-8", errors="replace").read()
+    except OSError:
+        text = ""
+    holds = {re.sub(r"[^0-9]", "", line.split("#")[0]) for line in text.splitlines()}
+    heads = [(pr, h) for pr, h, _ in heads if str(pr) not in holds and not os.path.exists(os.path.join(cfg.root, "flaghold", f"{pr}.{h}"))]
+    now, seen = time.time(), walked(cfg)
+    again = sorted((hd[k], k) for k in heads if k in hd and now - hd[k] >= cfg.hold and seen.get(k, (0, ""))[1] in ("go", "main"))
+    out = [k for _, k in again[:cfg.scan // 4]]
+    unread, mains, later, reads, can_read, wrote = [], [], [], 0, True, False
+    fresh = [k for k in heads if k not in hd]
+    for i, k in enumerate(fresh):
+        if len(out) >= cfg.scan:
+            cfg.more = True
+            break
+        t, code = seen.get(k, (0, ""))[:2]
+        if k not in seen or (code == "wait" and now - t >= WALK_AGAIN):
+            if can_read and reads < WALK_READS and not STOP.is_set():
+                part = [q for q in fresh[i:] if q not in seen or (seen[q][1] == "wait" and now - seen[q][0] >= WALK_AGAIN)][:WALK_BATCH]
+                nodes, left = walk_read(cfg, [pr for pr, _ in part])
+                reads += 1
+                can_read = nodes is not None and left >= WALK_FLOOR
+                paths = {pr: title_path(str((n or {}).get("title", ""))) for pr, n in (nodes or {}).items()}
+                there = on_main(cfg, oma, {p for p in paths.values() if p})
+                rows = []
+                for pr, h in part:
+                    c = walk_code(nodes[pr], h, paths[pr] in there) if nodes and pr in nodes else None
+                    p = paths[pr] if c == "main" else ""
+                    seen[(pr, h)] = (int(now), c or "", p)   # ("": not known in this pass, asked again in the next)
+                    if c:
+                        rows.append(f"{int(now)}\t{pr}\t{h}\t{c}" + (f"\t{p}" if p else ""))
+                if rows:
+                    append(cfg.p("walk.tsv"), "\n".join(rows))
+                    wrote = True
+                code = seen[k][1]
+        if code == "go":
+            out.append(k)
+        elif code == "main" and cfg.short_on and seen[k][2].startswith("proofs/"):
+            mains.append(k)
+        elif code in ("main", "later"):
+            later.append(k)
+        elif not code:
+            unread.append(k)
+    untried = can_read and any(k not in seen for k in unread)   # (more titles to read first, in the next pass)
+    if not untried:
+        cfg.more = cfg.more or len(mains) > cfg.scan - len(out)
+        out += mains[:max(0, cfg.scan - len(out))]
+    if cfg.short_on:
+        cfg.short = {k: seen[k][2] for k in out if seen.get(k, (0, "", ""))[1] == "main"}
+    log(f"walk: {len(heads)} open heads without a verdict, {len(out)} to look at"
+        f"{f' ({len(cfg.short)} whose title is on main)' if cfg.short_on else ''}, {len(later)} left for later, "
+        f"{len(unread)} not read yet ({reads} reads)")
+    if not out and not untried:   # (nothing better: the titles not read when GitHub does not answer, else those left for later)
+        out = (unread if unread and not can_read else later)[:cfg.scan]
+    cfg.more = cfg.more or wrote or bool(out)   # (never on without a head settled: no read asked round and round)
+    return [(pr, h, None) for pr, h in sorted(out)]
+
+
+# --- the state a merger leaves to the next (switch .github/merger-hz1-state: the docstring) ------------------------------
+STATE_KEEP = {"r": 24 * 3600, "h": REJECTED_HOLD, "t": 0, "s": 48 * 3600, "w": 24 * 3600}
+
+
+def state_rows(cfg, now):
+    """The rows to save, the most useful kind first, the newest of each first."""
+    results, times = jsonl(cfg.p("results.jsonl")), tries(cfg)
+    known = answered(cfg)
+    r = [dict(x, k="r") for x in results if x.get("hz1") in ("rejected", "unverified")
+         or (x.get("hz1") == "fault" and x.get("receipt") == "repeat_timeout" and now - x.get("t", 0) < REPEAT_TIMEOUT_HOLD)]
+    h = [dict(k="h", t=int(x[0]), pr=int(x[1]), head=x[2], path=x[4]) for x in tsv(cfg.p("held.tsv"), 5)
+         if x[0].isdigit() and x[1].isdigit() and x[3] == "rejected_bytes"]
+    t = [dict(k="t", t=int(now), pr=pr, head=hh, n=min(n, cfg.tries - 1)) for (pr, hh), n in times.items() if (pr, hh) not in known]
+    s = [dict(k="s", t=int(x[3]) if len(x) > 3 and x[3].isdigit() else int(now), pr=int(x[0]), head=x[1], why=x[2])
+         for x in tsv(cfg.p("skip.tsv"), 3) if x[0].isdigit()]
+    w = [dict(k="w", t=at, pr=pr, head=hh, code=c, path=p) for (pr, hh), (at, c, p) in walked(cfg).items()]
+    for rows in (r, h, t, s, w):
+        yield from sorted(rows, key=lambda x: -x.get("t", 0))
+
+
+def state_ok(x, now, tries_max):
+    """A saved row is well formed and not too old: nothing else is written or loaded, an accept least of all."""
+    k = x.get("k")
+    if (k not in STATE_KEEP or any(type(x.get(f)) is not int for f in ("t", "pr")) or not 0 < x["pr"] < 10 ** 9 or not x["t"] > 0
+            or not HEX40.fullmatch(str(x.get("head"))) or (STATE_KEEP[k] and now - x["t"] >= STATE_KEEP[k])):
+        return False
+    if k == "r" and (str(x.get("receipt")).startswith("env_") or x.get("receipt") == "unknown_key"):
+        return False   # (a good proof whose main could not be placed: often a read of GitHub that failed; or signed with a key
+        #                that tools/receipt_keys.json may list by then: the next merger sends it again)
+    if k == "s" and x.get("why") in ("bytes not sendable", "not one new file", "path on main", "not shorter"):
+        return False   # (the first: .github/merger-hz1-large.tsv can list it meanwhile. The others change with main: once one of
+        #                its two files has landed elsewhere, or main's proof is withdrawn, an old request adds one file only,
+        #                and must go before a newer one. "path on main" is also what a walk without "short" said of a shorter one)
+    if k == "r":
+        return (x.get("hz1") in ("rejected", "unverified") or (x.get("hz1") == "fault" and x.get("receipt") == "repeat_timeout")) \
+            and bool(PATH_RE.fullmatch(str(x.get("path"))))
+    return (k == "h" and bool(PATH_RE.fullmatch(str(x.get("path"))))) or (k == "t" and type(x.get("n")) is int and 0 < x["n"] < tries_max) or \
+        (k == "s" and bool(re.fullmatch(r"[A-Za-z0-9 -]{1,60}", str(x.get("why"))))) or \
+        (k == "w" and x.get("code") in WALK_CODES and (x.get("path") == "" or bool(PATH_RE.fullmatch(str(x.get("path"))))))
+
+
+def still_so(cfg, rows):
+    """The loaded rows that main, as base/ has it now, does not contradict: a rejection only when the merged modules its
+    file imports were recorded and are still the ones it was checked with (as recent_rejections' hold), a walk's "main"
+    only when its file is still there. Not read: dropped, asked again."""
+    r = subprocess.run(["git", "-C", cfg.base, "rev-parse", "HEAD"], capture_output=True, text=True)
+    oma = r.stdout.strip() if r.returncode == 0 else ""
+    needs = lambda x: x.get("imports") if x["k"] == "r" and x.get("hz1") == "rejected" else {}
+    mods = module_blobs(cfg, oma) if oma and any(needs(x) for x in rows) else None
+    now_on = {f"{lib}.{key}": oid for lib, keys in (mods or {}).items() for key, oid in keys.items()}
+    named = lambda x: x["k"] == "w" and x["code"] == "main"
+    paths, there = sorted({x["path"] for x in rows if named(x) and x["path"]}), set()
+    for i in range(0, len(paths) if oma else 0, 2000):   # (a command line's length)
+        there |= on_main(cfg, oma, set(paths[i:i + 2000]))
+    return [x for x in rows if (x["path"] in there if named(x) else
+                                isinstance(needs(x), dict) and all(now_on.get(m) == oid for m, oid in needs(x).items()))]
+
+
+def state_save(cfg, path) -> int:
+    now = time.time()
+    counts = {}
+    for x in jsonl(cfg.p("results.jsonl")):
+        counts[str(x.get("hz1"))] = counts.get(str(x.get("hz1")), 0) + 1
+    try:   # (the poller's last lines: ids, paths and counts only, as every line of log(); nothing else shows what hz1 did)
+        with open(cfg.p("log.txt"), "rb") as f:
+            f.seek(max(0, os.path.getsize(cfg.p("log.txt")) - 8000))
+            said = re.findall(r"^[0-9:]{8} merger hz1: .{0,300}", f.read().decode("utf-8", "replace"), re.M)[-12:]
+    except OSError:
+        said = []
+    out = [json.dumps({"k": "c", "t": int(now), "log": said, "answers": counts, "sent": len(tsv(cfg.p("tries.tsv"), 2)),
+                       "skipped": len(tsv(cfg.p("skip.tsv"), 3)), "walked": len(walked(cfg))}, sort_keys=True)]
+    size, refs = len(out[0]) + 1, read_refs(cfg, list_remote=False)
+    for x in state_rows(cfg, now):
+        if not state_ok(x, now, cfg.tries) or (refs is not None and refs.get(x["pr"]) != x["head"]):
+            continue
+        line = json.dumps(x, sort_keys=True)
+        size += len(line) + 1
+        if size > cfg.state_bytes:
+            break
+        out.append(line)
+    write_atomic(path, ("\n".join(out) + "\n").encode())
+    return 0
+
+
+def state_load(cfg, path) -> int:
+    names = {"r": "results.jsonl", "h": "held.tsv", "t": "tries.tsv", "s": "skip.tsv", "w": "walk.tsv"}
+    if any(os.path.exists(cfg.p(n)) for n in names.values()):
+        return 0   # (this merger has its own)
+    if os.path.getsize(path) > 10 ** 7:
+        return 2
+    now, out = time.time(), {k: [] for k in names}
+    saved = [x for x in jsonl(path) if state_ok(x, now, cfg.tries)]
+    kept = still_so(cfg, saved)
+    for x in reversed(kept):   # (the oldest first again: the last line of a head counts)
+        k, pr, h = x["k"], x["pr"], x["head"]
+        out[k] += {"r": lambda: [json.dumps({a: b for a, b in x.items() if a != "k"}, sort_keys=True)],
+                   "h": lambda: [f"{x['t']}\t{pr}\t{h}\trejected_bytes\t{x['path']}"], "t": lambda: [f"{pr}\t{h}"] * x["n"],
+                   "s": lambda: [f"{pr}\t{h}\t{x['why']}\t{x['t']}"], "w": lambda: [f"{x['t']}\t{pr}\t{h}\t{x['code']}\t{x['path']}".rstrip("\t")]}[k]()
+    for k, lines in out.items():
+        if lines:
+            write_atomic(cfg.p(names[k]), ("\n".join(lines) + "\n").encode())
+    log("state of the previous merger: " + ", ".join(f"{names[k].split('.')[0]} {len(v)}" for k, v in out.items()) +
+        f"; {len(saved) - len(kept)} dropped, main changed or not read")
+    return 0
 
 
 def shadow_candidates(cfg, ans, tr, sk):
@@ -922,11 +1287,37 @@ def do_pass(cfg) -> int:
         # (a path with other rejected bytes whose imports changed: its heads are looked at again; held.tsv names no bytes)
         paths = {p for p, _ in rejected} - {p for p, b, _ in recent if (p, b) not in rejected}
         hd.update(dict.fromkeys(rejected_heads(cfg, paths), int(time.time())))
-    cands = shadow_candidates(cfg, ans, tr, sk) if cfg.mode == "shadow" else hz1_candidates(cfg, ans, tr, sk, hd)
+    large, listed = False, (large_listed(cfg) if cfg.mode == "hz1" else set())
+    marker = cfg.p("large-last")
+    if cfg.large_only:
+        if not listed:
+            return 3
+        if not hz1_idle(capacity(cfg)):
+            log("large files: hz1 has other work, nothing sent")
+            return 4
+        cands = hz1_candidates(cfg, ans, tr, sk, hd, only=listed)
+        if cands is None:
+            return 2
+        if not cands:
+            return 3
+        large = True
+    elif listed and not cfg.no_large:
+        if os.path.exists(marker):
+            os.unlink(marker)   # (the pass after a large one is an ordinary one: the large files never starve the others)
+            log("large files listed: the ordinary pass's turn")
+        elif hz1_idle(capacity(cfg)):
+            cands = hz1_candidates(cfg, ans, tr, sk, hd, only=listed)
+            large = bool(cands)
+        else:
+            log("large files listed: hz1 has other work, the ordinary pass")
+    if not large:
+        cands = (shadow_candidates(cfg, ans, tr, sk) if cfg.mode == "shadow"
+                 else walk_candidates(cfg, ans, tr, sk, hd, listed, oma) if cfg.walk
+                 else hz1_candidates(cfg, ans, tr, sk, hd, exclude=listed))
     if cands is None:
         return 2
     if not cands:
-        return 3
+        return 0 if cfg.more else 3
     if not store_ready(cfg):
         log("the object store could not be set up")
         return 2
@@ -940,6 +1331,9 @@ def do_pass(cfg) -> int:
     acc_path, acc_sha = accepted_open(cfg) if dedupe else ({}, {})
     slow_sha = repeat_timeouts(cfg) if dedupe else set()
     n_held, first_missing = {}, []
+    # (the walk: a pass that sent nothing goes straight on only when it settled a head, never round and round)
+    noted = lambda: sum(os.path.getsize(cfg.p(n)) for n in ("skip.tsv", "held.tsv") if os.path.exists(cfg.p(n)))
+    before = noted()
 
     def held_log():
         if n_held:
@@ -951,8 +1345,9 @@ def do_pass(cfg) -> int:
         append(cfg.p("held.tsv"), f"{int(time.time())}\t{pr}\t{h}\t{why}\t{path}")
 
     # (top-up on: twice the batch's heads vetted, the first batch sent at once, the rest kept for its top-ups)
-    extra = cfg.batch if cfg.topup else 0
+    extra = cfg.batch if cfg.topup and not large else 0
     picked, seen_pr, seen_path, seen_blob = [], set(), set(), set()
+    shorts = {}   # ({pr: main's blob its file would replace})
     for pr, h, path in cands:
         if pr in seen_pr or not has(cfg, h):
             continue
@@ -960,13 +1355,18 @@ def do_pass(cfg) -> int:
             added = added_files(cfg, oma, h)
             if added is None:
                 continue
-            if len(added) != 1 or not PATH_RE.fullmatch(added[0]):
+            path = None if added else cfg.short.get((pr, h))   # (its title's proof is on main: a shorter one, perhaps)
+            old = tree_blob(cfg, oma, path) if path else None
+            if old and old != tree_blob(cfg, h, path):
+                shorts[pr] = old
+            elif len(added) != 1 or not PATH_RE.fullmatch(added[0]):
                 why = "not one new file"
                 if not added and added_files(cfg, oma, h, "M"):
                     why = "path on main"   # (already proved there: nothing for hz1 to add)
                 append(cfg.p("skip.tsv"), f"{pr}\t{h}\t{why}")
                 continue
-            path = added[0]
+            else:
+                path = added[0]
         oid = tree_blob(cfg, h, path)
         if oid is None:
             append(cfg.p("skip.tsv"), f"{pr}\t{h}\tno such file at the head")
@@ -986,11 +1386,14 @@ def do_pass(cfg) -> int:
             break
     if not picked:
         held_log()
-        return 3
+        if large and not cfg.large_only:   # (every listed head held or skipped: the ordinary pass instead)
+            cfg.no_large = True
+            return do_pass(cfg)
+        return 0 if cfg.more and noted() > before else 3
     # Room first, as the site lanes (tools/site_batch_remote.sh r_cap): GET /v1/capacity's room (the shared queue cap,
     # LTS_MAX_QUEUED_ALL) and the key's own room bound the batch; no room: nothing sent, the caller asks again later
     # (exit 4). No answer: the POST's own 429 bounds it.
-    limit = cfg.batch
+    limit = 1 if large else cfg.batch
     room = capacity_room(cfg)
     if room is not None:
         if room < 1:
@@ -1001,7 +1404,7 @@ def do_pass(cfg) -> int:
         picked = picked[:limit + extra]
     # (hz1 mode: every head left is read, at most MERGER_HZ1_SCAN small blobs in one fetch, so that one held back for
     # its prerequisite leaves its place to the next)
-    if not fetch(cfg, sorted({p[3] for p in picked if not has(cfg, p[3])}), filt=False, depth=False):
+    if not fetch(cfg, sorted({o for o in [p[3] for p in picked] + [shorts[p[0]] for p in picked if p[0] in shorts and not in_base(cfg, shorts[p[0]])] if not has(cfg, o)}), filt=False, depth=False):
         return 2
     files, spare, rows = [], [], {}   # (files: the first batch; spare: vetted alike, kept for its top-ups)
     base_ms = int(time.time() * 1000)
@@ -1011,7 +1414,7 @@ def do_pass(cfg) -> int:
         data = blob_bytes(cfg, oid)
         if data is None:
             continue
-        if AL.git_blob(data) != oid or len(data) > cfg.max_bytes:
+        if AL.git_blob(data) != oid or len(data) > (cfg.large_bytes if large else cfg.max_bytes):
             append(cfg.p("skip.tsv"), f"{pr}\t{h}\tbytes not sendable")
             continue
         try:
@@ -1019,6 +1422,14 @@ def do_pass(cfg) -> int:
         except UnicodeDecodeError:
             append(cfg.p("skip.tsv"), f"{pr}\t{h}\tnot UTF-8")
             continue
+        if pr in shorts:
+            less = shorter(cfg, shorts[pr], data)
+            if less is None:
+                hold(pr, h, "not_compared", path)
+                continue
+            if not less:
+                append(cfg.p("skip.tsv"), f"{pr}\t{h}\tnot shorter")
+                continue
         imports = None   # (hz1 mode: {"library.key": main's blob}; None: not known, a rejection holds nothing)
         if dedupe:
             digest = hashlib.sha256(data).hexdigest()
@@ -1052,7 +1463,17 @@ def do_pass(cfg) -> int:
         (files if len(files) < limit else spare).append(({"id": sid, "path": path, "content": text}, row))
     held_log()
     if not files:
-        return 3
+        if large and not cfg.large_only:
+            cfg.no_large = True
+            return do_pass(cfg)
+        return 0 if cfg.more and noted() > before else 3
+    if large and not hz1_idle(capacity(cfg)):
+        # (hz1 took other work while the head was read: nothing sent; the ordinary pass's turn next)
+        log("hz1 no longer idle: the large file not sent")
+        if cfg.large_only:
+            return 4
+        cfg.no_large = True
+        return do_pass(cfg)
     claim = next_claim(cfg)
     fl, bids = Flight(), []
     # (order: hz1 hands out jobs by order, then batch time, with no priority by key (Julian, 20 Dec). The site lanes
@@ -1060,14 +1481,15 @@ def do_pass(cfg) -> int:
     # while the site kept hz1's queue full: 0 answered in 27 min. The merger's files go first (order 0, 1, ...; a
     # top-up's go on from the pass's last): one pass's batches, at most 20 open, bound what they take.
     # MERGER_HZ1_ORDER=now: as if received now.)
-    first = os.environ.get("MERGER_HZ1_ORDER", "first") != "now"
+    first = os.environ.get("MERGER_HZ1_ORDER", "first") != "now" and not large   # (a large file: last, as if now)
 
     def submit(batch, part):
         """One POST /v1/batches of these (file, row) pairs, client_batch_id <claim>-p<part>: (its batch id, 200), or
         (None, the HTTP status) when hz1 took none. Taken: named in hz1/inflight, its tries counted, followed."""
         n0, ms = len(rows), (base_ms if part == 1 else int(time.time() * 1000))
         payload = {"files": [dict(f, order=(n0 + k) if first else ms * 1000 + n0 + k) for k, (f, _) in enumerate(batch)],
-                   "oma_commit": oma, "client_batch_id": f"{claim}-p{part}", "try_timeout_s": cfg.try_timeout,
+                   "oma_commit": oma, "client_batch_id": f"{claim}-p{part}",
+                   "try_timeout_s": cfg.large_try_timeout if large else cfg.try_timeout,
                    "lease_s": cfg.lease}
         ans_post = {"status": 0}
         for t in range(3):   # (the same client_batch_id: a POST retried never queues twice)
@@ -1097,7 +1519,9 @@ def do_pass(cfg) -> int:
             return 4
         log(f"the checking server took no batch (HTTP {st}): {len(files)} files left to check-proof for now")
         return 2
-    log(f"batch {bid} ({claim}): {len(files)} files on main {oma[:12]}")
+    log(f"batch {bid} ({claim}): {len(files)} files on main {oma[:12]}" + (" (a large file, hz1 idle)" if large else ""))
+    if large and not cfg.large_only:
+        write_atomic(marker, b"1\n")
     files = None
     head_b = fl.batches[0]
     top = {"last": time.time(), "part": 1, "files": 0, "off": not cfg.topup or not spare}
@@ -1197,7 +1621,7 @@ def do_pass(cfg) -> int:
         t = int(now)
         append(cfg.p("results.jsonl"), json.dumps({
             "t": t, "pr": r["pr"], "head": r["head"], "path": r["path"], "hz1": klass, "receipt": why, "sha256": r["sha"],
-            "oma_commit": oma, "env_commit": env, "batch_id": r["bid"], "mode": cfg.mode,
+            "oma_commit": oma, "env_commit": env, "batch_id": r["bid"], "mode": "large" if cfg.large_only else cfg.mode,
             **({"blob": r["blob"], "imports": r["imports"]} if klass == "rejected" else {})}, sort_keys=True))
         if klass == "accepted":
             write_atomic(cfg.p("receipts", f"{r['pr']}.{r['head']}.json"), json.dumps(res.get("receipt")).encode())
@@ -1205,17 +1629,38 @@ def do_pass(cfg) -> int:
                 print(batch_row(cfg, r["pr"], r["head"], r["path"], rec, t), flush=True)
                 n_rows[0] += 1
 
+    sent_at, watch, let_go, stuck = time.time(), {"last": 0.0}, set(), set()
+
+    def large_watch():
+        """A large file gives way: once its grace is over, at most every MERGER_HZ1_TOPUP_SECONDS, another file waiting on
+        hz1 (queued_all 1 or more) cancels it (counted as no answer: MERGER_HZ1_TRIES bounds how often it comes back)."""
+        now = time.time()
+        if not large or now - sent_at < cfg.large_grace or now - watch["last"] < cfg.topup_every:
+            return
+        watch["last"] = now
+        body = capacity(cfg)
+        qa = _count(body.get("queued_all")) if isinstance(body, dict) else None
+        if qa is not None and qa >= 1:
+            for b in list(fl.live):
+                ok = cancel(b["bid"])
+                fl.live.remove(b)
+                (let_go if ok else stuck).add(b["bid"])
+                log(f"batch {b['bid']}: another file waits on hz1 (queued_all {qa}): the large file cancelled "
+                    f"({'done' if ok else 'failed'})")
+
     def between():
         settle_pending(final=False)
         topup()
+        large_watch()
 
-    let_go = set()
     try:
         follow(cfg, fl, on_result, between)
         for b in fl.batches:   # (their files still running on hz1 are let go before main is fetched)
-            if fl.left(b):
+            if b["bid"] not in let_go and fl.left(b):
                 ok = cancel(b["bid"])
                 log(f"batch {b['bid']}: cancelled ({'done' if ok else 'failed'})")
+                if not ok:
+                    stuck.add(b["bid"])
             let_go.add(b["bid"])
         settle_pending()
         for sid in rows:
@@ -1230,8 +1675,13 @@ def do_pass(cfg) -> int:
             if b["bid"] not in let_go and fl.left(b):
                 ok = cancel(b["bid"])
                 log(f"batch {b['bid']}: cancelled ({'done' if ok else 'failed'})")
+                if not ok:
+                    stuck.add(b["bid"])
         try:
-            os.unlink(cfg.p("inflight"))
+            if stuck:   # (a cancel that failed: named again, so the next pass's cancel_inflight asks again)
+                write_atomic(cfg.p("inflight"), "".join(b + "\n" for b in sorted(stuck)).encode())
+            else:
+                os.unlink(cfg.p("inflight"))
         except FileNotFoundError:
             pass
     return 0
@@ -1328,6 +1778,8 @@ def main(argv):
         return do_report(cfg)
     if cmd == "summary":
         return do_summary(cfg)
+    if cmd in ("state-save", "state-load") and len(argv) == 2:
+        return (state_save if cmd == "state-save" else state_load)(cfg, argv[1])
     if cmd == "cancel":
         cancel_inflight(cfg)
         return 0

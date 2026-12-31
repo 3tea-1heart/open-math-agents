@@ -59,7 +59,7 @@ function catalogueFixture(t) {
   const cwd = fs.mkdtempSync(path.join(os.tmpdir(), "oma-data-"));
   t.after(() => fs.rmSync(cwd, { recursive: true, force: true }));
   for (const dir of ["scripts", "lib", "data", "public", "content"]) fs.mkdirSync(path.join(cwd, dir));
-  for (const file of ["scripts/build_data.mjs", "scripts/onebyte.mjs", "scripts/cs_lean_rows.mjs", "scripts/chemistry_rows.mjs", "scripts/rewrites.mjs", "scripts/unread.mjs", "scripts/reading-enabled.mjs", "lib/reading.ts", "lib/clay.ts", "lib/levelcore.ts", "lib/mapdata.ts", "lib/reviewcounts.ts"])
+  for (const file of ["scripts/build_data.mjs", "scripts/onebyte.mjs", "scripts/cs_lean_rows.mjs", "scripts/chemistry_rows.mjs", "scripts/neurology_rows.mjs", "scripts/rewrites.mjs", "scripts/unread.mjs", "scripts/reading-enabled.mjs", "lib/reading.ts", "lib/clay.ts", "lib/levelcore.ts", "lib/mapdata.ts", "lib/reviewcounts.ts", "lib/corrections.ts"])
     fs.copyFileSync(new URL("../" + file, import.meta.url), path.join(cwd, file));
   const write = (file, value) => fs.writeFileSync(path.join(cwd, file),
     file.endsWith(".gz") ? gzipSync(JSON.stringify(value)) : JSON.stringify(value));
@@ -190,6 +190,10 @@ test("an active pause needs complete inputs and counts only separate readings of
   write("content/statement_readings.json", { read: [] });
   assert.throws(run, /statement_readings.json/);
   write("content/statement_readings.json", { read: {} });
+  assert.throws(run, /statement_agent_readings.json/);
+  write("content/statement_agent_readings.json", { read: [] });
+  assert.throws(run, /statement_agent_readings.json/);
+  write("content/statement_agent_readings.json", { read: {} });
   assert.throws(run, /history.json/);
   write("data/history.json", { upTo: "2026-12-18", lean: { "2026-12-18": Array.from({ length: 50000 }, (_, i) => `old-${i}`).join(" ") } });
   assert.equal(run(), "1", "no legacy reading in community_review releases a statement");

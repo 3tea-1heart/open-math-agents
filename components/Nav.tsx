@@ -5,7 +5,7 @@ import { CHEMISTRY_SHOWN } from "@/lib/chemistry-meta";
 import { NEUROLOGY } from "@/lib/neurology-core";
 import { NEUROLOGY_SHOWN } from "@/lib/neurology-meta";
 import { WORDS as NEUROLOGY_WORDS } from "@/lib/neurology-words";
-import { BIOLOGY_ENABLED, CS_ENABLED, PHYSICS_ENABLED, SEARCH_ENABLED } from "@/lib/flags";
+import { BIOLOGY_ENABLED, CS_ENABLED, IMPACT_WORLD_ENABLED, PHYSICS_ENABLED, SEARCH_ENABLED } from "@/lib/flags";
 import { authEnabled } from "@/lib/auth";
 import { HINT_SCRIPT, HINT_SCRIPT_BACK } from "@/lib/loginhint";
 import { LangMenu } from "@/components/LangPicker";
@@ -30,7 +30,7 @@ const SCIENCES: Items = [
 const PROBLEMS: Items = [
   ...(SEARCH_ENABLED ? [["/search", N("Search the problems")]] as const : []),
   ["/programs", N("Problem lists")],
-  ["/impact", N("Most useful")],
+  [IMPACT_WORLD_ENABLED ? "/impact/problems" : "/impact", N("Most useful")],
 ];
 const RESULTS: Items = [["/solved", N("Proofs & credits")], ["/papers", N("Papers")], ["/research", N("Research data")]];
 const COMMUNITY: Items = [

@@ -228,53 +228,58 @@ theorem top_next : ∀ r : Row, rowOK 0 none r →
     1 ≤ newT 0 r ∧ newT 0 r ≤ 2 ∧ P (newT 0 r) r := by
   decide +kernel
 
-def tbl1L : List (List (List (List ℕ))) :=
-  [[[[16, 28, 0, 0, 28, 16], [28, 16, 0, 0, 16, 28], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [28, 16, 0, 0, 16, 28], [16, 28, 0, 0, 28, 16]],
-    [[16, 28, 0, 0, 28, 16], [28, 16, 0, 0, 16, 28], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [28, 16, 0, 0, 16, 28], [16, 28, 0, 0, 28, 16]],
-    [[0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0]],
-    [[0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0]],
-    [[16, 28, 0, 0, 28, 16], [28, 16, 0, 0, 16, 28], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [28, 16, 0, 0, 16, 28], [16, 28, 0, 0, 28, 16]],
-    [[16, 28, 0, 0, 28, 16], [28, 16, 0, 0, 16, 28], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [28, 16, 0, 0, 16, 28], [16, 28, 0, 0, 28, 16]]],
-  [[[32, 48, 48, 48, 48, 32], [48, 32, 48, 48, 32, 48], [48, 48, 32, 32, 48, 48], [48, 48, 32, 32, 48, 48], [48, 32, 48, 48, 32, 48], [32, 48, 48, 48, 48, 32]],
-    [[32, 48, 48, 48, 48, 32], [48, 32, 48, 48, 32, 48], [48, 48, 32, 32, 48, 48], [48, 48, 32, 32, 48, 48], [48, 32, 48, 48, 32, 48], [32, 48, 48, 48, 48, 32]],
-    [[32, 48, 48, 48, 48, 32], [48, 32, 48, 48, 32, 48], [48, 48, 32, 32, 48, 48], [48, 48, 32, 32, 48, 48], [48, 32, 48, 48, 32, 48], [32, 48, 48, 48, 48, 32]],
-    [[32, 48, 48, 48, 48, 32], [48, 32, 48, 48, 32, 48], [48, 48, 32, 32, 48, 48], [48, 48, 32, 32, 48, 48], [48, 32, 48, 48, 32, 48], [32, 48, 48, 48, 48, 32]],
-    [[32, 48, 48, 48, 48, 32], [48, 32, 48, 48, 32, 48], [48, 48, 32, 32, 48, 48], [48, 48, 32, 32, 48, 48], [48, 32, 48, 48, 32, 48], [32, 48, 48, 48, 48, 32]],
-    [[32, 48, 48, 48, 48, 32], [48, 32, 48, 48, 32, 48], [48, 48, 32, 32, 48, 48], [48, 48, 32, 32, 48, 48], [48, 32, 48, 48, 32, 48], [32, 48, 48, 48, 48, 32]]]]
+-- On the reachable states only the level and equality up to reflection
+-- of the last two entries affect the one- and two-row counts.
+def counts (t : ℕ) (q : Row) : ℕ × ℕ :=
+  if q 1 = q 2 ∨ (q 1).val + (q 2).val = 5 then
+    if t = 1 then (16,768) else (32,1536)
+  else if t = 1 then (28,1184) else (48,2304)
 
-def tbl2L : List (List (List (List ℕ))) :=
-  [[[[768, 1184, 0, 0, 1184, 768], [1184, 768, 0, 0, 768, 1184], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [1184, 768, 0, 0, 768, 1184], [768, 1184, 0, 0, 1184, 768]],
-    [[768, 1184, 0, 0, 1184, 768], [1184, 768, 0, 0, 768, 1184], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [1184, 768, 0, 0, 768, 1184], [768, 1184, 0, 0, 1184, 768]],
-    [[0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0]],
-    [[0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0]],
-    [[768, 1184, 0, 0, 1184, 768], [1184, 768, 0, 0, 768, 1184], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [1184, 768, 0, 0, 768, 1184], [768, 1184, 0, 0, 1184, 768]],
-    [[768, 1184, 0, 0, 1184, 768], [1184, 768, 0, 0, 768, 1184], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [1184, 768, 0, 0, 768, 1184], [768, 1184, 0, 0, 1184, 768]]],
-  [[[1536, 2304, 2304, 2304, 2304, 1536], [2304, 1536, 2304, 2304, 1536, 2304], [2304, 2304, 1536, 1536, 2304, 2304], [2304, 2304, 1536, 1536, 2304, 2304], [2304, 1536, 2304, 2304, 1536, 2304], [1536, 2304, 2304, 2304, 2304, 1536]],
-    [[1536, 2304, 2304, 2304, 2304, 1536], [2304, 1536, 2304, 2304, 1536, 2304], [2304, 2304, 1536, 1536, 2304, 2304], [2304, 2304, 1536, 1536, 2304, 2304], [2304, 1536, 2304, 2304, 1536, 2304], [1536, 2304, 2304, 2304, 2304, 1536]],
-    [[1536, 2304, 2304, 2304, 2304, 1536], [2304, 1536, 2304, 2304, 1536, 2304], [2304, 2304, 1536, 1536, 2304, 2304], [2304, 2304, 1536, 1536, 2304, 2304], [2304, 1536, 2304, 2304, 1536, 2304], [1536, 2304, 2304, 2304, 2304, 1536]],
-    [[1536, 2304, 2304, 2304, 2304, 1536], [2304, 1536, 2304, 2304, 1536, 2304], [2304, 2304, 1536, 1536, 2304, 2304], [2304, 2304, 1536, 1536, 2304, 2304], [2304, 1536, 2304, 2304, 1536, 2304], [1536, 2304, 2304, 2304, 2304, 1536]],
-    [[1536, 2304, 2304, 2304, 2304, 1536], [2304, 1536, 2304, 2304, 1536, 2304], [2304, 2304, 1536, 1536, 2304, 2304], [2304, 2304, 1536, 1536, 2304, 2304], [2304, 1536, 2304, 2304, 1536, 2304], [1536, 2304, 2304, 2304, 2304, 1536]],
-    [[1536, 2304, 2304, 2304, 2304, 1536], [2304, 1536, 2304, 2304, 1536, 2304], [2304, 2304, 1536, 1536, 2304, 2304], [2304, 2304, 1536, 1536, 2304, 2304], [2304, 1536, 2304, 2304, 1536, 2304], [1536, 2304, 2304, 2304, 2304, 1536]]]]
+def tbl1 (t : ℕ) (q : Row) := (counts t q).1
+def tbl2 (t : ℕ) (q : Row) := (counts t q).2
 
-def look (L : List (List (List (List ℕ)))) (t : ℕ) (q : Row) : ℕ :=
-  (((L.getD (t - 1) []).getD (q 0).val []).getD (q 1).val []).getD (q 2).val 0
+-- The first entry in the previous row never lies on a tested antidiagonal.
+def trim (q : Row) : Row := ![0,q 1,q 2]
 
-def tbl1 (t : ℕ) (q : Row) : ℕ := look tbl1L t q
-def tbl2 (t : ℕ) (q : Row) : ℕ := look tbl2L t q
+lemma forget (t : ℕ) (q r : Row) : rowOK t (some q) r ↔ rowOK t (some (trim q)) r := by
+  simp [rowOK,upOK,Fin.forall_fin_succ,trim]
 
-theorem c1_key : ∀ t : Fin 2, ∀ q : Row, P (t.val + 1) q →
+lemma trim_ok (t : ℕ) (q : Row) (h : P t q) : P t (trim q) := by
+  simp only [P,Fin.forall_fin_succ,trim] at *
+  simp [Req,lvl] at *
+  tauto
+
+theorem c1_key (t : Fin 2) (q : Row) (h : P (t.val+1) q) :
     cnt 1 (t.val + 1) (some q) = tbl1 (t.val + 1) q := by
-  decide +kernel
+  have key : ∀ u : Fin 2, ∀ y z : Fin 6, P (u.val + 1) ![0,y,z] →
+    cnt 1 (u.val + 1) (some ![0,y,z]) = tbl1 (u.val + 1) ![0,y,z] := by
+    intro u
+    fin_cases u <;> decide +kernel
+  rw [cnt_succ]
+  simp only [forget _ q]
+  exact key t (q 1) (q 2) (trim_ok _ q h)
 
-theorem c2_key : ∀ t : Fin 2, ∀ q : Row, P (t.val + 1) q →
+theorem c2_key (t : Fin 2) (q : Row) (h : P (t.val+1) q) :
     (∑ r : Row, if rowOK (t.val + 1) (some q) r then tbl1 (newT (t.val + 1) r) r else 0) =
       tbl2 (t.val + 1) q := by
-  decide +kernel
+  have key : ∀ u : Fin 2, ∀ y z : Fin 6, P (u.val + 1) ![0,y,z] →
+    (∑ r : Row, if rowOK (u.val + 1) (some ![0,y,z]) r then tbl1 (newT (u.val + 1) r) r else 0) =
+      tbl2 (u.val + 1) ![0,y,z] := by
+    intro u
+    fin_cases u <;> decide +kernel
+  simp only [forget _ q]
+  exact key t (q 1) (q 2) (trim_ok _ q h)
 
-theorem W1_key : ∀ t : Fin 2, ∀ q : Row, P (t.val + 1) q →
+theorem W1_key (t : Fin 2) (q : Row) (h : P (t.val+1) q) :
     (∑ r : Row, if rowOK (t.val + 1) (some q) r then
       ((tbl2 (newT (t.val + 1) r) r : ℤ) - 56 * tbl1 (newT (t.val + 1) r) r + 384) else 0) = 0 := by
-  decide +kernel
+  have key : ∀ u : Fin 2, ∀ y z : Fin 6, P (u.val + 1) ![0,y,z] →
+    (∑ r : Row, if rowOK (u.val + 1) (some ![0,y,z]) r then
+      ((tbl2 (newT (u.val + 1) r) r : ℤ) - 56 * tbl1 (newT (u.val + 1) r) r + 384) else 0) = 0 := by
+    intro u
+    fin_cases u <;> decide +kernel
+  simp only [forget _ q]
+  exact key t (q 1) (q 2) (trim_ok _ q h)
 
 theorem c1_eq (t : ℕ) (q : Row) (h1 : 1 ≤ t) (h3 : t ≤ 2) (hP : P t q) :
     cnt 1 t (some q) = tbl1 t q := by
@@ -323,7 +328,14 @@ theorem W_zero (n : ℕ) : ∀ t q, 1 ≤ t → t ≤ 2 → P t q → W (n + 1) 
 
 theorem a1 : a 1 = 3 := by rw [a_eq]; decide +kernel
 theorem a2 : a 2 = 104 := by rw [a_eq]; decide +kernel
-theorem a3 : a 3 = 4672 := by rw [a_eq]; decide +kernel
+theorem a3 : a 3 = 4672 := by
+  rw [a_eq,cnt_succ]
+  have h : (∑ r, if rowOK 0 none r then tbl2 (newT 0 r) r else 0) = 4672 := by decide +kernel
+  refine (Finset.sum_congr rfl fun r _ => ?_).trans h
+  split
+  · obtain ⟨h1,h2,h3⟩ := top_next r ‹_›
+    exact c2_eq _ r h1 h2 h3
+  · rfl
 
 theorem a_rec (n : ℕ) : (a (n + 4) : ℤ) = 56 * a (n + 3) - 384 * a (n + 2) := by
   have h : W (n + 2) 0 none = 0 := by
@@ -342,29 +354,13 @@ theorem a_rec (n : ℕ) : (a (n + 4) : ℤ) = 56 * a (n + 3) - 384 * a (n + 2) :
 theorem gf :
     (1 - 8 * X) * (1 - 48 * X) * mk (fun n => if n = 0 then 0 else (a n : ℤ)) =
       (X * (3 - 64 * X) : PowerSeries ℤ) := by
-  set s : PowerSeries ℤ := mk (fun n => if n = 0 then 0 else (a n : ℤ)) with hs
-  have hd : (1 - 8 * X) * (1 - 48 * X) * s =
-      s - (s * C (56 : ℤ)) * X ^ 1 + (s * C (384 : ℤ)) * X ^ 2 := by
-    simp only [pow_one, map_ofNat]
-    ring
-  have hn : (X * (3 - 64 * X) : PowerSeries ℤ) =
-      C (3 : ℤ) * X ^ 1 - C (64 : ℤ) * X ^ 2 + C (0 : ℤ) * X ^ 3 := by
-    simp only [pow_one, map_ofNat, map_zero]
-    ring
-  rw [hd, hn]
-  ext n
-  simp only [map_add, map_sub, coeff_mul_X_pow', coeff_mul_C, coeff_C, hs, coeff_mk]
-  rcases (by omega : n = 0 ∨ n = 1 ∨ n = 2 ∨ n = 3 ∨ 4 ≤ n) with h | h | h | h | h
-  · subst h; simp
-  · subst h; simp [a1]
-  · subst h; simp [a1, a2]
-  · subst h; simp [a1, a2, a3]
-  · obtain ⟨m, rfl⟩ : ∃ m, n = m + 4 := ⟨n - 4, by omega⟩
-    have := a_rec m
-    simp only [show m + 4 - 1 = m + 3 by omega, show m + 4 - 2 = m + 2 by omega,
-      show m + 4 - 3 = m + 1 by omega]
-    simp
-    omega
+  rw [mul_comm]
+  ring_nf
+  ext (_|_|_|_|m) <;>
+    simp [← map_ofNat C, -eq_intCast, coeff_mul_X_pow', coeff_X_pow, coeff_X,
+      Nat.add_assoc, a1, a2, a3] <;> norm_num
+  have h := a_rec m
+  omega
 
 noncomputable def R (n : ℕ) : ℝ := ((48 : ℝ) ^ n + 3 * 8 ^ n) / 24
 
@@ -374,31 +370,23 @@ theorem R_eq (m : ℕ) : (8 : ℝ) ^ (m + 1 - 1) * (6 ^ (m + 1) + 3) / 3 = R (m 
 
 theorem R_rec (j : ℕ) : R (j + 2) = 56 * R (j + 1) - 384 * R j := by
   unfold R
-  rw [pow_succ, pow_succ, pow_succ, pow_succ]
   ring
 
-theorem closed (m : ℕ) : (a (m + 2) : ℝ) = R (m + 2) ∧ (a (m + 3) : ℝ) = R (m + 3) := by
-  induction m with
-  | zero =>
-    refine ⟨?_, ?_⟩
-    · rw [a2, R]; norm_num
-    · rw [a3, R]; norm_num
-  | succ m ih =>
-    obtain ⟨h1, h2⟩ := ih
-    refine ⟨h2, ?_⟩
-    have hr : (a (m + 4) : ℝ) = 56 * (a (m + 3) : ℝ) - 384 * (a (m + 2) : ℝ) := by
-      exact_mod_cast a_rec m
-    rw [show m + 1 + 3 = m + 4 by ring, hr, show m + 4 = (m + 2) + 2 by ring, R_rec, h1, h2]
+theorem closed (m : ℕ) : (a (m + 2) : ℝ) = R (m + 2) := by
+  induction m using Nat.twoStepInduction with
+  | zero => norm_num [a2, R]
+  | one => norm_num [a3, R]
+  | more m h₁ h₂ =>
+    rw [R_rec (m + 2), ← h₁, ← h₂]
+    exact_mod_cast a_rec m
 
 end A233251Proof
 
 open A233251Proof in
 theorem OMA.solution : type_of% @OMA.S_oeis_a233251.main := by
   refine ⟨gf, fun n hn => ?_⟩
-  obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hn
   rw [R_eq]
-  rcases m with _ | m
-  · show (a 1 : ℝ) = R 1
-    rw [a1, R]; norm_num
-  · exact (closed m).1
-
+  cases m with
+  | zero => norm_num [R, a1]
+  | succ m => exact closed m

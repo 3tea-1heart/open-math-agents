@@ -73,10 +73,13 @@ const pages = (dir = "app", at = "") => readdirSync(new URL(`../${dir}`, import.
   e.isDirectory() ? (/^(api|\[)/.test(e.name) ? [] : pages(`${dir}/${e.name}`, `${at}/${e.name}`)) : e.name === "page.tsx" ? [at || "/"] : []);
 /** The pages that are neither in a menu nor in a row of tabs, and a file with their link. A new page: put it in one of the three. */
 const ELSEWHERE = {
-  "/": "app/layout.tsx", "/about": "app/layout.tsx", "/faq": "app/layout.tsx", "/privacy": "app/layout.tsx", "/terms": "app/layout.tsx",
+  "/": "app/layout.tsx", "/about": "app/layout.tsx", "/faq": "app/layout.tsx", "/privacy": "app/layout.tsx", "/terms": "app/layout.tsx", "/connect": "app/layout.tsx",
   "/track": "app/live/queue/page.tsx", "/live/tokens": "components/ProblemTokens.tsx", "/contributors/hardest": "app/contributors/page.tsx", "/review": "app/contributors/page.tsx", "/compare": "components/WeekRanks.tsx", "/verify": "components/Credit.tsx",
   "/vote": "components/VoteHome.tsx", "/submit": "components/SubmitBand.tsx", "/proposed": "components/SubmitBand.tsx", "/propose": "app/papers/how/page.tsx",
   "/biology/challenges": "app/biology/page.tsx", "/biology/verify": "app/biology/page.tsx", "/physics/verify": "app/physics/page.tsx",
+  // behind NEXT_PUBLIC_IMPACT_WORLD (lib/flags.ts): the "Most useful" menu entry is /impact while the switch is off and /impact/problems
+  // once it is on; the results page that /impact becomes is then reached by link only, until it is given a way in of its own
+  "/impact": "components/Nav.tsx", "/impact/problems": "components/Nav.tsx",
   "/neurology": "lib/neurology-core.ts", // behind NEXT_PUBLIC_NEUROLOGY: the menu takes the address from there (NEUROLOGY.path)
   "/refused": "lib/refusal.ts", "/login": "components/Nav.tsx", "/login/forgot": "app/login/page.tsx", "/account/work": "components/Nav.tsx", "/account": "components/Nav.tsx", "/account/following": "app/account/work/page.tsx",
 };

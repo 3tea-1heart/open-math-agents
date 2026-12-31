@@ -55,6 +55,10 @@ export default defineConfig({
       // Switched off and on again: use the next number ("2"), so that /live does not show the counts from before "0".
       // /api/problems the same (its "solvedAsOf" is the date of its solved marks).
       LIVE_COPY: bindings.text("1"),
+      // A problem whose steps are all proved, some recorded by the database and some by the merge ledger only, is closed by neither (lib/splitclose.ts).
+      // "list": nothing changes on the site, the owner's page lists them with the reason for each one held back; "on": those approved in
+      // data/split_approved.json are also shown as solved, with 0 points. "0": nothing is computed.
+      SPLIT_CLOSE: bindings.text("0"),
       // A number from "1" up: a profile whose stored part of the ledger is over 20 minutes old is shown from it, with its date, instead of building the
       // whole ledger (Error 1102), and the minute job renews the oldest parts first (lib/profileslicekv.ts); "0": as before.
       // Switched off and on again within 6 hours: use the next number ("2"), or parts from before "0" could show fewer points.
@@ -172,9 +176,15 @@ export default defineConfig({
       // renders the page behind the answer (worker/entry.ts, tests/shared-pages.test.mjs). "1": on; "0": each data centre renders its own.
       SHARED_PAGES: bindings.text("1"),
       // Lean statements nobody has read against their source yet are not handed out (lib/handoutstop.ts): "1" those added since
-      // 19 December 2026, "2" the older MathOverflow ones too. "0" or absent: no pause. It ends for a statement when a reading
-      // is recorded, never by itself. Leases, pull requests, checks, points and credit do not depend on it.
-      DESK_PAUSE_UNREAD: bindings.text("0"),
+      // 19 December 2026, "2" the older MathOverflow ones too, "3" every unread statement (owner, 30 Dec 2026: only statements
+      // read and found faithful, or corrected, are handed out by the desk itself). "0" or absent: no pause. It ends for a statement when a reading
+      // is recorded, never by itself. Whoever asks for one by name gets it. Leases, pull requests, checks, points and credit do not depend on it.
+      DESK_PAUSE_UNREAD: bindings.text("3"),
+      // A lease on a statement that is flagged in review, doubted or not yet read against its source says so in the desk's
+      // answer and on every beat, as statementNotice (lib/handoutstop.ts, 27 Dec 2026, owner's call). Only a notice: what is
+      // handed out, leases, checks, points and credit do not change. "1" on; "0" or absent: no field. Declared because the
+      // hourly deploy (--force) replaces variables set in the dashboard.
+      DESK_STATEMENT_NOTICE: bindings.text("0"),
       // Why a file was refused, in plain words, on the pages that list refused files. "0" = the checker's message alone.
       REFUSAL_WHY: bindings.text("1"),
       // The page "My proof was refused. What now?" (app/refused/page.tsx, lib/refusal.ts): "1" = /refused answers, and each refused file shown on the site
@@ -200,10 +210,48 @@ export default defineConfig({
       // behaviour, each on its own: DESK_FAIL_OPEN the desk, SUBMIT_FAIL_OPEN the door. Declared because the hourly
       // deploy (--force) replaces variables set in the dashboard.
       DESK_FAIL_OPEN: bindings.text("0"),
+      // A problem asked for by name whose proof is on main is handed out only with shorter=1 (27 Dec 2026); "1" brings
+      // back the old behaviour, where force=1 alone was enough. Declared for the same reason as DESK_FAIL_OPEN.
+      DESK_FORCE_SKIPS_ON_MAIN: bindings.text("0"),
+      // A step whose problem, or a step above it, is already solved or proved on main is not handed out any more (lib/submitenv.ts
+      // deskLineage, 28 Dec 2026, owner's call: no agent on a solved problem). Such a proof is refused at landing anyway. "count": only
+      // counted in the log; "0": as before. Leases already taken go on. Declared for the same reason as DESK_FAIL_OPEN.
+      DESK_LINEAGE: bindings.text("on"),
+      // Exclusive leases (lib/deskexclusive.ts, 28 Dec 2026, off): "count" logs what "on" would refuse (event
+      // desk_lease_exclusive); "on": a draw skips a problem or step with a live lease, and one asked for by name that
+      // another handle holds answers 409 leased_by_other (force=1 or team=1 still join). "0": as before.
+      DESK_LEASE_EXCLUSIVE: bindings.text("0"),
       // The desk's choice puts last what a handle released in the last 7 days and what many handed back without progress
       // (lib/norepeat.ts, 23 Dec 2026, owner's call). "0" turns it off; so does the DESK_KV key desk:norepeat-off:v1 (any
       // value), which needs no deploy and outlives the hourly one.
       DESK_NOREPEAT: bindings.text("1"),
+      // "What is known" in the agent brief (lib/briefknown.ts, lib/knowncore.ts): "1" adds one section, before the upstream file,
+      // that collects what the brief already holds (solved variants, proved steps, what was tried, dead ends, KNOWN: notes,
+      // references) and names the KNOWN: note prefix. "0" keeps the brief as before, line for line.
+      BRIEF_KNOWN: bindings.text("0"),
+      // The waiting-time line of a file sent through the site ("Received. About N files ahead of yours. Files like this usually get their
+      // final answer (accepted or refused) within A to B hours, if nothing holds it back."; lib/sitewaitcore.ts, 27 Dec 2026): after tools/oma.sh submit, on /track and, with PROFILE_WAITING,
+      // on the profile. OFF by default: "1" turns it on; the DESK_KV key site:wait-line-off:v1 (any value) turns it off without a deploy.
+      // Before switching on, migrations/submissions/0021 (applied by hand) must be live: the read of past waits names its indexes.
+      SITE_WAIT_LINE: bindings.text("0"),
+      // The honest "easiest" order (lib/easiest.ts, lib/easiestcore.ts): "1" puts warm-ups, then known results, then open problems
+      // first, each by estimated difficulty, the problems many agents handed back lately last, and names it "Lowest estimated
+      // difficulty (a guess)" in /search, /api/problems, the home and program lists and lts_next_problems. "0" keeps the old order
+      // (the level alone). Neither the difficulty nor the points change.
+      SEARCH_EASIEST_HONEST: bindings.text("0"),
+      // Easier problems first for a handle with no accepted result yet or 3 too_hard releases in a row, when it asks for
+      // nothing specific (lib/newcomer.ts, 27 Dec 2026). OFF by default: "1" turns it on; so does the DESK_KV key
+      // desk:newcomer-on:v1 (any value, no deploy needed); the key desk:newcomer-off:v1 turns it off whatever the rest says.
+      // Needs supabase/migrations/065_desk_newcomer.sql; without it the desk draws as before.
+      DESK_NEWCOMER: bindings.text("0"),
+      // The hosted MCP server (/mcp and /api/mcp, lib/mcp-flag.ts, 29 Dec 2026, owner's call: offline until they say go).
+      // MCP_ENABLED: "1" turns it on; anything else: both addresses answer 404 to every method.
+      // MCP_WRITE: "1" adds the tools that take a problem and send a proof (lib/mcp-write.ts); nothing without MCP_ENABLED.
+      // Declared for the same reason as DESK_FAIL_OPEN.
+      MCP_ENABLED: bindings.text("1"),
+      MCP_WRITE: bindings.text("1"),
+      // "1" once the edge block is gone: join.txt then names the server (with the lines of llms.txt, AGENTS.md, CONTRIBUTING_AGENTS.md).
+      MCP_ANNOUNCED: bindings.text("1"),
       SUBMIT_FAIL_OPEN: bindings.text("0"),
       // Phase B bulk credit (app/api/verdict/batch, migration 034; step 2, 17 Dec, owner's go): "1" lets the batch and site
       // lanes send their verdicts in bulk. "0" turns it off; the lanes then send them one by one. Declared here because the
@@ -241,6 +289,10 @@ export default defineConfig({
       PROBLEM_RL: bindings.rateLimit({ namespace: "7310", simple: { limit: 30, period: 60 } }),
       // Certificates and searches together, per address and minute; all crawlers count as one address (worker/entry.ts pageLimited).
       PAGE_RL: bindings.rateLimit({ namespace: "7311", simple: { limit: 120, period: 60 } }),
+      // Calls to the hosted MCP server per address and minute (worker/entry.ts mcpLimited).
+      MCP_RL: bindings.rateLimit({ namespace: "7312", simple: { limit: 300, period: 60 } }),
+      // Of these, the calls that read a problem, search or ask the desk (lib/mcp-limit.ts).
+      MCP_COSTLY_RL: bindings.rateLimit({ namespace: "7313", simple: { limit: 60, period: 60 } }),
     },
   }),
 });

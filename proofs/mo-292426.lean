@@ -1,233 +1,200 @@
 import OMAStatements.S_mo_292426
+import Mathlib
 
-open OMA.S_mo_292426
+namespace OMA_Helpers
+open WeierstrassCurve WeierstrassCurve.Affine
 
-namespace OMAaux292426
+lemma rank_prod_int (M N : Type) [AddCommGroup M] [AddCommGroup N] :
+    Module.rank ℤ (M × N) = Module.rank ℤ M + Module.rank ℤ N := by
+  have h := LinearMap.rank_range_add_rank_ker (LinearMap.fst ℤ M N)
+  rw [← LinearMap.range_inr, rank_range_of_surjective _ LinearMap.fst_surjective,
+    ← (LinearEquiv.ofInjective (LinearMap.inr ℤ M N) LinearMap.inr_injective).rank_eq] at h
+  exact h.symm
 
 lemma rank_pow (M : Type) [AddCommGroup M] (g : ℕ) :
     Module.rank ℤ (Fin g → M) = g * Module.rank ℤ M := by
   induction g with
   | zero => simp
-  | succ g ih =>
-    let f : (Fin (g + 1) → M) →ₗ[ℤ] (Fin g → M) := LinearMap.funLeft ℤ M Fin.succ
-    have hf : Function.Surjective f := fun v => ⟨Fin.cons 0 v, by
-      funext i; simp [f, LinearMap.funLeft_apply]⟩
-    let h : LinearMap.ker f →ₗ[ℤ] M := (LinearMap.proj 0).comp (LinearMap.ker f).subtype
-    have hh : Function.Bijective h := by
-      constructor
-      · rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
-        rintro ⟨v, hv⟩ h0
-        apply Subtype.ext
-        funext i
-        refine Fin.cases ?_ (fun j => ?_) i
-        · exact h0
-        · exact congrFun (LinearMap.mem_ker.mp hv) j
-      · intro m
-        refine ⟨⟨Fin.cons m 0, ?_⟩, ?_⟩
-        · rw [LinearMap.mem_ker]
-          funext i
-          simp [f, LinearMap.funLeft_apply]
-        · simp [h]
-    rw [LinearMap.rank_eq_of_surjective hf, ih, (LinearEquiv.ofBijective h hh).rank_eq]
+  | succ n ih =>
+    rw [← (Fin.consLinearEquiv ℤ (fun _ : Fin (n+1) => M)).rank_eq, rank_prod_int, ih]
     push_cast
     ring
 
-/-- y^2 = x^3 + u x + u^2 with the point of abscissa 1/4 -/
-def Eu (u : ℤ) : WeierstrassCurve ℚ := ⟨0, 0, 0, u, (u : ℚ) ^ 2⟩
+/-- y^2 = x^3 - 4 B x + B -/
+def C (B : ℤ) : WeierstrassCurve ℚ := ⟨0, 0, 0, -4 * B, B⟩
 
-lemma Eu_delta (u : ℤ) : (Eu u).Δ = -16 * (u : ℚ) ^ 3 * (4 + 27 * u) := by
-  simp only [WeierstrassCurve.Δ, WeierstrassCurve.b₂, WeierstrassCurve.b₄, WeierstrassCurve.b₆,
-    WeierstrassCurve.b₈, Eu]
-  ring
+def Good (B : ℤ) (k : ℕ) (P : (C B).toAffine.Point) : Prop :=
+  ∃ (x y : ℚ) (h : (C B).toAffine.Nonsingular x y) (u w : ℤ), P = Point.some x y h ∧
+    Odd u ∧ Odd w ∧ x * (4 ^ (k + 1) * w) = u
 
-lemma Eu_c4 (u : ℤ) : (Eu u).c₄ = -48 * (u : ℚ) := by
-  simp only [WeierstrassCurve.c₄, WeierstrassCurve.b₂, WeierstrassCurve.b₄, Eu]
-  ring
-
-lemma Eu_eq (u : ℤ) (x y : ℚ) (h : (Eu u).toAffine.Nonsingular x y) :
-    y ^ 2 = x ^ 3 + u * x + (u : ℚ) ^ 2 := by
-  have := (WeierstrassCurve.Affine.equation_iff _ _).mp h.1
-  simp only [Eu] at this
-  linarith
-
-lemma dbl (u : ℤ) (x y : ℚ) (h : (Eu u).toAffine.Nonsingular x y) (hy : y ≠ 0) :
-    ∃ (x' y' : ℚ) (h' : (Eu u).toAffine.Nonsingular x' y'),
-      WeierstrassCurve.Affine.Point.some x y h + WeierstrassCurve.Affine.Point.some x y h =
-        WeierstrassCurve.Affine.Point.some x' y' h' ∧
-      x' * (4 * y ^ 2) = (3 * x ^ 2 + u) ^ 2 - 8 * x * y ^ 2 := by
-  have hne : y ≠ (Eu u).toAffine.negY x y := by
-    simp only [WeierstrassCurve.Affine.negY, Eu]
-    intro hc
+lemma good_double (B : ℤ) (k : ℕ) (P : (C B).toAffine.Point) (hP : Good B k P) :
+    Good B (k + 1) (P + P) := by
+  obtain ⟨x, y, h, u, w, rfl, hu, hw, hx⟩ := hP
+  have heq : y ^ 2 = x ^ 3 - 4 * B * x + B := by
+    have := ((C B).toAffine.equation_iff x y).1 h.1
+    simp only [C] at this
+    linarith
+  obtain ⟨d, hd⟩ : ∃ d : ℤ, d = 4 ^ (k + 1) * w := ⟨_, rfl⟩
+  have hdq : (d : ℚ) = 4 ^ (k + 1) * w := by rw [hd]; push_cast; ring
+  rw [← hdq] at hx
+  have hde : Even d := by
+    rw [hd, pow_succ]
+    exact ⟨4 ^ k * 2 * w, by ring⟩
+  have hW : Odd (u ^ 3 - 4 * B * u * d ^ 2 + B * d ^ 3) := by
+    obtain ⟨e, he⟩ := hde
+    have h3 : Odd (u ^ 3) := hu.pow
+    have : Even (- 4 * B * u * d ^ 2 + B * d ^ 3) :=
+      ⟨- 2 * B * u * d ^ 2 + B * d ^ 2 * e, by rw [show d ^ 3 = d ^ 2 * d by ring]; nth_rw 3 [he]; ring⟩
+    have := h3.add_even this
+    convert this using 1
+    ring
+  have hU : Odd (u ^ 4 + 8 * B * u ^ 2 * d ^ 2 - 8 * B * u * d ^ 3 + 16 * B ^ 2 * d ^ 4) := by
+    have h3 : Odd (u ^ 4) := hu.pow
+    have : Even (8 * B * u ^ 2 * d ^ 2 - 8 * B * u * d ^ 3 + 16 * B ^ 2 * d ^ 4) :=
+      ⟨4 * B * u ^ 2 * d ^ 2 - 4 * B * u * d ^ 3 + 8 * B ^ 2 * d ^ 4, by ring⟩
+    have := h3.add_even this
+    convert this using 1
+    ring
+  have hWq : ((u ^ 3 - 4 * B * u * d ^ 2 + B * d ^ 3 : ℤ) : ℚ) = y ^ 2 * d ^ 3 := by
+    push_cast
+    rw [heq, ← hx]
+    ring
+  have hy : y ≠ 0 := by
+    rintro rfl
+    have h0 : ((u ^ 3 - 4 * B * u * d ^ 2 + B * d ^ 3 : ℤ) : ℚ) = 0 := by rw [hWq]; ring
+    have h1 := Int.cast_eq_zero.1 h0
+    rw [h1] at hW
+    exact absurd hW (by decide)
+  have hne : y ≠ (C B).toAffine.negY x y := by
+    simp only [Affine.negY, C]
+    intro h
     apply hy
     linarith
-  refine ⟨_, _, _, WeierstrassCurve.Affine.Point.add_self_of_Y_ne hne, ?_⟩
-  rw [WeierstrassCurve.Affine.addX, WeierstrassCurve.Affine.slope_of_Y_ne rfl hne]
-  simp only [WeierstrassCurve.Affine.negY, Eu]
+  refine ⟨_, _, _, _, _, Point.add_self_of_Y_ne hne, hU, hw.mul hW, ?_⟩
+  rw [slope_of_Y_ne rfl hne]
+  have e : (4 : ℚ) ^ (k + 1 + 1) * ((w * (u ^ 3 - 4 * B * u * d ^ 2 + B * d ^ 3) : ℤ) : ℚ)
+      = 4 * d * (y ^ 2 * d ^ 3) := by
+    rw [Int.cast_mul, hWq, hdq]
+    ring
+  rw [e]
+  simp only [Affine.addX, Affine.negY, C]
+  push_cast
+  rw [← hx]
   have h2 : y - (-y - 0 * x - 0) = 2 * y := by ring
   rw [h2]
   field_simp
-  ring
+  have h4 : y ^ 2 = x ^ 3 - 4 * B * x + B := heq
+  linear_combination (-32 * x * d ^ 4) * h4
 
-/-- the abscissa of P has 2-adic valuation -2k -/
-def Lev (u : ℤ) (k : ℕ) (P : (Eu u).toAffine.Point) : Prop :=
-  ∃ (x y : ℚ) (h : (Eu u).toAffine.Nonsingular x y) (A B : ℤ), Odd A ∧ Odd B ∧
-    P = WeierstrassCurve.Affine.Point.some x y h ∧ x * (4 ^ k * B) = A
-
-lemma lev_step (u : ℤ) (k : ℕ) (hk : 1 ≤ k) (P : (Eu u).toAffine.Point) (hP : Lev u k P) :
-    Lev u (k + 1) (P + P) := by
-  obtain ⟨x, y, h, A, B, hA, hB, rfl, hx⟩ := hP
-  have hB0 : (B : ℚ) ≠ 0 := by
-    intro h0
-    rw [Int.cast_eq_zero.mp h0] at hB
-    simp at hB
-  let q : ℤ := 4 ^ k * B
-  have hqe : Even q := by
-    apply Even.mul_right
-    exact Even.pow_of_ne_zero (by decide) (by omega)
-  have hq : (q : ℚ) = 4 ^ k * B := by simp [q]
-  have hq0 : (q : ℚ) ≠ 0 := by rw [hq]; positivity
-  rw [← hq] at hx
-  let D : ℤ := A ^ 3 + q * (u * A * q + u ^ 2 * q ^ 2)
-  have hD : Odd D := hA.pow.add_even (hqe.mul_right _)
-  have hDne : (D : ℚ) ≠ 0 := by
-    intro h0
-    rw [Int.cast_eq_zero.mp h0] at hD
-    simp at hD
-  let A' : ℤ := A ^ 4 + q * (-2 * u * A ^ 2 * q - 8 * u ^ 2 * A * q ^ 2 + u ^ 2 * q ^ 3)
-  have hA' : Odd A' := hA.pow.add_even (hqe.mul_right _)
-  have hyy := Eu_eq u x y h
-  have hD2 : y ^ 2 * (q : ℚ) ^ 3 = D := by
-    rw [hyy]
-    simp only [D]
-    push_cast
-    rw [← hx]
-    ring
-  have hy : y ≠ 0 := by
-    intro h0
-    apply hDne
-    rw [← hD2, h0]
-    ring
-  obtain ⟨x', y', h', hadd, hx'⟩ := dbl u x y h hy
-  refine ⟨x', y', h', A', B * D, hA', hB.mul hD, hadd, ?_⟩
-  have e1 : (4 : ℚ) ^ (k + 1) * ((B * D : ℤ) : ℚ) = 4 * q * D := by
-    rw [hq]; push_cast; ring
-  rw [e1, ← hD2]
-  have e2 : x' * (4 * q * (y ^ 2 * (q : ℚ) ^ 3)) = (x' * (4 * y ^ 2)) * (q : ℚ) ^ 4 := by ring
-  rw [e2, hx', hyy]
-  simp only [A']
-  push_cast
-  rw [← hx]
-  ring
-
-lemma lev_iter (u : ℤ) (P : (Eu u).toAffine.Point) (hP : Lev u 1 P) (n : ℕ) :
-    Lev u (n + 1) ((2 ^ n) • P) := by
-  induction n with
+lemma good_pow (B : ℤ) (P : (C B).toAffine.Point) (hP : Good B 0 P) (k : ℕ) :
+    Good B k (2 ^ k • P) := by
+  induction k with
   | zero => simpa using hP
   | succ n ih =>
-    have := lev_step u (n + 1) (by omega) _ ih
-    rwa [← two_nsmul, smul_smul, ← pow_succ'] at this
+    have := good_double B n _ ih
+    rwa [← two_nsmul, ← mul_nsmul, ← pow_succ] at this
 
-lemma lev_unique (u : ℤ) (k l : ℕ) (hkl : k < l) (P : (Eu u).toAffine.Point)
-    (h1 : Lev u k P) (h2 : Lev u l P) : False := by
-  obtain ⟨x, y, h, A, B, hA, hB, hP, hx⟩ := h1
-  obtain ⟨x', y', h', A', B', hA', hB', hP', hx'⟩ := h2
-  rw [hP] at hP'
-  obtain ⟨rfl, rfl⟩ : x = x' ∧ y = y' := by simpa using hP'
+lemma good_lt (B : ℤ) (P : (C B).toAffine.Point) (k l : ℕ) (hkl : k < l) (h1 : Good B k P)
+    (h2 : Good B l P) : False := by
+  obtain ⟨x, y, h, u, w, rfl, hu, hw, hx⟩ := h1
+  obtain ⟨x', y', h', u', w', he, hu', hw', hx'⟩ := h2
+  obtain ⟨rfl, rfl⟩ := (Point.some.injEq ..).mp he
   obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_lt hkl
-  have e : (A : ℚ) * (4 ^ (m + 1) * B') = A' * B := by
+  have : ((u * (4 ^ (m + 1) * w') : ℤ) : ℚ) = ((u' * w : ℤ) : ℚ) := by
+    push_cast
     rw [← hx, ← hx']
     ring
-  have e' : A * (4 ^ (m + 1) * B') = A' * B := by exact_mod_cast e
-  have hodd : Odd (A' * B) := hA'.mul hB
-  rw [← e', Int.odd_mul, Int.odd_mul] at hodd
-  have : ¬ Odd ((4 : ℤ) ^ (m + 1)) := by
-    rw [Int.not_odd_iff_even]
-    exact Even.pow_of_ne_zero (by decide) (by omega)
-  exact this hodd.2.1
+  have h3 := Int.cast_injective this
+  have h4 : Odd (u' * w) := hu'.mul hw
+  rw [← h3, ← Int.not_even_iff_odd] at h4
+  exact h4 ⟨u * (4 ^ m * 2 * w'), by ring⟩
 
-lemma not_fin (u : ℤ) (P : (Eu u).toAffine.Point) (hP : Lev u 1 P) : ¬ IsOfFinAddOrder P := by
-  intro hfin
-  have hinj : Function.Injective fun n : ℕ => (2 ^ n) • P := by
-    intro a b hab
-    have hab' : (2 ^ a) • P = (2 ^ b) • P := hab
-    by_contra hne
-    rcases Nat.lt_or_gt_of_ne hne with hlt | hlt
-    · exact lev_unique u _ _ (Nat.succ_lt_succ hlt) _ (lev_iter u P hP a)
-        (hab' ▸ lev_iter u P hP b)
-    · exact lev_unique u _ _ (Nat.succ_lt_succ hlt) _ (lev_iter u P hP b)
-        (hab' ▸ lev_iter u P hP a)
-  have hf : (Set.range fun n : ℕ => (2 ^ n) • P).Finite := by
-    refine (hfin.finite_multiples).subset ?_
-    rintro _ ⟨n, rfl⟩
-    exact ⟨2 ^ n, rfl⟩
-  exact Set.infinite_range_of_injective hinj hf
+lemma rank_pos_C (B : ℤ) : 1 ≤ Module.rank ℤ (C B).toAffine.Point := by
+  rw [Cardinal.one_le_iff_ne_zero, Ne, rank_eq_zero_iff]
+  intro H
+  have hns : (C B).toAffine.Nonsingular (1/4) (1/8) := by
+    rw [Affine.nonsingular_iff, Affine.equation_iff]
+    simp only [C]
+    refine ⟨by ring, Or.inr (by norm_num)⟩
+  obtain ⟨a, ha, hP⟩ := H (Point.some _ _ hns)
+  have hg : Good B 0 (Point.some _ _ hns) :=
+    ⟨_, _, hns, 1, 1, rfl, by decide, by decide, by norm_num⟩
+  have hf : IsOfFinAddOrder (Point.some _ _ hns) := isOfFinAddOrder_iff_zsmul_eq_zero.2 ⟨a, ha, hP⟩
+  have hfin := finite_multiples.2 hf
+  have hinj : Function.Injective (fun k : ℕ => 2 ^ k • Point.some _ _ hns) := by
+    intro k l hkl
+    have h1 := good_pow B _ hg k
+    have h2 := good_pow B _ hg l
+    simp only at hkl
+    rcases lt_trichotomy k l with h | h | h
+    · rw [hkl] at h1
+      exact (good_lt B _ k l h h1 h2).elim
+    · exact h
+    · rw [hkl] at h1
+      exact (good_lt B _ l k h h2 h1).elim
+  refine (Set.infinite_range_of_injective hinj) (hfin.subset ?_)
+  rintro _ ⟨k, rfl⟩
+  exact ⟨2 ^ k, rfl⟩
 
-lemma one_le_rank (u : ℤ) (hu : 0 < u) : 1 ≤ Module.rank ℤ (Eu u).toAffine.Point := by
-  have huq : (0 : ℚ) < u := Int.cast_pos.mpr hu
-  have hΔ : (Eu u).toAffine.Δ ≠ 0 := by
-    change (Eu u).Δ ≠ 0
-    rw [Eu_delta]
-    have : (0 : ℚ) < 4 + 27 * u := by positivity
-    have h3 : (u : ℚ) ^ 3 ≠ 0 := by positivity
-    exact mul_ne_zero (mul_ne_zero (by norm_num) h3) this.ne'
-  have heq : (Eu u).toAffine.Equation (1 / 4) (1 / 8 + u) := by
-    rw [WeierstrassCurve.Affine.equation_iff]
-    simp only [Eu]
-    ring
-  have hns := (WeierstrassCurve.Affine.equation_iff_nonsingular_of_Δ_ne_zero hΔ).mp heq
-  have hlev : Lev u 1 (WeierstrassCurve.Affine.Point.some _ _ hns) :=
-    ⟨_, _, hns, 1, 1, odd_one, odd_one, rfl, by norm_num⟩
-  have hnf := not_fin u _ hlev
-  rw [Module.one_le_rank_iff]
-  refine ⟨LinearMap.toSpanSingleton ℤ _ (WeierstrassCurve.Affine.Point.some _ _ hns), ?_⟩
-  rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
-  intro m hm
-  rw [LinearMap.toSpanSingleton_apply] at hm
-  by_contra hm0
-  exact hnf (isOfFinAddOrder_iff_zsmul_eq_zero.mpr ⟨m, hm0, hm⟩)
+lemma ne27 (B : ℤ) : (256 * B - 27 : ℚ) ≠ 0 := by
+  intro h
+  have : (256 * B - 27 : ℤ) = 0 := by exact_mod_cast h
+  omega
 
-lemma inf : {j : ℚ | ∃ (E : WeierstrassCurve ℚ) (_ : E.IsElliptic),
-      E.j = j ∧ 1 ≤ Module.rank ℤ E.toAffine.Point}.Infinite := by
-  let f : ℕ → ℚ := fun n => 6912 / (4 + 27 * ((n : ℚ) + 1))
-  have hf : Function.Injective f := by
-    intro a b hab
-    simp only [f] at hab
-    have ha : (4 + 27 * ((a : ℚ) + 1)) ≠ 0 := by positivity
-    have hb : (4 + 27 * ((b : ℚ) + 1)) ≠ 0 := by positivity
-    rw [div_eq_div_iff ha hb] at hab
-    have : (a : ℚ) = b := by linarith
-    exact_mod_cast this
-  refine Set.infinite_of_injective_forall_mem hf fun n => ?_
-  have hu : (0 : ℤ) < (n : ℤ) + 1 := by positivity
-  have hn : ((((n : ℤ) + 1 : ℤ)) : ℚ) = (n : ℚ) + 1 := by push_cast; ring
-  have hp : ((n : ℚ) + 1) ≠ 0 := by positivity
-  have hq : (4 + 27 * ((n : ℚ) + 1)) ≠ 0 := by positivity
-  have hE : (Eu ((n : ℤ) + 1)).IsElliptic := by
-    refine ⟨?_⟩
-    rw [Eu_delta, hn, isUnit_iff_ne_zero]
-    exact mul_ne_zero (mul_ne_zero (by norm_num) (pow_ne_zero 3 hp)) hq
-  refine ⟨Eu ((n : ℤ) + 1), hE, ?_, one_le_rank _ hu⟩
-  rw [WeierstrassCurve.j, Units.val_inv_eq_inv_val, WeierstrassCurve.coe_Δ', Eu_delta, Eu_c4, hn]
-  simp only [f]
+lemma disc (B : ℤ) : (C B).Δ = 16 * B ^ 2 * (256 * B - 27) := by
+  simp only [WeierstrassCurve.Δ, C, b₂, b₄, b₆, b₈]
+  ring
+
+lemma ell (B : ℤ) (hB : B ≠ 0) : (C B).IsElliptic := by
+  constructor
+  rw [disc, isUnit_iff_ne_zero]
+  have : (B : ℚ) ≠ 0 := by exact_mod_cast hB
+  exact mul_ne_zero (by positivity) (ne27 B)
+
+lemma j_eq (B : ℤ) (hB : B ≠ 0) [(C B).IsElliptic] :
+    (C B).j = 1728 * 256 * B / (256 * B - 27) := by
+  have h1 : (B : ℚ) ≠ 0 := by exact_mod_cast hB
+  have h2 := ne27 B
+  rw [WeierstrassCurve.j, Units.val_inv_eq_inv_val, coe_Δ', disc]
+  simp only [c₄, C, b₂, b₄]
   field_simp
-  norm_num
+  ring
 
-end OMAaux292426
+lemma inf_j : {j : ℚ | ∃ (E : WeierstrassCurve ℚ) (_ : E.IsElliptic),
+      E.j = j ∧ 1 ≤ Module.rank ℤ E.toAffine.Point}.Infinite := by
+  have hinj : Function.Injective
+      (fun n : ℕ => (1728 * 256 * ((n + 1 : ℤ) : ℚ) / (256 * ((n + 1 : ℤ) : ℚ) - 27))) := by
+    intro m n h
+    have h1 := ne27 (m + 1)
+    have h2 := ne27 (n + 1)
+    simp only at h
+    rw [div_eq_div_iff h1 h2] at h
+    push_cast at h
+    have : (m : ℚ) = n := by linarith
+    exact_mod_cast this
+  refine (Set.infinite_range_of_injective hinj).mono ?_
+  rintro _ ⟨n, rfl⟩
+  have h0 : (n + 1 : ℤ) ≠ 0 := by omega
+  haveI := ell _ h0
+  exact ⟨C (n + 1), this, j_eq _ h0, rank_pos_C _⟩
 
-open OMAaux292426 in
+end OMA_Helpers
+
 theorem OMA.solution : type_of% @OMA.S_mo_292426.main := by
   have h1 : ∀ (E : WeierstrassCurve ℚ) (g : ℕ),
-      powerRank E g = g * Module.rank ℤ E.toAffine.Point := fun E g => rank_pow _ g
+      OMA.S_mo_292426.powerRank E g = g * Module.rank ℤ E.toAffine.Point :=
+    fun E g => OMA_Helpers.rank_pow _ g
   have h3 : ∀ g : ℕ, {j : ℚ | ∃ (E : WeierstrassCurve ℚ) (_ : E.IsElliptic),
-      E.j = j ∧ (g : Cardinal) ≤ powerRank E g}.Infinite := by
+      E.j = j ∧ (g : Cardinal) ≤ OMA.S_mo_292426.powerRank E g}.Infinite := by
     intro g
-    refine inf.mono ?_
+    refine OMA_Helpers.inf_j.mono ?_
     rintro j ⟨E, hE, hj, hr⟩
     refine ⟨E, hE, hj, ?_⟩
     rw [h1]
     exact le_mul_of_one_le_right zero_le hr
-  refine ⟨h1, inf, h3, fun g N hfin => ?_⟩
+  refine ⟨h1, OMA_Helpers.inf_j, h3, ?_⟩
+  intro g N hfin
   by_contra hlt
   refine h3 g (hfin.subset ?_)
   rintro j ⟨E, hE, hj, hr⟩
-  exact ⟨E, hE, hj, lt_of_lt_of_le (Nat.cast_lt.mpr (not_le.mp hlt)) hr⟩
+  exact ⟨E, hE, hj, lt_of_lt_of_le (by exact_mod_cast not_le.1 hlt) hr⟩

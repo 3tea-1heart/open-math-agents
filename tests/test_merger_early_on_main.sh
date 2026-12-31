@@ -95,33 +95,38 @@ grep -q '^      (( ! ${EARLY_ON_MAIN:-0} )) || GMRC=2$' "$v"
 grep -A2 '^        if (( ${EARLY_ON_MAIN:-0} )); then$' "$v" | grep -q 'elif GM="$(gitmerge)"'
 # The early answer still has to distinguish another author's landing from our own.
 sed -n '/^      if \[ "\$MERGED" = 0 \] && \[ "\$GMRC" = 2 \]; then$/,/^      fi$/p' "$v" > "$D/landing.sh"
+sed -n '/^refused_at() {/,/^}/p' "$v" > "$D/refused.sh"; grep -q '^refused_at() {' "$D/refused.sh"
 landing() (
   cd "$D"; rm -f rest
   fault=$1 EARLY_ON_MAIN=1 lint_main=$live GMRC=2 MERGED=0 PR=12 HEAD_SHA=$main FPATH=proofs/on.lean HEAD_GRAPH=graph
   own_landing_on() { return 0; }
   own_landing_rest() { touch rest; return 2; }
-  main_graph() { [[ $1 == "$live" && $fault != graph ]]; }
+  main_graph() { [[ ( $1 == "$live" || $fault == behind ) && $fault != graph ]]; }
   timeout() {
-    if [[ " $* " == *" ls-remote "* ]]; then printf '%s\trefs/heads/main\n' "$live"; return; fi
+    if [[ " $* " == *" ls-remote "* ]]; then
+      if [[ $fault == behind ]]; then printf '%040x\trefs/heads/main\n' 41; else printf '%s\trefs/heads/main\n' "$live"; fi; return
+    fi
     [[ " $* " == *" fetch "* && $fault != fetch ]]
   }
   git() {
     case " $* " in
       *" log "*)
-        if [[ $fault == other ]]; then echo "another PR"; return; fi
+        if [[ $fault == other || $fault == behind ]]; then echo "another PR"; return; fi
         printf '%s\t%s %s\tproof (#12)\n' "$live" "$main" "$HEAD_SHA"
         [[ $fault != log ]] ;;   # even partial output cannot authorize a verdict
+      *" ls-tree "*) ;;   # (that older main's tree is here, and does not list the file)
       *" diff "*)
         [[ $fault != diff ]] || return 128
         if [[ $fault == wrong_path ]]; then echo proofs/other.lean; else echo "$FPATH"; fi ;;
       *) return 128 ;;
     esac
   }
-  source "$D/landing.sh"
+  source "$D/refused.sh"; source "$D/landing.sh"
   echo "merged=$MERGED"
 )
 [[ $(landing ok) == *"merged=1" && $(landing other) == *"merged=0" ]]
-for error in diff wrong_path log graph fetch; do
+# (behind: Git names the main of a moment before, without the file: whose landing it was is not known yet)
+for error in diff wrong_path log graph fetch behind; do
   rc=0; landing "$error" > "$D/result" 2>&1 || rc=$?
   [[ $rc == 1 && -f $D/rest ]] || { echo "expected a retry for $error"; cat "$D/result"; exit 1; }
 done

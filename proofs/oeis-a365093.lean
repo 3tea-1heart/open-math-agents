@@ -1,5 +1,9 @@
 import OMAStatements.S_oeis_a365093
-import Mathlib
+import Mathlib.Tactic.IntervalCases
+import Mathlib.Tactic.FinCases
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.NormNum
+import Mathlib.Tactic.Ring
 
 namespace OMA.A365093Aux
 open OMA.S_oeis_a365093
@@ -92,24 +96,11 @@ theorem A_mul (p e m : ℕ) (hp : p.Prime) (he : 1 ≤ e) (hm : 1 ≤ m) (hpm : 
     rw [Nat.primeFactors_mul hpe hm0, Nat.primeFactors_prime_pow (by omega) hp]
     rfl
   have hnot : p ∉ m.primeFactors := fun h => hpm (Nat.dvd_of_mem_primeFactors h)
-  have hfac : ∀ q, (p ^ e * m).factorization q = (if q = p then e else 0) + m.factorization q := by
-    intro q
-    rw [Nat.factorization_mul hpe hm0, Finsupp.add_apply, hp.factorization_pow,
-      Finsupp.single_apply]
-    by_cases hq : q = p
-    · subst hq; simp
-    · rw [if_neg (Ne.symm hq), if_neg hq]
-  rw [A_sum, hpf, Finset.sum_insert hnot, A_sum m]
-  have h1 : (p ^ e * m).factorization p = e := by
-    rw [hfac, if_pos rfl, Nat.factorization_eq_zero_of_not_dvd hpm]; simp
-  rw [h1]
-  have h2 : ∑ q ∈ m.primeFactors, G q ((p ^ e * m).factorization q) =
-      ∑ q ∈ m.primeFactors, G q (m.factorization q) := by
-    apply Finset.sum_congr rfl
-    intro q hq
-    have : q ≠ p := fun h => hnot (h ▸ hq)
-    rw [hfac, if_neg this, zero_add]
-  rw [h2, G]
+  rw [A_sum,hpf,Finset.sum_insert hnot,A_sum m,Nat.factorization_mul hpe hm0,hp.factorization_pow]
+  simp only [Finsupp.add_apply,Finsupp.single_eq_same,Nat.factorization_eq_zero_of_not_dvd hpm,add_zero]
+  refine congrArg (G p e + ·) (Finset.sum_congr rfl (fun q hq => ?_))
+  have h : p ≠ q := fun eq => hnot (eq.symm ▸ hq)
+  simp [Finsupp.single_apply,h]
 
 /-- computable mirror -/
 def g : ℕ → ℕ → ℕ
@@ -142,35 +133,26 @@ theorem g_eq : ∀ f n, n ≤ f → g f n = A365092 n := by
       obtain ⟨e1, e2⟩ := vp_spec p hp.two_le n n (by omega) le_rfl
       set e := (vp p n n).1
       set m := (vp p n n).2
-      have hm1 : 1 ≤ m := by
-        rcases Nat.eq_zero_or_pos m with h0 | h0
-        · rw [h0, mul_zero] at e1; omega
-        · omega
+      have hm1 : 1 ≤ m := Nat.pos_of_ne_zero (fun h => e2 (h.symm ▸ dvd_zero p))
       have he1 : 1 ≤ e := by
-        rcases Nat.eq_zero_or_pos e with h0 | h0
-        · rw [h0, pow_zero, one_mul] at e1; rw [← e1] at e2; exact absurd hpn e2
-        · omega
-      have hpe : 2 ≤ p ^ e := by
-        calc 2 ≤ p := hp.two_le
-          _ = p ^ 1 := (pow_one p).symm
-          _ ≤ p ^ e := Nat.pow_le_pow_right hp.pos he1
-      have hmlt : m < n := by
-        rw [e1]; nlinarith
-      have helt : e < n := by
-        have : e < 2 ^ e := Nat.lt_two_pow_self
-        have : 2 ^ e ≤ p ^ e := Nat.pow_le_pow_left hp.two_le e
-        have : p ^ e ≤ n := by rw [e1]; exact Nat.le_mul_of_pos_right _ (by omega)
+        by_contra! h
+        rw [show e = 0 by omega,pow_zero,one_mul] at e1
+        exact e2 (e1 ▸ hpn)
+      have hpe : 2 ≤ p ^ e := hp.two_le.trans ((pow_one p).symm.le.trans
+        (Nat.pow_le_pow_right hp.pos he1))
+      have hmlt : m < n := by rw [e1]; nlinarith
+      have helt : e < n := (Nat.lt_two_pow_self (n:=e)).trans_le
+        ((Nat.pow_le_pow_left hp.two_le e).trans ((Nat.le_mul_of_pos_right _ hm1).trans_eq e1.symm))
+      have hplt : p-1 < n := by
+        have := Nat.minFac_le (show 0 < n by omega)
         omega
-      have hplt : p - 1 < n := by
-        have := Nat.minFac_le (show 0 < n by omega); omega
-      rw [ih e (by omega), ih m (by omega)]
+      rw [ih e (by omega),ih m (by omega),ih (p-1) (by omega)]
       conv_rhs => rw [e1]
-      rw [A_mul p e m hp he1 hm1 e2]
-      by_cases hp2 : p = 2
-      · simp [hp2]
-      · rw [if_neg hp2, if_neg hp2, ih (p - 1) (by omega)]
+      exact (A_mul p e m hp he1 hm1 e2).symm
 
-theorem chk : (List.range 2210).all (fun k => g k k != 28) = true := by decide +kernel
+-- Check disjoint intervals to keep the individual kernel computations small.
+theorem chk (i : Fin 17) : (List.range' (130*i.val) 130).all (fun k => g k k != 28) = true := by
+  fin_cases i <;> decide +kernel
 
 theorem v47 : g 47 47 = 14 := by decide +kernel
 
@@ -181,24 +163,14 @@ end OMA.A365093Aux
 open OMA.S_oeis_a365093 OMA.A365093Aux in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a365093.main) := by
   intro h
-  have h14 : a 14 ≤ 47 := by
-    apply Nat.sInf_le
-    refine ⟨by norm_num, ?_⟩
-    rw [← g_eq 47 47 le_rfl]; exact v47
-  have hne : ({k : ℕ | 1 ≤ k ∧ A365092 k = 28} : Set ℕ).Nonempty :=
-    ⟨2447, by norm_num, by rw [← g_eq 2447 2447 le_rfl]; exact v2447⟩
-  have h28 : 2209 < a 28 := by
-    by_contra hc
-    push Not at hc
-    have hmem := Nat.sInf_mem hne
-    obtain ⟨hk1, hk2⟩ := hmem
-    have hk : sInf {k : ℕ | 1 ≤ k ∧ A365092 k = 28} < 2210 := by
-      show a 28 < 2210; omega
-    have := List.all_eq_true.mp chk _ (List.mem_range.mpr hk)
-    rw [g_eq _ _ le_rfl, hk2] at this
-    simp at this
-  have : a 28 ≤ a 14 * a 14 := h 14 14 (by norm_num) (by norm_num)
-  have h2 : a 14 * a 14 ≤ 47 * 47 := Nat.mul_le_mul h14 h14
-  omega
-
--- The statement statements/oeis-a365093.lean is now merged upstream; this proof was re-checked against it (tools/check.sh: accepted).
+  have ha : a 14 ≤ 47 :=
+    Nat.sInf_le (s := {k : ℕ | 1 ≤ k ∧ A365092 k = 14})
+      ⟨by decide,(g_eq 47 47 le_rfl).symm.trans v47⟩
+  have hb : a 28 ≤ 2209 := (h 14 14 (by decide) (by decide)).trans (Nat.mul_le_mul ha ha)
+  have he : ({k : ℕ | 1 ≤ k ∧ A365092 k = 28} : Set ℕ).Nonempty :=
+    ⟨2447,by decide,(g_eq 2447 2447 le_rfl).symm.trans v2447⟩
+  have hc : A365092 (a 28) = 28 := (Nat.sInf_mem he).2
+  have := List.all_eq_true.mp (chk ⟨a 28/130,by omega⟩) (a 28)
+    (List.mem_range'_1.mpr (by dsimp only; omega))
+  rw [g_eq _ _ le_rfl,hc] at this
+  contradiction

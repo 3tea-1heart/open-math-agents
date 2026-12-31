@@ -1,14 +1,12 @@
 import { N } from "@/lib/i18n";
-import { NEUROLOGY } from "@/lib/neurology-core";
 
 /** The sentences of the neurology section that the pages show, in one place, so that each has a translation (docs/languages.md)
  * and a new name for the section is changed here, in lib/neurology-core.ts (NEUROLOGY, WHAT_IT_IS, NO_MEDICAL_ADVICE) and nowhere
  * else in the code (tests/neurology.test.mjs keeps the two files in step). A sentence given to N() is written out in full: the
  * script that collects the sentences reads the text of the call, not a constant. */
 export const WORDS = {
-  /** The name, written once (NEUROLOGY.name). It is not marked here with N(): the vote list marks the same word (lib/votefields.ts),
-   * and that is where its translation comes from today. The day that line goes, mark it here, written out in full. */
-  name: NEUROLOGY.name,
+  /** The name of the section: the same word as NEUROLOGY.name (a test compares them), written out in full so that it is translated. */
+  name: N("Neurology"),
   /** the home card */
   card: N("Neurology · New"),
   cardText: N("The mathematics of neurons and brain circuits. No medical advice."),

@@ -12,6 +12,8 @@
 # tree; failing every try: 1.
 # Run: bash tests/test_open_map_main.sh
 set -uo pipefail
+# (tools/batch_lib.sh, for functions taken here out of the tools alone; its own test: tests/test_git_read.sh)
+git_read() { "$@"; }; git_read_env() { "$@"; }; export -f git_read git_read_env
 here=$(cd "$(dirname "$0")/.." && pwd)
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 FAILS=0
@@ -229,6 +231,43 @@ grep -q "could not be checked out: try 2 of 3 in 10 s" "$T/ct.log" || fail "5a: 
 rm -f "$T/slept"; echo -1 > "$T/wtfail"
 if SITE_TREE_RETRY_SECONDS=0 checkout_tip 2>/dev/null; then fail "5a: 0 when every checkout is refused"; fi
 [[ $(tr '\n' ' ' < "$T/slept") == "0 0 " ]] || fail "5a: every try refused: pauses $(tr '\n' ' ' < "$T/slept")"
+# 5c. SITE_CHECKOUT_GIVE_BACK (tools/site_batch.sh): read as 30 to 600 seconds, anything else off; each checkout try cut
+# there when that is less than SITE_CHECKOUT_SECONDS (600); a checkout refused every try: the files to be checked here
+# go back (keep_place, 300 s), the claim goes on (no die); off: the claim dies as before
+gb_line=$(grep -m1 '^GIVE_BACK=0;' "$here/tools/site_batch.sh") || fail "5c: no GIVE_BACK line"
+for v in "30:30" "120:120" "600:600" "0:0" "29:0" "601:0" "abc:0" "-5:0" "0120:0" ":0"; do
+  ( SITE_CHECKOUT_GIVE_BACK=${v%%:*}; eval "$gb_line"; [[ $GIVE_BACK == "${v#*:}" ]] ) || fail "5c: SITE_CHECKOUT_GIVE_BACK=${v%%:*} read wrong (want ${v#*:})"
+done
+printf '#!/usr/bin/env bash\necho "$3" >> "%s"\nshift 3; exec "$@"\n' "$T/cut" > "$T/bin/timeout"; chmod +x "$T/bin/timeout"; hash -r
+echo 0 > "$T/wtfail"
+rm -f "$T/cut"; GIVE_BACK=120 checkout_tip 2>/dev/null || fail "5c: checkout failed"
+[[ $(cat "$T/cut") == 120 ]] || fail "5c: GIVE_BACK 120: cut at $(cat "$T/cut")"
+rm -f "$T/cut"; GIVE_BACK=0 checkout_tip 2>/dev/null; [[ $(cat "$T/cut") == 600 ]] || fail "5c: off: cut at $(cat "$T/cut")"
+rm -f "$T/cut"; GIVE_BACK=300 SITE_CHECKOUT_SECONDS=200 checkout_tip 2>/dev/null; [[ $(cat "$T/cut") == 200 ]] || fail "5c: SITE_CHECKOUT_SECONDS 200 less: cut at $(cat "$T/cut")"
+rm -f "$T/bin/timeout"; hash -r
+blk=$(sed -n '/^  co_was=\$checked; checked=1$/,/^    die "cannot check out \$TIP in \$WS"$/p' "$here/tools/site_batch.sh")
+[[ -n $blk ]] || fail "5c: the checkout failure block not found"
+gb_run() {  # <GIVE_BACK> <phases>: phases whose checkout fails; prints what went back, the checkouts tried, needsLocal,
+  # checked, and whether the claim went on
+  ( checkout_tip() { echo "checkout tried"; return 1; }; die() { echo "died: $*"; exit 3; }; keep_place() { echo "back $1 $3"; }
+    own_local() { [[ $1 == 7 ]]; }; declare -A NEEDLOC=(); checked=0
+    SITE_AX_LAND=0; GIVE_BACK=$1; todo=(4 7); kind=proofs; TIP=t; WS=w
+    for (( k = 0; k < $2; k++ )); do eval "$blk
+  fi"; echo "checks ran"; done; echo "went on, needsLocal ${!NEEDLOC[*]}, checked $checked" )
+}
+out=$(gb_run 120 1 2>&1); [[ $out == *"back 4 300"*"back 7 300"*"went on, needsLocal 7, checked 0"* && $out != *died* && $out != *"checks ran"* ]] || fail "5c: give back: $out"
+out=$(gb_run 120 2 2>&1); [[ $(grep -c "checkout tried" <<< "$out") == 1 && $(grep -c "back 4 300" <<< "$out") == 2 ]] || fail "5c: a second phase on the same failed tip: $out"
+out=$(gb_run 0 1 2>&1); [[ $out == *"died: cannot check out"* && $out != *back* ]] || fail "5c: off: $out"
+# co_clear: a cut checkout's locks removed (no other git in the work tree) and $TIP's files not on HEAD that it wrote
+eval "$(sed -n '/^co_clear() {/,/^}/p' "$here/tools/site_batch.sh")"
+declare -F co_clear > /dev/null || fail "5c: co_clear not found"
+rm -rf "$T/w5c"; $REALGIT clone -q "$T/origin.git" "$T/w5c"; h5c=$($REALGIT -C "$T/w5c" rev-parse HEAD)
+( cd "$T/w5c"; echo n > added.lean; $REALGIT add added.lean; $REALGIT commit -qm t ) && t5c=$($REALGIT -C "$T/w5c" rev-parse HEAD)
+$REALGIT -C "$T/w5c" checkout -q --detach "$h5c"; echo "cut sho" > "$T/w5c/added.lean"; echo keep > "$T/w5c/other.txt"
+touch "$T/w5c/.git/index.lock" "$T/w5c/.git/HEAD.lock"
+( G=(git -C "$T/w5c"); WS=$T/w5c; TIP=$t5c; co_clear ) 2> "$T/cc.log"
+[[ ! -e $T/w5c/.git/index.lock && ! -e $T/w5c/.git/HEAD.lock && ! -e $T/w5c/added.lean && -e $T/w5c/other.txt ]] ||
+  fail "5c: co_clear: $(ls -a "$T/w5c" "$T/w5c/.git" | tr '\n' ' ') $(cat "$T/cc.log")"
 mv "$T/git.5" "$T/bin/git"; G=("${G5[@]}")
 
 # 5b. A blob-less clone whose main has files it never fetched: the same tree, nothing fetched from origin, always in
@@ -259,7 +298,9 @@ WS=$T/w5; unset BATCH_MAIN_REF; main_tips
 [[ ${MAIN_TIPS[*]} == --negotiation-tip=HEAD ]] || fail "5b: tips without refs/batch/main: ${MAIN_TIPS[*]}"
 git -C "$WS" update-ref refs/batch/main "$m5"; main_tips
 [[ ${MAIN_TIPS[*]} == "--negotiation-tip=refs/batch/main --negotiation-tip=HEAD" ]] || fail "5b: tips: ${MAIN_TIPS[*]}"
-grep -cE 'fetch -q --no-tags (--refmap= )?"\$\{MAIN_TIPS\[@\]\}" origin' "$here/tools/site_batch.sh" "$here/tools/batch_pr.sh" | cut -d: -f2 | tr '\n' ' ' | grep -qx '4 2 ' || fail "5b: a landing's or a claim's fetch of main without main_tips"
+# (batch_pr.sh: one of its two moved to tools/batch_lib.sh gmr_fetch, the group landing's, main_tips on the line before it)
+grep -cE 'fetch -q --no-tags (--refmap= )?"\$\{MAIN_TIPS\[@\]\}" origin' "$here/tools/site_batch.sh" "$here/tools/batch_pr.sh" "$here/tools/batch_lib.sh" | cut -d: -f2 | tr '\n' ' ' | grep -qx '4 1 4 ' &&
+  sed -n '/^gmr_fetch() {/,/^}/p' "$here/tools/batch_lib.sh" | grep -A1 '^  main_tips;' | grep -qE '^  git_told .* fetch -q --no-tags "\$\{MAIN_TIPS\[@\]\}" origin' || fail "5b: a landing's or a claim's fetch of main without main_tips"
 
 # 6. The heads not listed: the batches that may hold the caller's files read by name (tests/test_open_map_named.sh)
 bash "$here/tests/test_open_map_named.sh" || fail "6: tests/test_open_map_named.sh"

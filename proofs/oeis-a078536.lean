@@ -56,18 +56,12 @@ lemma b_sub_step (B : ℕ) (hB : 0 < B) (d N : ℕ) (hN : B ^ (d + 1) ≤ N) :
 
 lemma c_step (B : ℕ) (hB : 0 < B) (d q : ℕ) :
     c B (d + 1) (q + 1) = c B (d + 1) q + c B d (B * (q + 1)) := by
-  have hle : B ^ (d + 1) ≤ B ^ (d + 1) * (q + 1) :=
-    Nat.le_mul_of_pos_right _ (Nat.succ_pos q)
-  have h := b_sub_step B hB d (B ^ (d + 1) * (q + 1)) hle
-  have hsub : B ^ (d + 1) * (q + 1) - B ^ (d + 1) = B ^ (d + 1) * q := by
-    rw [Nat.mul_add, mul_one, Nat.add_sub_cancel]
-  have h4 : B ^ (d + 1) * (q + 1) = B ^ d * (B * (q + 1)) := by
-    rw [pow_succ]; ring
-  rw [hsub] at h
-  have h' : c B (d + 1) (q + 1) - c B (d + 1) q = c B d (B * (q + 1)) := by
-    simpa only [c, h4] using h
-  linarith
-
+  have h := b_sub_step B hB d (B ^ (d + 1) * (q + 1))
+    (Nat.le_mul_of_pos_right _ (Nat.succ_pos q))
+  rw [show B ^ (d + 1) * (q + 1) - B ^ (d + 1) = B ^ (d + 1) * q by
+    rw [Nat.mul_add, mul_one, Nat.add_sub_cancel]] at h
+  rw [← sub_eq_iff_eq_add']
+  simpa only [c, pow_succ, mul_assoc] using h
 
 lemma c_conv (B : ℕ) (hB : 0 < B) : ∀ (d : ℕ) (u v : ℕ), 1 ≤ u → 1 ≤ v →
     ∑ r ∈ Finset.range (d + 1), c B (d - r) (u * B ^ r - 1) * c B r (v - 1) = c B d (u + v - 1) := by
@@ -84,18 +78,11 @@ lemma c_conv (B : ℕ) (hB : 0 < B) : ∀ (d : ℕ) (u v : ℕ), 1 ≤ u → 1 �
       intro w hw
       rw [Finset.sum_range_succ']
       simp only [pow_zero, mul_one, Nat.sub_zero]
-      have hshift : ∑ r ∈ Finset.range (d + 1), c B (d + 1 - (r + 1)) (w * B ^ (r + 1) - 1) =
-          ∑ r ∈ Finset.range (d + 1), c B (d - r) ((B * w) * B ^ r - 1) * c B r (1 - 1) := by
-        refine Finset.sum_congr rfl fun r _ => ?_
-        simp only [Nat.sub_self, c_zero_right B, mul_one, Nat.succ_sub_succ_eq_sub]
-        congr 2; rw [pow_succ']; ring
-      rw [hshift, ihd (B * w) 1 (by have := Nat.mul_pos hB (show 0 < w by omega); omega) (by omega)]
-      have hstep := c_step B hB d (w - 1)
-      have hw1 : w - 1 + 1 = w := by omega
-      rw [hw1] at hstep
-      have h4w : B * w + 1 - 1 = B * w := by omega
-      rw [h4w]
-      linarith
+      have h := ihd (B * w) 1 (Nat.mul_pos hB hw) le_rfl
+      simp only [Nat.sub_self, c_zero_right B, mul_one, Nat.add_sub_cancel] at h
+      simp only [Nat.succ_sub_succ_eq_sub,
+        show ∀ r, w * B ^ (r + 1) = B * w * B ^ r by intro r; rw [pow_succ']; ring, h]
+      simpa only [Nat.sub_add_cancel hw, add_comm] using (c_step B hB d (w - 1)).symm
     -- Now induct on v >= 1!
     obtain ⟨v', rfl⟩ : ∃ v', v = v' + 1 := ⟨v - 1, by omega⟩
     induction v' with
@@ -109,20 +96,13 @@ lemma c_conv (B : ℕ) (hB : 0 < B) : ∀ (d : ℕ) (u v : ℕ), 1 ≤ u → 1 �
           c B d (B * (u + v' + 1)) := by
         rw [← Finset.sum_sub_distrib, Finset.sum_range_succ']
         simp only [c_zero_left B, mul_one, sub_self, add_zero]
-        have hterm : ∀ r ∈ Finset.range (d + 1),
-            c B (d + 1 - (r + 1)) (u * B ^ (r + 1) - 1) * c B (r + 1) (v' + 1) -
-            c B (d + 1 - (r + 1)) (u * B ^ (r + 1) - 1) * c B (r + 1) v' =
-            c B (d - r) ((B * u) * B ^ r - 1) * c B r ((B * (v' + 1) + 1) - 1) := by
-          intro r _
-          rw [Nat.succ_sub_succ_eq_sub, ← mul_sub]
-          have hst := c_step B hB r v'
-          have hsub : c B (r + 1) (v' + 1) - c B (r + 1) v' = c B r (B * (v' + 1)) := by linarith
-          rw [hsub, show u * B ^ (r + 1) = B * u * B ^ r by rw [pow_succ']; ring,
-            show B * (v' + 1) + 1 - 1 = B * (v' + 1) by omega]
-        rw [Finset.sum_congr rfl hterm, ihd (B * u) (B * (v' + 1) + 1) (by have := Nat.mul_pos hB (show 0 < u by omega); omega) (by omega)]
-        congr 1
-        rw [← Nat.add_assoc, Nat.add_sub_cancel]
-        ring
+        have h := ihd (B * u) (B * (v' + 1) + 1) (Nat.mul_pos hB hu) (by omega)
+        rw [← Nat.add_assoc, Nat.add_sub_cancel, Nat.add_sub_cancel,
+          show B * u + B * (v' + 1) = B * (u + v' + 1) by ring] at h
+        rw [← h]
+        refine Finset.sum_congr rfl fun r _ => ?_
+        rw [Nat.succ_sub_succ_eq_sub, ← mul_sub, c_step B hB r v', add_sub_cancel_left,
+          show u * B ^ (r + 1) = B * u * B ^ r by rw [pow_succ']; ring]
       have hstep := c_step B hB d (u + v')
       have ihv' := ihv (Nat.succ_pos v')
       have h1 : u + (v' + 1 + 1) - 1 = u + v' + 1 := by omega

@@ -1,6 +1,9 @@
 import OMAReductions.R_oeis_a182749_R3
 import Mathlib
 
+-- Credit: @xor2k for the original proof and all 147 Proth certificates.
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/686dce0d3ca4de441c9603f987aa58a6a43a9f95/proofs/oeis-a182749.R3.H2.lean (via LTS Wiki)
+-- Credit: @FransDevelopment for reconstructing the allocation from (p,m).
 namespace A182749Finite
 
 open OMA.S_oeis_a182749
@@ -137,24 +140,41 @@ private theorem base_card {factors : List (ℕ × ℕ)} (h : checkFactors factor
     rw [hcop.card_divisors_mul, ih htail, power_spec, ← ArithmeticFunction.sigma_zero_apply,
       ArithmeticFunction.sigma_zero_apply_prime_pow hp]
 
-/-- The prime-exponent pairs give a base with `m` divisors using the allocation
-of @FransDevelopment. The last three fields certify a prime
-`q = coefficient * 2 ^ (shift + 1) + 1` for the final factor `q ^ (p - 1)`. -/
+/-- All composite cofactors here are below 396 and coprime to 6.
+Try the possible prime divisors below 20, with the input as fallback. -/
+private def least (n : ℕ) : ℕ :=
+  ([5, 7, 11, 13, 17, 19].find? fun r => n % r == 0).getD n
+
+/-- Reconstruct the base from the index. In the off-diagonal case m
+has at most three prime factors with multiplicity. The base is on p
+alone, on two primes, or on three distinct primes. The generic check
+below verifies every factorization, so no completeness assumption
+about this reconstruction enters the proof. -/
+private def allocation (p m : ℕ) : List (ℕ × ℕ) :=
+  let a := least m
+  let b := m / a
+  let r := least b
+  let s := b / r
+  if b = 1 ∨ r = p ∧ (s = 1 ∨ s = p) then [(p, m-1)]
+  else if a ≠ p ∨ r = s then [(p, r-1), (r, m/r-1)]
+  else if s = 1 ∨ r = p then [(p, b-1), ((if r = p then s else r), p-1)]
+  else [(p, s-1), (r, r-1), (s, p-1)]
+
 private structure Row where
   p : ℕ
   m : ℕ
-  factors : List (ℕ × ℕ)
   coefficient : ℕ
   shift : ℕ
   witness : ℕ
 
 private def checkRow (row : Row) : Bool :=
   let n := row.p * row.m
-  let b := base row.factors
+  let fs := allocation row.p row.m
+  let b := base fs
   let q := row.coefficient * power 2 (row.shift + 1) + 1
   let W := b * power q (row.p - 1)
-  checkFactors row.factors &&
-    decide (0 < row.p ∧ n ∣ b ∧ divisorProduct row.factors = row.m ∧ b.Coprime q ∧
+  checkFactors fs &&
+    decide (0 < row.p ∧ n ∣ b ∧ divisorProduct fs = row.m ∧ b.Coprime q ∧
       0 < row.coefficient ∧ row.coefficient < power 2 (row.shift + 1) ∧
       powMod q row.witness (row.coefficient * power 2 row.shift) = q - 1 ∧
       power 10 (n - 1) ≤ W ∧ W < power 10 n)
@@ -169,179 +189,176 @@ private theorem checked_candidate {row : Row} (h : checkRow row = true) :
   exact ⟨_, candidate_of_prime_power_window hp rfl hd ((base_card hf).trans hc) hq hcop
     (by simpa only [power_spec] using hlo) (by simpa only [power_spec] using hhi)⟩
 
-private def diagonalRow (p coefficient shift witness : ℕ) : Row :=
-  ⟨p, p, [(p, p - 1)], coefficient, shift, witness⟩
-
-/-- Certificates for the indices `p * p`, using the base `p ^ (p - 1)`. -/
-private def diagonal : List Row := [
-  diagonalRow 5 61 11 3,
-  diagonalRow 7 455 14 3,
-  diagonalRow 11 43421 20 3,
-  diagonalRow 13 57339 26 5,
-  diagonalRow 17 107025 38 7,
-  diagonalRow 19 74809 45 3,
-  diagonalRow 23 75441 58 11,
-  diagonalRow 29 114159 77 5,
-  diagonalRow 31 83481 84 5,
-  diagonalRow 37 66935 104 3,
-  diagonalRow 41 73513 117 3,
-  diagonalRow 43 109473 123 11,
-  diagonalRow 47 122615 136 3,
-  diagonalRow 53 103391 156 3,
-  diagonalRow 59 88545 176 7,
-  diagonalRow 61 66901 183 3,
-  diagonalRow 67 116159 202 3,
-  diagonalRow 71 67689 216 7,
-  diagonalRow 73 101625 222 7,
-  diagonalRow 79 89751 242 7,
-  diagonalRow 83 104181 255 5,
-  diagonalRow 89 92641 275 3,
-  diagonalRow 97 126979 301 3,
-  diagonalRow 101 74493 315 7,
-  diagonalRow 103 113719 321 3,
-  diagonalRow 107 67615 335 3,
-  diagonalRow 109 102463 341 3,
-  diagonalRow 113 121137 354 5,
-  diagonalRow 127 76297 401 3,
-  diagonalRow 131 90329 414 3,
-  diagonalRow 137 82371 434 7,
-  diagonalRow 139 126815 440 3,
-  diagonalRow 149 68885 474 3,
-  diagonalRow 151 107403 480 5,
-  diagonalRow 157 97491 500 5,
-  diagonalRow 163 89601 520 5,
-  diagonalRow 167 106797 533 7,
-  diagonalRow 173 98083 553 3,
-  diagonalRow 179 90805 573 3,
-  diagonalRow 181 139713 579 13,
-  diagonalRow 191 77433 613 5,
-  diagonalRow 193 119661 619 5,
-  diagonalRow 197 71397 633 13,
-  diagonalRow 199 110415 639 13,
-  diagonalRow 211 94497 679 5,
-  diagonalRow 223 162647 718 3,
-  diagonalRow 227 97643 732 3,
-  diagonalRow 229 75697 739 3,
-  diagonalRow 233 90891 752 5,
-  diagonalRow 239 84249 772 7,
-  diagonalRow 241 131099 778 3,
-  diagonalRow 251 73295 812 3,
-  diagonalRow 257 136575 831 11,
-  diagonalRow 263 126807 851 5,
-  diagonalRow 269 118101 871 5,
-  diagonalRow 271 183169 877 3,
-  diagonalRow 277 171655 897 3,
-  diagonalRow 281 102811 911 3,
-  diagonalRow 283 79821 918 23,
-  diagonalRow 293 90283 951 3,
-  diagonalRow 307 244281 996 5,
-  diagonalRow 311 293289 1009 5,
-  diagonalRow 313 114489 1017 5,
-  diagonalRow 317 68773 1031 3,
-  diagonalRow 331 187301 1076 3,
-  diagonalRow 337 87397 1097 3,
-  diagonalRow 347 98877 1130 5,
-  diagonalRow 349 77103 1137 5,
-  diagonalRow 353 185439 1149 5,
-  diagonalRow 359 173713 1169 3,
-  diagonalRow 367 126929 1196 3,
-  diagonalRow 373 238275 1215 7,
-  diagonalRow 379 223291 1235 3,
-  diagonalRow 383 134805 1249 13,
-  diagonalRow 389 126627 1269 11
+/-- Each row records the index and a Proth certificate. The divisor data are derived. -/
+private def small : List Row := [
+  -- Diagonal indices.
+  ⟨5, 5, 61, 11, 3⟩,
+  ⟨7, 7, 455, 14, 3⟩,
+  ⟨11, 11, 43421, 20, 3⟩,
+  ⟨13, 13, 57339, 26, 5⟩,
+  ⟨17, 17, 107025, 38, 7⟩,
+  ⟨19, 19, 74809, 45, 3⟩,
+  ⟨23, 23, 75441, 58, 11⟩,
+  ⟨29, 29, 114159, 77, 5⟩,
+  ⟨31, 31, 83481, 84, 5⟩,
+  ⟨37, 37, 66935, 104, 3⟩,
+  ⟨41, 41, 73513, 117, 3⟩,
+  ⟨43, 43, 109473, 123, 11⟩,
+  ⟨47, 47, 122615, 136, 3⟩,
+  ⟨53, 53, 103391, 156, 3⟩,
+  ⟨59, 59, 88545, 176, 7⟩,
+  ⟨61, 61, 66901, 183, 3⟩,
+  ⟨67, 67, 116159, 202, 3⟩,
+  ⟨71, 71, 67689, 216, 7⟩,
+  ⟨73, 73, 101625, 222, 7⟩,
+  ⟨79, 79, 89751, 242, 7⟩,
+  ⟨83, 83, 104181, 255, 5⟩,
+  ⟨89, 89, 92641, 275, 3⟩,
+  ⟨97, 97, 126979, 301, 3⟩,
+  ⟨101, 101, 74493, 315, 7⟩,
+  ⟨103, 103, 113719, 321, 3⟩,
+  ⟨107, 107, 67615, 335, 3⟩,
+  ⟨109, 109, 102463, 341, 3⟩,
+  ⟨113, 113, 121137, 354, 5⟩,
+  ⟨127, 127, 76297, 401, 3⟩,
+  ⟨131, 131, 90329, 414, 3⟩,
+  ⟨137, 137, 82371, 434, 7⟩,
+  ⟨139, 139, 126815, 440, 3⟩,
+  ⟨149, 149, 68885, 474, 3⟩,
+  ⟨151, 151, 107403, 480, 5⟩,
+  ⟨157, 157, 97491, 500, 5⟩,
+  ⟨163, 163, 89601, 520, 5⟩,
+  ⟨167, 167, 106797, 533, 7⟩,
+  ⟨173, 173, 98083, 553, 3⟩,
+  ⟨179, 179, 90805, 573, 3⟩,
+  ⟨181, 181, 139713, 579, 13⟩,
+  ⟨191, 191, 77433, 613, 5⟩,
+  ⟨193, 193, 119661, 619, 5⟩,
+  ⟨197, 197, 71397, 633, 13⟩,
+  ⟨199, 199, 110415, 639, 13⟩
 ]
 
-/-- Certificates for the indices `p * m` with `p ≠ m`.
-Each factor pair lists a prime and its exponent in the base. -/
-private def offDiagonal : List Row := [
-  ⟨5, 25, [(5, 24)], 67799, 72, 3⟩,
-  ⟨5, 35, [(5, 6), (7, 4)], 38001, 122, 7⟩,
-  ⟨5, 49, [(5, 6), (7, 6)], 63329, 178, 3⟩,
-  ⟨5, 55, [(5, 10), (11, 4)], 40149, 202, 5⟩,
-  ⟨5, 65, [(5, 12), (13, 4)], 43731, 242, 7⟩,
-  ⟨5, 85, [(5, 16), (17, 4)], 55377, 322, 5⟩,
-  ⟨5, 95, [(5, 18), (19, 4)], 63477, 362, 5⟩,
-  ⟨5, 115, [(5, 22), (23, 4)], 43527, 443, 5⟩,
-  ⟨5, 121, [(5, 10), (11, 10)], 73605, 470, 13⟩,
-  ⟨5, 125, [(5, 124)], 39105, 430, 7⟩,
-  ⟨5, 145, [(5, 28), (29, 4)], 73417, 563, 3⟩,
-  ⟨5, 155, [(5, 30), (31, 4)], 44285, 604, 3⟩,
-  ⟨5, 169, [(5, 12), (13, 12)], 59775, 666, 7⟩,
-  ⟨5, 175, [(5, 34), (7, 4)], 40501, 687, 3⟩,
-  ⟨5, 185, [(5, 36), (37, 4)], 39735, 725, 11⟩,
-  ⟨5, 205, [(5, 40), (41, 4)], 59737, 805, 3⟩,
-  ⟨5, 215, [(5, 42), (43, 4)], 72963, 845, 5⟩,
-  ⟨5, 235, [(5, 46), (47, 4)], 54885, 926, 7⟩,
-  ⟨5, 245, [(5, 6), (7, 34)], 73571, 972, 3⟩,
-  ⟨5, 265, [(5, 52), (53, 4)], 51343, 1047, 3⟩,
-  ⟨5, 275, [(5, 54), (11, 4)], 40767, 1090, 5⟩,
-  ⟨5, 289, [(5, 16), (17, 16)], 49213, 1157, 3⟩,
-  ⟨5, 295, [(5, 58), (59, 4)], 48989, 1168, 3⟩,
-  ⟨5, 305, [(5, 60), (61, 4)], 61611, 1208, 5⟩,
-  ⟨5, 325, [(5, 64), (13, 4)], 59361, 1291, 5⟩,
-  ⟨5, 335, [(5, 66), (67, 4)], 59787, 1329, 17⟩,
-  ⟨5, 343, [(5, 6), (7, 48)], 39789, 1370, 5⟩,
-  ⟨5, 355, [(5, 70), (71, 4)], 46487, 1410, 3⟩,
-  ⟨5, 361, [(5, 18), (19, 18)], 52431, 1452, 5⟩,
-  ⟨5, 365, [(5, 72), (73, 4)], 58857, 1450, 5⟩,
-  ⟨5, 385, [(5, 10), (7, 6), (11, 4)], 43083, 1568, 5⟩,
-  ⟨5, 395, [(5, 78), (79, 4)], 58353, 1571, 19⟩,
-  ⟨7, 49, [(7, 48)], 61101, 150, 17⟩,
-  ⟨7, 77, [(7, 10), (11, 6)], 54339, 273, 5⟩,
-  ⟨7, 91, [(7, 12), (13, 6)], 57557, 326, 3⟩,
-  ⟨7, 119, [(7, 16), (17, 6)], 68861, 432, 3⟩,
-  ⟨7, 121, [(7, 10), (11, 10)], 63463, 441, 3⟩,
-  ⟨7, 133, [(7, 18), (19, 6)], 77575, 485, 3⟩,
-  ⟨7, 161, [(7, 22), (23, 6)], 50133, 592, 5⟩,
-  ⟨7, 169, [(7, 12), (13, 12)], 87441, 624, 5⟩,
-  ⟨7, 203, [(7, 28), (29, 6)], 77011, 751, 3⟩,
-  ⟨7, 217, [(7, 30), (31, 6)], 46207, 805, 3⟩,
-  ⟨7, 259, [(7, 36), (37, 6)], 73919, 964, 3⟩,
-  ⟨7, 287, [(7, 40), (41, 6)], 52981, 1071, 3⟩,
-  ⟨7, 289, [(7, 16), (17, 16)], 70823, 1084, 3⟩,
-  ⟨7, 301, [(7, 42), (43, 6)], 62763, 1124, 5⟩,
-  ⟨7, 329, [(7, 46), (47, 6)], 88935, 1230, 17⟩,
-  ⟨7, 343, [(7, 342)], 55941, 1152, 5⟩,
-  ⟨7, 361, [(7, 18), (19, 18)], 85605, 1360, 11⟩,
-  ⟨7, 371, [(7, 52), (53, 6)], 78161, 1390, 3⟩,
-  ⟨11, 121, [(11, 120)], 81117, 383, 5⟩,
-  ⟨11, 143, [(11, 12), (13, 10)], 83917, 497, 3⟩,
-  ⟨11, 169, [(11, 12), (13, 12)], 101317, 591, 3⟩,
-  ⟨11, 187, [(11, 16), (17, 10)], 84555, 656, 7⟩,
-  ⟨11, 209, [(11, 18), (19, 10)], 61491, 736, 5⟩,
-  ⟨11, 253, [(11, 22), (23, 10)], 67143, 895, 17⟩,
-  ⟨11, 289, [(11, 16), (17, 16)], 102285, 1026, 7⟩,
-  ⟨11, 319, [(11, 28), (29, 10)], 57005, 1134, 3⟩,
-  ⟨11, 341, [(11, 30), (31, 10)], 86269, 1213, 3⟩,
-  ⟨11, 361, [(11, 18), (19, 18)], 62919, 1288, 7⟩,
-  ⟨13, 169, [(13, 168)], 70791, 539, 5⟩,
-  ⟨13, 221, [(13, 16), (17, 12)], 67497, 769, 7⟩,
-  ⟨13, 247, [(13, 18), (19, 12)], 57879, 862, 5⟩,
-  ⟨13, 289, [(13, 16), (17, 16)], 86405, 1012, 3⟩,
-  ⟨13, 299, [(13, 22), (23, 12)], 91377, 1047, 5⟩,
-  ⟨13, 361, [(13, 18), (19, 18)], 63531, 1270, 11⟩,
-  ⟨13, 377, [(13, 28), (29, 12)], 63971, 1326, 3⟩,
-  ⟨17, 289, [(17, 288)], 79539, 929, 5⟩,
-  ⟨17, 323, [(17, 18), (19, 16)], 65447, 1114, 3⟩,
-  ⟨17, 361, [(17, 18), (19, 18)], 98557, 1247, 3⟩,
-  ⟨17, 391, [(17, 22), (23, 16)], 106755, 1352, 7⟩,
-  ⟨19, 361, [(19, 360)], 108271, 1163, 3⟩
+private def middle : List Row := [
+  ⟨211, 211, 94497, 679, 5⟩,
+  ⟨223, 223, 162647, 718, 3⟩,
+  ⟨227, 227, 97643, 732, 3⟩,
+  ⟨229, 229, 75697, 739, 3⟩,
+  ⟨233, 233, 90891, 752, 5⟩,
+  ⟨239, 239, 84249, 772, 7⟩,
+  ⟨241, 241, 131099, 778, 3⟩,
+  ⟨251, 251, 73295, 812, 3⟩,
+  ⟨257, 257, 136575, 831, 11⟩,
+  ⟨263, 263, 126807, 851, 5⟩,
+  ⟨269, 269, 118101, 871, 5⟩,
+  ⟨271, 271, 183169, 877, 3⟩,
+  ⟨277, 277, 171655, 897, 3⟩,
+  ⟨281, 281, 102811, 911, 3⟩,
+  ⟨283, 283, 79821, 918, 23⟩,
+  ⟨293, 293, 90283, 951, 3⟩,
+  ⟨307, 307, 244281, 996, 5⟩,
+  ⟨311, 311, 293289, 1009, 5⟩,
+  ⟨313, 313, 114489, 1017, 5⟩,
+  ⟨317, 317, 68773, 1031, 3⟩
 ]
 
-private def rows : List Row := diagonal ++ offDiagonal
+private def large : List Row := [
+  ⟨331, 331, 187301, 1076, 3⟩,
+  ⟨337, 337, 87397, 1097, 3⟩,
+  ⟨347, 347, 98877, 1130, 5⟩,
+  ⟨349, 349, 77103, 1137, 5⟩,
+  ⟨353, 353, 185439, 1149, 5⟩,
+  ⟨359, 359, 173713, 1169, 3⟩,
+  ⟨367, 367, 126929, 1196, 3⟩,
+  ⟨373, 373, 238275, 1215, 7⟩,
+  ⟨379, 379, 223291, 1235, 3⟩,
+  ⟨383, 383, 134805, 1249, 13⟩,
+  ⟨389, 389, 126627, 1269, 11⟩
+]
+
+private def off : List Row := [
+  -- Off-diagonal indices.
+  ⟨5, 25, 67799, 72, 3⟩,
+  ⟨5, 35, 38001, 122, 7⟩,
+  ⟨5, 49, 63329, 178, 3⟩,
+  ⟨5, 55, 40149, 202, 5⟩,
+  ⟨5, 65, 43731, 242, 7⟩,
+  ⟨5, 85, 55377, 322, 5⟩,
+  ⟨5, 95, 63477, 362, 5⟩,
+  ⟨5, 115, 43527, 443, 5⟩,
+  ⟨5, 121, 73605, 470, 13⟩,
+  ⟨5, 125, 39105, 430, 7⟩,
+  ⟨5, 145, 73417, 563, 3⟩,
+  ⟨5, 155, 44285, 604, 3⟩,
+  ⟨5, 169, 59775, 666, 7⟩,
+  ⟨5, 175, 40501, 687, 3⟩,
+  ⟨5, 185, 39735, 725, 11⟩,
+  ⟨5, 205, 59737, 805, 3⟩,
+  ⟨5, 215, 72963, 845, 5⟩,
+  ⟨5, 235, 54885, 926, 7⟩,
+  ⟨5, 245, 73571, 972, 3⟩,
+  ⟨5, 265, 51343, 1047, 3⟩,
+  ⟨5, 275, 40767, 1090, 5⟩,
+  ⟨5, 289, 49213, 1157, 3⟩,
+  ⟨5, 295, 48989, 1168, 3⟩,
+  ⟨5, 305, 61611, 1208, 5⟩,
+  ⟨5, 325, 59361, 1291, 5⟩,
+  ⟨5, 335, 59787, 1329, 17⟩,
+  ⟨5, 343, 39789, 1370, 5⟩,
+  ⟨5, 355, 46487, 1410, 3⟩,
+  ⟨5, 361, 52431, 1452, 5⟩,
+  ⟨5, 365, 58857, 1450, 5⟩,
+  ⟨5, 385, 43083, 1568, 5⟩,
+  ⟨5, 395, 58353, 1571, 19⟩,
+  ⟨7, 49, 61101, 150, 17⟩,
+  ⟨7, 77, 54339, 273, 5⟩,
+  ⟨7, 91, 57557, 326, 3⟩,
+  ⟨7, 119, 68861, 432, 3⟩,
+  ⟨7, 121, 63463, 441, 3⟩,
+  ⟨7, 133, 77575, 485, 3⟩,
+  ⟨7, 161, 50133, 592, 5⟩,
+  ⟨7, 169, 87441, 624, 5⟩,
+  ⟨7, 203, 77011, 751, 3⟩,
+  ⟨7, 217, 46207, 805, 3⟩,
+  ⟨7, 259, 73919, 964, 3⟩,
+  ⟨7, 287, 52981, 1071, 3⟩,
+  ⟨7, 289, 70823, 1084, 3⟩,
+  ⟨7, 301, 62763, 1124, 5⟩,
+  ⟨7, 329, 88935, 1230, 17⟩,
+  ⟨7, 343, 55941, 1152, 5⟩,
+  ⟨7, 361, 85605, 1360, 11⟩,
+  ⟨7, 371, 78161, 1390, 3⟩,
+  ⟨11, 121, 81117, 383, 5⟩,
+  ⟨11, 143, 83917, 497, 3⟩,
+  ⟨11, 169, 101317, 591, 3⟩,
+  ⟨11, 187, 84555, 656, 7⟩,
+  ⟨11, 209, 61491, 736, 5⟩,
+  ⟨11, 253, 67143, 895, 17⟩,
+  ⟨11, 289, 102285, 1026, 7⟩,
+  ⟨11, 319, 57005, 1134, 3⟩,
+  ⟨11, 341, 86269, 1213, 3⟩,
+  ⟨11, 361, 62919, 1288, 7⟩,
+  ⟨13, 169, 70791, 539, 5⟩,
+  ⟨13, 221, 67497, 769, 7⟩,
+  ⟨13, 247, 57879, 862, 5⟩,
+  ⟨13, 289, 86405, 1012, 3⟩,
+  ⟨13, 299, 91377, 1047, 5⟩,
+  ⟨13, 361, 63531, 1270, 11⟩,
+  ⟨13, 377, 63971, 1326, 3⟩,
+  ⟨17, 289, 79539, 929, 5⟩,
+  ⟨17, 323, 65447, 1114, 3⟩,
+  ⟨17, 361, 98557, 1247, 3⟩,
+  ⟨17, 391, 106755, 1352, 7⟩,
+  ⟨19, 361, 108271, 1163, 3⟩
+]
+
+private def rows := small ++ middle ++ large ++ off
 
 set_option maxRecDepth 30000 in
 set_option maxHeartbeats 0 in
-private theorem diagonal_checks : diagonal.all checkRow = true := by rfl
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-private theorem offDiagonal_checks : offDiagonal.all checkRow = true := by rfl
-
-private theorem rows_checked {row : Row} (h : row ∈ rows) : checkRow row = true := by
-  rcases List.mem_append.mp h with h | h
-  · exact List.all_eq_true.mp diagonal_checks row h
-  · exact List.all_eq_true.mp offDiagonal_checks row h
+private theorem rows_checked : rows.all checkRow = true := by
+  simp only [rows, List.all_append, Bool.and_eq_true]
+  refine ⟨⟨⟨?_, ?_⟩, ?_⟩, ?_⟩
+  all_goals as_aux_lemma => rfl
 
 private def covered (p m : ℕ) : Bool :=
   rows.any fun row => decide (row.p = p ∧ row.m = m)
@@ -350,7 +367,7 @@ private theorem covered_candidate {p m : ℕ} (h : covered p m = true) :
     ∃ W, Candidate (p * m) W := by
   obtain ⟨row, hrow, hmatch⟩ := List.any_eq_true.mp h
   obtain ⟨hp, hm⟩ := of_decide_eq_true hmatch
-  simpa only [hp, hm] using checked_candidate (rows_checked hrow)
+  simpa only [hp, hm] using checked_candidate (List.all_eq_true.mp rows_checked row hrow)
 
 /-- If `0 < m` and `m < 396`, every square divisor `r * r` has `r < 20`. -/
 private def admissible (p m : ℕ) : Bool :=

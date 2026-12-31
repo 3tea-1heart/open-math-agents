@@ -1,73 +1,13 @@
 import OMAStatements.S_mo_487139
-import Mathlib
+import Mathlib.Algebra.BigOperators.Intervals
+import Mathlib.Algebra.Order.BigOperators.Group.Finset
+import Mathlib.Algebra.Group.Pi.Basic
+import Mathlib.Data.Nat.Find
+import Mathlib.Tactic.ByContra
+import Mathlib.Tactic.SplitIfs
 
 namespace Frog
-open OMA.S_mo_487139
-
-def B (k n : Nat) := ∑ j ∈ Finset.range k, (n+1-2^j)
-
-lemma B_zero (k : Nat) : B k 0 = 0 := by
-  apply Finset.sum_eq_zero
-  intro j _
-  have := Nat.two_pow_pos j
-  omega
-
-lemma branch (k a b : Nat) : B k (a+b+1) ≤ (a+b+1) + B k a + B k b := by
-  cases k with
-  | zero => simp [B]
-  | succ k =>
-    have h : (∑ j ∈ Finset.range k, (a+b+1+1-2^(j+1))) ≤
-        (∑ j ∈ Finset.range k, (a+1-2^j)) + (∑ j ∈ Finset.range k, (b+1-2^j)) := by
-      rw [← Finset.sum_add_distrib]
-      apply Finset.sum_le_sum
-      intro j hj
-      rw [pow_succ]
-      omega
-    unfold B
-    rw [Finset.sum_range_succ', Finset.sum_range_succ (f := fun j => a+1-2^j), Finset.sum_range_succ (f := fun j => b+1-2^j)]
-    simp only [pow_zero] at *
-    omega
-
-def cap : List Nat → Nat
-  | [] => 0
-  | h :: t => h-t.length+cap t
-
-def Good (l : List Nat) := ∀ u v w : List Nat, l = u ++ v ++ w → v.length ≤ cap v
-
-lemma peak {l : List Nat} (hl : 0 < cap l) : ∃ a h b, l = a ++ h::b ∧ b.length < h ∧ cap l = h-b.length+cap b := by
-  induction l with
-  | nil => simp [cap] at hl
-  | cons x xs ih =>
-    by_cases q : xs.length < x
-    · exact ⟨[], x, xs, rfl, q, rfl⟩
-    · have e : cap (x::xs) = cap xs := by simp [cap, Nat.sub_eq_zero_of_le (by omega : x ≤ xs.length)]
-      obtain ⟨a,h,b,eq,hb,hc⟩ := ih (by omega)
-      exact ⟨x::a, h, b, by simp [eq], hb, e.trans hc⟩
-
-lemma good_part {l a b c : List Nat} (hl : Good l) (e : l = a++b++c) : Good b := by
-  intro u v w h
-  apply hl (a++u) v (w++c)
-  simp [e,h,List.append_assoc]
-
-lemma bound (k : Nat) (l : List Nat) (hl : Good l) : B k l.length + cap l ≤ l.sum + l.length := by
-  have allc : l.length ≤ cap l := hl [] l [] (by simp)
-  by_cases h : l = []
-  · subst l
-    simp [cap,B_zero]
-  · have pos : 0 < l.length := List.length_pos_iff.mpr h
-    obtain ⟨a,x,b,e,hx,ec⟩ := peak (l := l) (by omega)
-    have ea : Good a := good_part (a := []) (c := x::b) hl (by simpa using e)
-    have eb : Good b := good_part (a := a++[x]) (c := []) hl (by simpa using e)
-    have xa := bound k a ea
-    have xb := bound k b eb
-    have ca : a.length ≤ cap a := ea [] a [] (by simp)
-    have cc := branch k a.length b.length
-    have el : l.length = a.length+b.length+1 := by simp [e]; omega
-    have es : l.sum = a.sum+x+b.sum := by simp [e]; omega
-    rw [el] at *
-    omega
-termination_by l.length
-decreasing_by all_goals simp_all <;> omega
+open OMA.S_mo_487139 Finset
 
 lemma hop_eq {p : Population} {x y : Nat} (h : x < y) (hp : 0 < p x) (z : Nat) :
     hop p x y z + (if z = x then 1 else 0) = p z + (if z = y then 1 else 0) := by
@@ -148,121 +88,76 @@ lemma capStart {n} {ms} (h : Plays n (pile 0 n) ms (pile n n)) (s e : Nat) (hs :
   have hh := capRun h s e hse he (fun z hz => by simp [pile,ne_of_lt hz])
   simpa [total,pile,hs,show ¬s≤0 by omega, Nat.min_eq_left (by omega : e-s≤n)] using hh
 
-def heights (l : List Nat) (s d : Nat) := (List.range' s d).map l.count
 
-lemma capHeights (l : List Nat) (s d : Nat) : cap (heights l s d) = capacity l s (s+d) := by
-  induction d generalizing s with
-  | zero => simp [heights,capacity,cap]
-  | succ d ih =>
-    simp only [heights,List.range'_succ,List.map_cons,cap,List.length_map,List.length_range']
-    change _ + cap (heights l (s+1) d) = _
-    rw [ih]
-    unfold capacity
-    rw [Finset.sum_eq_sum_Ico_succ_bot (by omega : s < s+(d+1))]
-    simp [Nat.add_comm,Nat.add_left_comm]
+-- The first position contributing to the capacity separates two smaller intervals.
+lemma cutAt (l : List ℕ) (s e : ℕ) (hc : 0 < capacity l s e) :
+    ∃ x, s≤x ∧ x<e ∧ capacity l s e + (e-1-x) = l.count x + capacity l (x+1) e := by
+  have w : ∃ x, s≤x ∧ x<e ∧ e-1-x < l.count x := by
+    by_contra! h
+    have : capacity l s e = 0 := sum_eq_zero fun i hi =>
+      Nat.sub_eq_zero_of_le (h i (mem_Ico.mp hi).1 (mem_Ico.mp hi).2)
+    omega
+  let x := Nat.find w
+  obtain ⟨a,b,c⟩ : s≤x ∧ x<e ∧ e-1-x < l.count x := Nat.find_spec w
+  have z : (∑ i ∈ Ico s x, (l.count i - (e-1-i))) = 0 := by
+    apply sum_eq_zero
+    intro i hi
+    obtain ⟨p,q⟩ := mem_Ico.mp hi
+    apply Nat.sub_eq_zero_of_le
+    exact le_of_not_gt fun h => q.not_ge (Nat.find_min' w ⟨p,by omega,h⟩)
+  refine ⟨x,a,b,?_⟩
+  unfold capacity
+  rw [← sum_Ico_consecutive _ a b.le,z,sum_eq_sum_Ico_succ_bot b]
+  omega
 
-lemma hAdd (l : List Nat) (s a b : Nat) : heights l s (a+b) = heights l s a ++ heights l (s+a) b := by
-  induction a generalizing s with
-  | zero => simp [heights]
-  | succ a ih =>
-    rw [Nat.succ_add]; simp only [heights,List.range'_succ,List.map_cons,List.cons_append]
-    simpa [heights,Nat.add_assoc,Nat.add_comm,Nat.add_left_comm] using congrArg (List.cons (l.count s)) (ih (s+1))
+-- Keep the depth free. The two bounds at depth k sum to the one at k+1.
+lemma estimate {n : ℕ} (l : List ℕ)
+    (H : ∀ s e, 0<s → s≤e → e≤n → e-s ≤ capacity l s e)
+    (k s e : ℕ) (hs : 0<s) (he : s≤e) (hn : e≤n) :
+    (e-s+1)*k + 1 + capacity l s e ≤ (∑ i ∈ Ico s e, l.count i) + (e-s) + 2^k := by
+  induction k generalizing s e with
+  | zero =>
+    have : capacity l s e ≤ ∑ i ∈ Ico s e, l.count i :=
+      sum_le_sum fun i _ => Nat.sub_le _ _
+    rw [pow_zero,Nat.mul_zero]
+    omega
+  | succ k ih =>
+    rcases he.eq_or_lt with rfl|lt
+    · have h : k+1<2^(k+1) := Nat.lt_two_pow_self
+      simpa [capacity] using Nat.succ_le_of_lt h
+    obtain ⟨x,a,b,c⟩ := cutAt l s e (lt_of_lt_of_le (by omega) (H s e hs lt.le hn))
+    have L := ih s x hs a (by omega)
+    have R := ih (x+1) e (by omega) b hn
+    have := H s x hs a (by omega)
+    have eq : (e-s+1)*k = (x-s+1)*k + (e-(x+1)+1)*k := by
+      rw [← Nat.add_mul]; congr 1; omega
+    rw [Nat.mul_succ,eq,pow_succ,← sum_Ico_consecutive l.count a b.le,sum_eq_sum_Ico_succ_bot b]
+    omega
 
-lemma goodH {l : List Nat} {n : Nat} (H : ∀ s e, 0<s → s≤e → e≤n → e-s ≤ capacity l s e) (hn : 0<n) : Good (heights l 1 (n-1)) := by
-  intro u v w h
-  have el := congrArg List.length h
-  simp [heights] at el
-  have ep : n-1 = u.length + v.length + w.length := by omega
-  have e : heights l 1 (n-1) = heights l 1 u.length ++ heights l (1+u.length) v.length ++ heights l (1+u.length+v.length) w.length := by
-    rw [ep,hAdd,hAdd l 1 u.length]; simp [Nat.add_assoc]
-  have vv := congrArg (fun z => (z.drop u.length).take v.length) (h.symm.trans e)
-  simp [heights,List.append_assoc] at vv
-  have c := H (1+u.length) (1+u.length+v.length) (by omega) (by omega) (by omega)
-  rw [vv]
-  change _ ≤ cap (heights l (1+u.length) v.length)
-  rw [capHeights]
-  simpa using c
-
-lemma sumCounts (l : List Nat) (s d : Nat) : (heights l s d).sum ≤ l.length := by
-  have h : ∀ L : List Nat, L.Nodup → (L.map l.count).sum ≤ l.length := by
-    intro L hn
+lemma lower {n ms} (hn : 0<n) (h : Plays n (pile 0 n) ms (pile n n)) (k : ℕ) :
+    1+n*(k+1) ≤ ms.length + 2^k := by
+  have totalBound (l : List ℕ) : (∑ i ∈ Ico 0 n, l.count i) ≤ l.length := by
     induction l with
     | nil => simp
-    | cons x xs ih =>
-      have zz : (L.map (x::xs).count).sum = (L.map xs.count).sum + L.count x := by
-        clear ih hn
-        induction L with
-        | nil => simp
-        | cons y ys ih =>
-          simp only [List.map_cons,List.sum_cons]; rw [ih]
-          simp only [List.count_cons,beq_iff_eq]; split <;> split <;> omega
-      rw [zz]
-      have := List.nodup_iff_count_le_one.mp hn x
-      simp; omega
-  exact h _ (List.nodup_range' _)
-
-lemma lower {n} {ms} (hn : 0<n) (h : Plays n (pile 0 n) ms (pile n n)) (k : Nat) : n+B k (n-1) ≤ ms.length := by
+    | cons x l ih =>
+      simp only [List.count_cons,beq_iff_eq,sum_add_distrib,List.length_cons]
+      simp only [sum_ite_eq]
+      split <;> omega
   let l := ms.map Prod.fst
-  let v := heights l 1 (n-1)
-  have g : Good v := goodH (capStart h) hn
-  have c := g [] v [] (by simp)
-  have b := bound k v g
-  have len : v.length = n-1 := by simp [v,heights]
-  have o : n ≤ l.count 0 := by simpa [pile,l] using occ_le h 0 hn
-  have sc := sumCounts l 0 n
-  have sn : (heights l 0 n).sum = l.count 0 + v.sum := by
-    cases n with
-    | zero => omega
-    | succ n => simp [heights,List.range'_succ,v]
-  have el : l.length = ms.length := List.length_map _
-  rw [len] at b c
+  have t := totalBound l
+  rw [sum_eq_sum_Ico_succ_bot hn,zero_add] at t
+  have len : l.length = ms.length := List.length_map _
+  have a : n ≤ l.count 0 := by simpa [pile,l] using occ_le h 0 hn
+  have c : n-1 ≤ capacity l 1 n := capStart h 1 n (by decide) hn le_rfl
+  have b := estimate l (capStart h) k 1 n (by decide) hn le_rfl
+  rw [show n-1+1=n by omega] at b
+  rw [Nat.mul_succ]
   omega
 
 lemma chain {f p q r u v} (h : Plays f p u q) (h' : Plays f q v r) : Plays f p (u ++ v) r := by
   induction h with
   | done => exact h'
   | step hxy hy hf tail ih => exact Plays.step hxy hy hf (ih h')
-
-lemma pad {f p q l} (h : Plays f p l q) (r : Population) : Plays f (p+r) l (q+r) := by
-  induction h with
-  | done => exact Plays.done _
-  | @step p q x y rest hxy hy hf tail ih =>
-    have hp : 0 < p x := by omega
-    have eq : hop (p+r) x y = hop p x y + r := by
-      funext j
-      simp only [hop,Pi.add_apply]
-      split
-      · rename_i hj
-        subst j
-        omega
-      · split <;> omega
-    exact Plays.step hxy (by simp only [Pi.add_apply]; omega) hf (eq.symm ▸ ih)
-
-lemma widen {f g p q l} (h : Plays f p l q) (hg : f ≤ g) : Plays g p l q := by
-  induction h with
-  | done => exact Plays.done _
-  | step hxy hy hf tail ih => exact Plays.step hxy hy (hf.trans hg) ih
-
-def shift (d : Nat) (p : Population) : Population := fun j => if d ≤ j then p (j-d) else 0
-
-lemma shiftPile (d x k : Nat) : shift d (pile x k) = pile (d+x) k := by
-  funext j
-  unfold shift pile
-  split <;> split <;> simp_all <;> omega
-
-lemma shifted {f p q l} (h : Plays f p l q) (d : Nat) :
-    Plays (d+f) (shift d p) (l.map fun m => (d+m.1,d+m.2)) (shift d q) := by
-  induction h with
-  | done => exact Plays.done _
-  | @step p q x y rest hxy hy hf tail ih =>
-    have eq : hop (shift d p) (d+x) (d+y) = shift d (hop p x y) := by
-      funext j
-      unfold hop shift
-      by_cases hj : d ≤ j
-      · simp only [hj,if_true,show j = d+x ↔ j-d = x by omega,show j = d+y ↔ j-d = y by omega]
-      · simp [hj,show j ≠ d+x by omega,show j ≠ d+y by omega]
-    refine Plays.step (by omega : d+x<d+y) ?_ (by omega) (eq.symm ▸ ih)
-    simp [shift]; omega
 
 def two (x y a b : Nat) (p : Population) := pile x a + pile y b + p
 
@@ -283,121 +178,85 @@ lemma send (f x y k r c : Nat) (p : Population) (hxy : x<y) (hf : y≤f) (hr : y
     refine ⟨(x,y)::l,by simp [hl],Plays.step hxy ?_ hf (eq.symm ▸ h)⟩
     simp [two,pile,Pi.add_apply,ne_of_lt hxy]; omega
 
-lemma combine {a b : Nat} (ha : 0<a) (hb : 0<b) {l r}
-    (hl : Plays a (pile 0 a) l (pile a a)) (hr : Plays b (pile 0 b) r (pile b b)) :
-    ∃ z, z.length = l.length+r.length+(a+b-1) ∧ Plays (a+b) (pile 0 (a+b)) z (pile (a+b) (a+b)) := by
-  let n := a+b
-  let extra := pile n 1
-  obtain ⟨u,hu,pu⟩ := send n 0 a (b-1) a 0 extra ha (by dsimp [n]; omega) (by omega)
-  obtain ⟨v,hv,pv⟩ := send n a n (a-1) b 1 0 (by dsimp [n]; omega) le_rfl (by dsimp [n]; omega)
-  have pl := pad (widen hl (by dsimp [n]; omega : a≤n)) (pile a (b-1)+extra)
-  have pr := pad (shifted hr a) (pile n a)
-  rw [shiftPile,shiftPile] at pr
-  simp only [Nat.add_zero] at pr
-  change Plays n (pile a b + pile n a) _ (pile n b + pile n a) at pr
-  have e0 : hop (pile 0 n) 0 n = two 0 a (b-1+a) 0 extra := by
-    funext j
-    simp only [two,pile,hop,Pi.add_apply,extra]
-    by_cases hj : j=0
-    · subst j; simp [show 0≠n by dsimp [n]; omega]; dsimp [n]; omega
-    · simp [hj]
-  have e1 : two 0 a a (0+(b-1)) extra = pile 0 a + (pile a (b-1)+extra) := by
-    simp [two,add_assoc]
-  have e2 : pile a a + (pile a (b-1)+extra) = two a n (a-1+b) 1 0 := by
-    funext j
-    simp only [two,pile,Pi.add_apply,Pi.zero_apply,extra]
-    split <;> split <;> omega
-  have e3 : two a n b (1+(a-1)) 0 = pile a b + pile n a := by
-    simp [two,show 1+(a-1)=a by omega]
-  have e4 : pile n b + pile n a = pile n n := by
-    funext j
-    simp only [pile,Pi.add_apply,n]
-    split <;> omega
-  rw [← e0,e1] at pu
-  rw [← e2,e3] at pv
-  rw [e4] at pr
-  refine ⟨(0,n)::(u++l++v++r.map (fun m => (a+m.1,a+m.2))), ?_, ?_⟩
-  · simp [hu,hv]; omega
-  · refine Plays.step (by dsimp [n]; omega : 0<n) (by simp [pile]; exact le_rfl) le_rfl ?_
-    exact chain (chain (chain pu pl) pv) pr
 
-lemma binSplit (k a b : Nat) (ha : 0<a) (hb : 0<b) (h₁ : a≤b) (h₂ : b≤a+1) :
-    B (k+1) (a+b-1) = a+b-1+B k (a-1)+B k (b-1) := by
-  have eq : (∑ j ∈ Finset.range k, (a+b-2^(j+1))) =
-      (∑ j ∈ Finset.range k, (a-2^j)) + (∑ j ∈ Finset.range k, (b-2^j)) := by
-    rw [← Finset.sum_add_distrib]
-    apply Finset.sum_congr rfl
-    intro j hj
-    rw [pow_succ]
-    omega
-  simp only [B,show a+b-1+1=a+b by omega,show a-1+1=a by omega,show b-1+1=b by omega]
-  rw [Finset.sum_range_succ',pow_zero,eq]
-  omega
+lemma singletonPlay (s f : ℕ) (h : s+1≤f) (p : Population) :
+    ∃ l, l.length=1 ∧ Plays f (pile s 1+p) l (pile (s+1) 1+p) := by
+  have z (x : ℕ) : pile x 0=0 := by funext i; simp [pile]
+  simpa [two,z] using send f s (s+1) 1 0 0 p (by omega) h (by omega)
 
-lemma geom (m : Nat) : (∑ j ∈ Finset.range m, (2:Nat)^j) + 1 = 2^m := by
-  induction m with
-  | zero => simp
-  | succ m ih => rw [Finset.sum_range_succ,pow_succ]; omega
-
-lemma formula (n : Nat) (hn : 0<n) : n+B (Nat.clog 2 n) (n-1) = conjecturedCount n := by
-  let k := Nat.clog 2 n
-  have hpow : ∀ j ∈ Finset.range k, 2^j ≤ n := by
-    intro j hj
-    have e : j < Nat.clog 2 n := Finset.mem_range.mp hj
-    have h := (Nat.lt_clog_iff_pow_lt (by decide : 1 < 2)).mp e
-    omega
-  have he : B k (n-1) + (∑ j ∈ Finset.range k, (2:Nat)^j) = n*k := by
-    rw [B,← Finset.sum_add_distrib]
-    simp only [show n-1+1=n by omega]
-    calc
-      _ = ∑ j ∈ Finset.range k, n := Finset.sum_congr rfl (fun j hj => by have := hpow j hj; omega)
-      _ = _ := by simp [Nat.mul_comm]
-  have g := geom k
-  unfold conjecturedCount
-  change n+B k (n-1) = 1+n*(k+1)-2^k
-  rw [Nat.mul_succ]
-  omega
-
-lemma one (k : Nat) : ∃ l, l.length = 1+B k 0 ∧ Plays 1 (pile 0 1) l (pile 1 1) := by
-  refine ⟨[(0,1)],by simp [B_zero],Plays.step (by decide : 0<1) (by simp [pile]) le_rfl ?_⟩
-  have hp : hop (pile 0 1) 0 1 = pile 1 1 := by
-    funext j
-    rcases eq_or_ne j 0 with h | h <;> simp [hop,pile,h]
-  rw [hp]
-  exact Plays.done _
-
-lemma upper (k n : Nat) (hn : 0<n) (hk : n≤2^k) :
-    ∃ l, l.length = n+B k (n-1) ∧ Plays n (pile 0 n) l (pile n n) := by
-  induction k generalizing n with
+-- Recursing on an arbitrary sub-board with spectators absorbs both padding and shifting.
+lemma upper (k n : ℕ) (hn : 0<n) (lo : 2^k≤2*n) (hi : n≤2^k)
+    (s f : ℕ) (hf : s+n≤f) (p : Population) :
+    ∃ l, l.length+2^k=1+n*(k+1) ∧ Plays f (pile s n+p) l (pile (s+n) n+p) := by
+  induction k generalizing n s p with
   | zero =>
-    have h : n=1 := by simp at hk; omega
-    subst n
-    exact one 0
+    rw [pow_zero] at hi
+    obtain rfl : n=1 := by omega
+    obtain ⟨l,e,h⟩ := singletonPlay s f hf p
+    exact ⟨l,by rw [e] <;> decide,h⟩
   | succ k ih =>
-    by_cases h : n=1
-    · subst n; exact one (k+1)
-    let a := n/2
-    let b := n-a
-    have e : a+b=n := by dsimp [b,a]; omega
-    have ha : 0<a := by dsimp [a]; omega
-    have hb : 0<b := by dsimp [b,a]; omega
-    have h₁ : a≤b := by dsimp [b,a]; omega
-    have h₂ : b≤a+1 := by dsimp [b,a]; omega
-    rw [pow_succ] at hk
-    obtain ⟨l,el,hl⟩ := ih a ha (by omega)
-    obtain ⟨r,er,hr⟩ := ih b hb (by omega)
-    obtain ⟨z,ez,hz⟩ := combine ha hb hl hr
-    have eq := binSplit k a b ha hb h₁ h₂
-    rw [e] at eq ez hz
-    exact ⟨z,by omega,hz⟩
+    rw [pow_succ] at lo hi ⊢
+    by_cases z : n=1
+    · subst n
+      have : k<2^k := Nat.lt_two_pow_self
+      obtain rfl : k=0 := by omega
+      obtain ⟨l,e,h⟩ := singletonPlay s f hf p
+      exact ⟨l,by rw [e] <;> decide,h⟩
+    obtain ⟨a,b,ha,hb,d,g,rfl⟩ : ∃ a b : ℕ, 0<a ∧ 0<b ∧ a≤b ∧ b≤a+1 ∧ n=a+b :=
+      ⟨n/2,n-n/2,by omega,by omega,by omega,by omega,by omega⟩
+    have small : 2^k ≤ 2*a := by
+      cases k with
+      | zero => simp; omega
+      | succ k => rw [pow_succ] at lo ⊢; omega
+    let t := s+a
+    let y := s+(a+b)
+    let q := pile y 1+p
+    obtain ⟨u,eu,pu⟩ := send f s t (b-1) a 0 q (by omega) (by omega) (by omega)
+    obtain ⟨v,ev,pv⟩ := send f t y (a-1) b 1 p (by omega) hf (by omega)
+    obtain ⟨l,el,pl⟩ := ih a ha small (by omega) s (by omega) (pile t (b-1)+q)
+    obtain ⟨r,er,pr⟩ := ih b hb (by omega) (by omega) t (by omega) (pile y a+p)
+    rw [show t+b=y by omega] at pr
+    have h₀ : hop (pile s (a+b)+p) s y = two s t (b-1+a) 0 q := by
+      funext i
+      simp only [hop,two,pile,q,Pi.add_apply]
+      split_ifs <;> omega
+    have h₁ : two s t a (0+(b-1)) q = pile s a + (pile t (b-1)+q) := by
+      simp [two,add_assoc]
+    have h₂ : pile t a + (pile t (b-1)+q) = two t y (a-1+b) 1 p := by
+      funext i
+      simp only [two,pile,q,Pi.add_apply]
+      split_ifs <;> omega
+    have h₃ : two t y b (1+(a-1)) p = pile t b + (pile y a+p) := by
+      simp [two,add_assoc,show 1+(a-1)=a by omega]
+    have h₄ : pile y b + (pile y a+p) = pile y (a+b)+p := by
+      funext i
+      simp only [pile,Pi.add_apply]
+      split <;> omega
+    rw [← h₀,h₁] at pu
+    rw [← h₂,h₃] at pv
+    rw [h₄] at pr
+    refine ⟨(s,y)::(u++l++v++r),?_,Plays.step (by omega : s<y) ?_ hf
+      (chain (chain (chain pu pl) pv) pr)⟩
+    · simp only [List.length_cons,List.length_append,eu,ev]
+      rw [Nat.mul_succ (a+b) (k+1),Nat.add_mul]
+      omega
+    · simp [pile]; omega
 
 end Frog
 
 open OMA.S_mo_487139 in
 theorem OMA.solution : type_of% @OMA.S_mo_487139.main := by
   intro n hn
-  rw [← Frog.formula n hn]
-  refine ⟨Frog.upper _ n hn (Nat.le_pow_clog (by decide) n), ?_⟩
-  intro m hm
-  obtain ⟨l,rfl,hl⟩ := hm
-  exact Frog.lower hn hl _
+  have lo : 2^Nat.clog 2 n ≤ 2*n := by
+    cases h : Nat.clog 2 n with
+    | zero => rw [pow_zero]; omega
+    | succ k =>
+      have := Nat.pow_lt_of_lt_clog (show k < Nat.clog 2 n by omega)
+      rw [pow_succ]; omega
+  obtain ⟨l,e,h⟩ := Frog.upper _ n hn lo (Nat.le_pow_clog (by decide) n) 0 n (by omega) 0
+  simp only [zero_add,add_zero] at h
+  refine ⟨⟨l,by unfold conjecturedCount; omega,h⟩,?_⟩
+  rintro m ⟨moves,rfl,H⟩
+  have := Frog.lower hn H (Nat.clog 2 n)
+  unfold conjecturedCount
+  omega

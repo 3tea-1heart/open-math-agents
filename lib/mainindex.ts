@@ -65,7 +65,7 @@ export type MainIndex = { commit: string; syncedAt: string; observedAt: string; 
  * about (a path the index does not hold is left out). Null: no index, a sync in progress, stale, from the future, or any
  * error.
  */
-export type MainSnapshot = { commit: string; gen: number; observedAt: string; files: Map<string, MainFile> };
+export type MainSnapshot = { commit: string; gen: number; observedAt: string; files: Map<string, MainFile>; splits?: ReadonlySet<string> };
 /**
  * A SQL condition with ONE positional parameter (the gen a decision was read at, MainSnapshot.gen): true only while the
  * index is still that complete generation. Appended to a write that acts on index evidence (a conditional UPDATE), whose
@@ -93,8 +93,16 @@ export interface MainIndexReader {
   /**
    * The index metadata and these paths' files in ONE read (one D1 batch): null when there is no index usable now (none,
    * a sync in progress, observed longer than maxAgeMs ago or in the future) or on ANY error. Never throws.
+   * For a shortlist, splitIds also asks which ids have reductions at this same generation (as in mainSplit).
    */
-  mainSnapshot(paths: string[], now: Date, maxAgeMs?: number): Promise<MainSnapshot | null>;
+  mainSnapshot(paths: string[], now: Date, maxAgeMs?: number, splitIds?: string[]): Promise<MainSnapshot | null>;
+  /**
+   * The ids of every proofs/<id>.lean in the index (problems and steps), in a few paged reads of paths only (lib/onmainset.ts
+   * keeps the answer a few minutes for the pages and lists). Null when there is no index usable now or on ANY error. Never throws.
+   */
+  mainProofIds?(now: Date, maxAgeMs?: number): Promise<string[] | null>;
+  /** Which of these problems have a reduction in the index, whatever its number. Null when there is no index usable now or on ANY error. */
+  mainSplit?(ids: string[], now: Date, maxAgeMs?: number): Promise<string[] | null>;
 }
 /** One chunk of a sync (POST /api/queue main_sync, validated by parseMainSync). */
 export type MainSyncRequest = {
@@ -136,8 +144,10 @@ export const MAIN_RULE_FILES = ["tools/lint.py", "tools/large_proofs.txt"] as co
  * with the Lean contract), as "<dir>=<tree or ->;..." in this order: a contract changed or removed between a file's
  * check and the index commit changes it (lib/acceptadmit.ts catalogue_changed) */
 export const MAIN_CATALOGUE_DIRS = ["content/proposals", "content/physics/problems"] as const;
-export const MAIN_FLAGGED_MAX = 5000;
-export const MAIN_FLAGGED_MAX_BYTES = 200_000;
+// (7,812 ids, 111,806 bytes on 28 Dec 2026: past the former 5,000 ids, so every new proof was deferred flags_unknown. The bytes
+// stay well under QUEUE_BODY_MAX, 512,000, on a chunk of their own.) The same two numbers as tools/main_sync.py.
+export const MAIN_FLAGGED_MAX = 25_000;
+export const MAIN_FLAGGED_MAX_BYTES = 380_000;
 const FLAG_ID_RE = /^[A-Za-z0-9_.'-]{1,128}$/;
 /** A sync body's facts (null: none sent, or not one: never a reason to refuse the chunk, whose index is what counts). */
 export function parseMainFacts(v: unknown): MainFacts | null {
@@ -224,9 +234,9 @@ export async function freshMainIndex(store: Partial<MainIndexReader> | null | un
 }
 
 /** store.mainSnapshot, failing open: null for a store without the index, or on any error. */
-export async function freshMainSnapshot(store: Partial<MainIndexReader> | null | undefined, paths: string[], now: Date, maxAgeMs = MAIN_INDEX_MAX_AGE_MS): Promise<MainSnapshot | null> {
+export async function freshMainSnapshot(store: Partial<MainIndexReader> | null | undefined, paths: string[], now: Date, maxAgeMs = MAIN_INDEX_MAX_AGE_MS, splitIds?: string[]): Promise<MainSnapshot | null> {
   if (!store || typeof store.mainSnapshot !== "function") return null;
-  try { return await store.mainSnapshot(paths, now, maxAgeMs); } catch { return null; }
+  try { return await store.mainSnapshot(paths, now, maxAgeMs, splitIds); } catch { return null; }
 }
 
 // --- the shortest-proof length ---------------------------------------------------------------------------------------

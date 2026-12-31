@@ -155,6 +155,147 @@ setup; echo 99 > "$fx/mainrefused"; : > "$fx/mainfetches"; echo "7 proofs/s2.lea
 # (each try negotiated from main as here, --negotiation-tip: never every open batch's head offered, several requests a try)
 [[ $(grep -c -- '--negotiation-tip=' "$fx/mainfetches") == 3 ]] || fail "2a: a claim's fetch of main not negotiated from main: $(head -1 "$fx/mainfetches")"
 
+# 2b. SITE_MAIN_FETCH_REUSE_SECONDS (28 Dec: claims given up after 5 to 16 minutes on "cannot fetch main"): the first read of
+# main refused or hanging, the claim begins on the main an earlier claim here read less than that long ago. Its landing reads
+# main itself; nothing is pushed while main cannot be read. (reuse_setup: a first claim has landed with the setting on, then
+# main moved by another landing. mainrefused: the reads refused from now on; mainhang: those that hang)
+cat > "$fx/mainbin/git" <<EOF
+#!/usr/bin/env bash
+if [[ " \$* " == *" fetch "*"+refs/heads/main:refs/batch/main"[\ -]* ]]; then
+  echo "\$*" >> "$fx/mainfetches"; n=\$(cat "$fx/mainrefused"); h=\$(cat "$fx/mainhang")
+  if (( h > 0 )); then echo \$(( h - 1 )) > "$fx/mainhang"; exec sleep 60; fi
+  if (( n > 0 )); then echo \$(( n - 1 )) > "$fx/mainrefused"; echo "fatal: unable to access 'x': The requested URL returned error: 429" >&2; exit 128; fi
+fi
+exec $REAL2A "\$@"
+EOF
+printf '#!/usr/bin/env bash\n[[ " $* " != *" fetch "*"+refs/heads/main:refs/batch/main"* ]] || echo "$3" >> "%s/maincuts"\nexec %s "$@"\n' "$fx" "$(command -v timeout)" > "$fx/mainbin/timeout"
+chmod +x "$fx/mainbin/timeout"
+seen="$fx/ws/.git/oma-main-seen.main"; echo 0 > "$fx/mainhang"
+rrun() { : > "$fx/mainfetches"; : > "$fx/maincuts"; PATH="$fx/mainbin:$PATH" SITE_MAIN_RETRY_SECONDS=0 LAND_REFUSED_SLEEP=0 SITE_MAIN_FETCH_REUSE_SECONDS=${REUSE-900} run; }
+omain() { git --git-dir="$fx/origin.git" rev-parse main; }
+moved() {   # main moved by another landing: $1 a path, $2 its content
+  git -C "$fx/seed" pull -q "file://$fx/origin.git" main && mkdir -p "$fx/seed/${1%/*}" && echo "$2" > "$fx/seed/$1" &&
+    git -C "$fx/seed" add -A && git -C "$fx/seed" commit -qm "moved $1" && git -C "$fx/seed" push -q "file://$fx/origin.git" main
+}
+reuse_setup() {
+  setup; echo 0 > "$fx/mainrefused"; echo 0 > "$fx/mainhang"; echo "201 statements/r1.lean alice r1" | claim
+  rrun && [[ $(reported 201) == landed* ]] || fail "2b: the first claim: $(tail -3 "$fx/err")"
+  : > "$MOCK_SITE/requests.log"; read -r seen_c seen_t < "$seen" || fail "2b: main as read is not recorded"
+  [[ $seen_c == "$main0" ]] || fail "2b: recorded $seen_c, read $main0"
+}
+said() { grep -c 'this claim begins on main .* its landing reads main again$' "$fx/err"; }
+claimed_on() { jq -r 'select(.action == "claim") | .main // "none"' "$MOCK_SITE/requests.log" 2>/dev/null | tail -1; }
+starts() { grep -c . "$fx/mainfetches"; }
+# refused once, main moved meanwhile: begun on the older main, landed on main's real head, which the landing read. A file
+# received since that older main was read, and one whose submission's statement (landed alone) is not on it, are not judged
+# on it; the site is told no main and sent no sync; no second reuse is written as a read
+reuse_setup; moved statements/r9.lean r9; at=$(omain); echo 1 > "$fx/mainrefused"
+echo "202/s203 statements/r3.lean bob r3" | claim   # (receipt 202: landed before, in its submission's group)
+{ echo "203/s203 proofs/r3.lean bob p-r3"; echo "204 proofs/s2.lean bob proof-of-s2"; } | claim; cp "$MOCK_SITE/claim.json" "$fx/older.json"
+echo "205 proofs/r9.lean carol p-r9" | AT=$(ago 0) claim
+jq -sc 'add' "$fx/older.json" "$MOCK_SITE/claim.json" > "$fx/both.json"; mv "$fx/both.json" "$MOCK_SITE/claim.json"
+rrun || fail "2b, refused once: exit $RC: $(tail -5 "$fx/err")"
+[[ $(said) == 1 && $(reported 204) == landed* && $(git --git-dir="$fx/origin.git" rev-parse main^) == "$at" ]] || fail "2b, refused once: $(reported 204), $(tail -5 "$fx/err")"
+[[ $(reported 205) == "defer received after the main this claim began on was read"* ]] || fail "2b, a file received since: $(reported 205)"
+[[ $(reported 203) == "defer its prerequisite statements/r3.lean is not on the main this claim began on"* ]] || fail "2b, its statement landed since: $(reported 203)"
+[[ $(claimed_on) == none ]] && ! grep -qE '"action": *"main_(state|sync)"' "$MOCK_SITE/requests.log" || fail "2b: the site was told of the older main: $(claimed_on)"
+read -r c t < "$seen"; [[ $c == "$at" ]] || fail "2b: the landing's own read is not recorded: $c, want $at"
+# within the minute after a reuse: none, the refused read waits and is asked again, as before
+at=$(omain); echo 1 > "$fx/mainrefused"; echo "206 statements/r2.lean bob r2" | claim
+rrun || fail "2b, again within a minute: exit $RC"
+[[ $(said) == 0 && $(claimed_on) == "$at" && $(reported 206) == landed* ]] || fail "2b, again within a minute: $(said) reuses, claimed on $(claimed_on), want $at"
+# hanging: cut at its limit, 120 s at most now that an older main is there (300 s else), then the same
+reuse_setup; at=$(omain); echo 1 > "$fx/mainhang"; echo "207 proofs/s2.lean bob proof-of-s2" | claim; t0=$SECONDS
+SITE_MAIN_FETCH_SECONDS=2 rrun || fail "2b, hanging: exit $RC"
+[[ $(said) == 1 && $(reported 207) == landed* && $(head -1 "$fx/maincuts") == 2 && $(git --git-dir="$fx/origin.git" rev-parse main^) == "$at" ]] && (( SECONDS - t0 < 40 )) ||
+  fail "2b, hanging: $(reported 207), $(( SECONDS - t0 )) s, $(tail -3 "$fx/err")"
+echo "208 statements/r2.lean bob r2" | claim; rrun; [[ $(head -1 "$fx/maincuts") == 120 ]] || fail "2b: a read cut at $(head -1 "$fx/maincuts") s with an older main here"
+rm -f "$fx/ws/.git/oma-main-seen."*; echo "209 statements/r4.lean bob r4" | claim; rrun; [[ $(head -1 "$fx/maincuts") == 300 ]] || fail "2b: a read cut at $(head -1 "$fx/maincuts") s with none"
+# the landing's reads refused too: nothing is pushed on the older main, the file keeps its place
+reuse_setup; at=$(omain); echo 999 > "$fx/mainrefused"; echo "210 proofs/s2.lean bob proof-of-s2" | claim
+rrun || true
+[[ $(said) == 1 && $(omain) == "$at" && $(reported 210) == defer* ]] || fail "2b, main never read again: $(reported 210), main $(omain), was $at"
+# no older main that serves (too old; dated ahead; not a commit here; no record; its ref's record damaged): refused three
+# times, three tries and nothing claimed; refused once, the second read serves, as with no setting
+for how in old ahead absent none damaged; do
+  reuse_setup
+  case $how in old) echo "$seen_c $(( $(date +%s) - 901 ))" > "$seen" ;; ahead) echo "$seen_c $(( $(date +%s) + 600 ))" > "$seen" ;;
+    absent) echo "$(printf '%040d' 7) $seen_t" > "$seen" ;; none) rm -f "$seen" ;; damaged) echo "refs/heads/main now" > "$seen" ;; esac
+  echo 3 > "$fx/mainrefused"; echo "211 proofs/s2.lean bob proof-of-s2" | claim
+  ! rrun && [[ $(said) == 0 && $(starts) == 3 ]] && grep -q "cannot fetch main" "$fx/err" && ! grep -q '"action": "claim"' "$MOCK_SITE/requests.log" ||
+    fail "2b, $how, refused three times: $(said) reuses, $(starts) tries, $(tail -3 "$fx/err")"
+  at=$(omain); echo 1 > "$fx/mainrefused"; rrun || fail "2b, $how, refused once: exit $RC"
+  [[ $(said) == 0 && $(claimed_on) == "$at" && $(reported 211) == landed* ]] || fail "2b, $how, refused once: $(said) reuses, claimed on $(claimed_on)"
+done
+# the lane's overlap: the other slot's main serves, put in this slot's own ref (there or not); the other's is left as it is
+reuse_setup; echo 1 > "$fx/mainrefused"; echo "212 proofs/s2.lean bob proof-of-s2" | claim
+mv "$seen" "$seen-s0"; git -C "$fx/ws" update-ref refs/batch/main-s0 "$seen_c"; at=$(omain)
+BATCH_MAIN_REF=refs/batch/main-s1 rrun || fail "2b, overlap: exit $RC"
+[[ $(said) == 1 && $(reported 212) == landed* && $(git -C "$fx/ws" rev-parse refs/batch/main-s0) == "$seen_c" && $(git -C "$fx/ws" rev-parse refs/batch/main-s1) == "$at" && $(git --git-dir="$fx/origin.git" rev-parse main^) == "$at" ]] || fail "2b, overlap: $(reported 212)"
+# a file past its week waits, never refused on an older main (a reduction not on it)
+reuse_setup; echo 1 > "$fx/mainrefused"
+AT=$(ago $(( 9 * 86400 ))) PAST="c$(date -u -d "@$(( $(date +%s) - 8 * 86400 ))" +%Y%m%d%H%M%S)12345" claim <<< "213 proofs/s2.R1.H1.lean bob p-h1"
+rrun || true; [[ $(said) == 1 && $(reported 213) == defer* ]] || fail "2b, past its week: $(reported 213)"
+# off (unset, 0, no whole number), or not a claim run: the record there is not used, nothing is written, three tries, each cut at 300 s
+for v in "" 0 9x -9 123456; do
+  reuse_setup; rm -f "$fx/ws/.git/oma-main-reused"; echo 3 > "$fx/mainrefused"; echo "214 proofs/s2.lean bob proof-of-s2" | claim; was=$(cat "$seen")
+  ! REUSE=$v rrun && [[ $(said) == 0 && $(tr '\n' ' ' < "$fx/maincuts") == "300 300 300 " && $(cat "$seen") == "$was" && ! -e $fx/ws/.git/oma-main-reused ]] || fail "2b, off ('$v'): $(tail -3 "$fx/err")"
+  rm -f "$seen"; REUSE=$v rrun || fail "2b, off ('$v'), read: exit $RC"
+  [[ $(reported 214) == landed* && ! -e $seen ]] || fail "2b, off ('$v'): a record written, or $(reported 214)"
+done
+reuse_setup; echo 3 > "$fx/mainrefused"; ! PATH="$fx/mainbin:$PATH" SITE_MAIN_RETRY_SECONDS=0 SITE_MAIN_FETCH_REUSE_SECONDS=900 run --sweep && [[ $(said) == 0 ]] || fail "2b: the sweep began on an older main"
+# a file refused on the older main (checked there, or known before any check) is refused for good only if main, read again
+# since, would refuse it too: else it keeps its place, and the next claim, on main as it is, decides it.
+# (check2b.sh: the stub checker with two rules of the real lint: a reduction needs its statement on main, a correction
+# -c<k> the edition before it)
+cat > "$fx/check2b.sh" <<EOF
+#!/usr/bin/env bash
+f=\$(git -C "\$WS" diff --name-only "\$4^" "\$4"); id=\$(basename "\$f" .lean); pre=""
+case "\$f" in reductions/*) pre=statements/\${id%.R*}.lean ;; statements/*-c[3-9].lean) pre=statements/\${id%?}\$(( \${id: -1} - 1 )).lean ;; esac
+if [[ -n \$pre ]] && ! git -C "\$WS" cat-file -e "\$4:\$pre" 2>/dev/null; then echo '{"verdict":"rejected","reason":"unknown target"}'; exit 0; fi
+exec bash "$fx/check.sh" "\$@"
+EOF
+chmod +x "$fx/check2b.sh"
+withdrawn() { git -C "$fx/seed" pull -q "file://$fx/origin.git" main && git -C "$fx/seed" rm -q "$1" && git -C "$fx/seed" commit -qm "withdrawn $1" && git -C "$fx/seed" push -q "file://$fx/origin.git" main; }
+next_claim() { echo 0 > "$fx/mainrefused"; cp "$fx/again.json" "$MOCK_SITE/claim.json"; CHECK="$fx/check2b.sh" rrun || fail "2b, $1, the next claim: exit $RC"; }
+later() {   # $1 the case, $2 the receipt: refused on the older main, back in a minute; landed by the next claim
+  echo 1 > "$fx/mainrefused"; cp "$MOCK_SITE/claim.json" "$fx/again.json"; CHECK="$fx/check2b.sh" rrun || fail "2b, $1: exit $RC"
+  [[ $(said) == 1 && $(reported "$2") == "defer refused on the main this claim began on, read a while ago; main has changed"* ]] || fail "2b, $1: $(reported "$2")"
+  next_claim "$1"; [[ $(said) == 0 && $(reported "$2") == landed* ]] || fail "2b, $1, the next claim: $(reported "$2")"
+}
+reuse_setup; moved statements/r5.lean r5; echo "220 reductions/r5.R1.lean bob red-r5" | claim; later "a reduction whose statement landed since" 220
+reuse_setup; moved statements/r6-c2.lean r6-c2; echo "221 statements/r6-c3.lean bob r6-c3" | claim; later "a correction whose earlier edition landed since" 221
+reuse_setup; withdrawn statements/s2.lean; echo "222 statements/s2.lean bob s2-anew" | claim; later "a statement withdrawn since" 222
+reuse_setup; withdrawn statements/old.lean; echo "223 statements/old.lean carol old" | claim; later "a statement withdrawn since, the same again" 223
+# a proof whose statement landed since: told that it was filed early, never that main has no statement
+reuse_setup; moved statements/r7.lean r7; echo 1 > "$fx/mainrefused"; echo "224 proofs/r7.lean bob p-r7" | claim; cp "$MOCK_SITE/claim.json" "$fx/again.json"; rrun || fail "2b, a proof before its statement: exit $RC"
+[[ $(reported 224) == "defer refused on the main"* ]] || fail "2b, a proof before its statement: $(reported 224)"
+next_claim "a proof before its statement"; [[ $(reported 224) == "rejected filed early"* ]] || fail "2b, a proof before its statement, the next claim: $(reported 224)"
+# the lint itself changed since, and nothing else; its problem's catalogue file
+for f in tools/lint.py data/extra2.json content/proposals/s2.json; do
+  reuse_setup; moved $f new; echo 1 > "$fx/mainrefused"; echo "225 proofs/s2.lean bob sorry-s2" | claim; rrun || fail "2b, $f changed: exit $RC"
+  [[ $(reported 225) == "defer refused on the main"* ]] || fail "2b, $f changed: $(reported 225)"
+done
+# main moved for other problems only, or by this claim's own landing: refused at once, by one more read of main at most
+reuse_setup; moved statements/r8.lean r8; echo 1 > "$fx/mainrefused"
+{ echo "226 proofs/s2.lean bob sorry-s2"; echo "227 statements/old.lean bob another-old"; echo "228 statements/r8x.variants.a.lean bob sorry"; } | claim; rrun || fail "2b, refused all the same: exit $RC"
+[[ $(said) == 1 && $(reported 226) == "rejected uses sorry" && $(reported 227) == "rejected already on main (a different version)" && $(reported 228) == "rejected uses sorry" && $(starts) == 2 ]] ||
+  fail "2b, refused all the same: $(reported 226), $(reported 227), $(reported 228), $(starts) reads"
+reuse_setup; echo 1 > "$fx/mainrefused"; { echo "229/s229 statements/r4.lean bob r4"; echo "230/s229 proofs/r4.lean bob sorry-r4"; echo "231 proofs/s2.lean bob p-s2"; echo "232 proofs/s2.lean carol p-s2-too"; } | claim
+rrun || fail "2b, beside its own landing: exit $RC"
+[[ $(reported 229) == landed* && $(reported 230) == "rejected uses sorry" && $(reported 231) == landed* && $(reported 232) == "rejected an earlier receipt (231) has this file" ]] || fail "2b, beside its own landing: $(reported 229), $(reported 230), $(reported 232)"
+# main never read again: nothing refused for good on the older one
+reuse_setup; echo 999 > "$fx/mainrefused"; echo "233 proofs/s2.lean bob sorry-s2" | claim; rrun || true
+[[ $(said) == 1 && $(reported 233) == "defer refused on the main this claim began on, read a while ago, and main could not be read again"* ]] || fail "2b, main never read again, a refusal: $(reported 233)"
+# main read since by a job that records nothing (tools/batch_pr.sh): the claim begins there, its ref never goes back; a ref
+# on a commit apart from the recorded one is left alone, and none is reused
+reuse_setup; moved statements/r9.lean r9; at=$(omain); git -C "$fx/ws" fetch -q origin "+refs/heads/main:refs/batch/main"; echo 999 > "$fx/mainrefused"
+echo "234 reductions/r9.R1.lean bob red-r9" | claim; CHECK="$fx/check2b.sh" rrun || true
+[[ $(said) == 1 && $(git -C "$fx/ws" rev-parse refs/batch/main) == "$at" ]] && grep -q "begins on main ${at:0:12}, " "$fx/err" || fail "2b: refs/batch/main went back to $(git -C "$fx/ws" rev-parse refs/batch/main), was $at"
+reuse_setup; apart=$(git -C "$fx/ws" commit-tree "$main0^{tree}" -m apart); git -C "$fx/ws" update-ref refs/batch/main "$apart"; echo 999 > "$fx/mainrefused"
+echo "235 proofs/s2.lean bob p-s2" | claim; ! rrun && [[ $(said) == 0 && $(git -C "$fx/ws" rev-parse refs/batch/main) == "$apart" ]] || fail "2b: refs/batch/main moved from a commit apart: $(tail -3 "$fx/err")"
+rm -f "$fx/mainbin/timeout"
+
 # 3. Filing order: an earlier open pull request from another author, or an earlier open batch, goes first.
 setup
 mkdir -p "$fx/b60"; git clone -q "file://$fx/origin.git" "$fx/b60/c"
@@ -1521,6 +1662,197 @@ run || fail "B5: $(tail -5 "$fx/err")"
 n=$(grep -cE 'push [0-9]+ refused' "$fx/err")
 (( n >= 5 && n <= 15 )) && grep -qE 'push 5 refused \(1 files, transient\)' "$fx/err" || fail "B5: $(grep -c refused "$fx/err") refusals: $(grep refused "$fx/err" | tail -3)"
 jq -e 'select(.seq == 1 and .outcome == "defer" and .keep == "lone")' "$MOCK_SITE/reports.log" > /dev/null || fail "B5: $(reported 1)"
+
+# B5b (SITE_RACE_RETRY=1, 27 Dec). A push refused once as a race is tried once more at once, on main as it is now,
+# and lands; one "race retry:" line says so. Off: the same refusal waits as before (no "race retry" line).
+setup
+hook 'if [ ! -e "$GIT_DIR/raced" ]; then touch "$GIT_DIR/raced"; echo "error: failed to push some refs: stale info" >&2; exit 1; fi; exit 0'
+echo "1 statements/a1.lean alice a1" | claim
+SITE_RACE_RETRY=1 run || fail "B5b: $(tail -5 "$fx/err")"
+[[ $(reported 1) == landed* ]] && grep -q 'race retry: main moved: trying once more at once' "$fx/err" && grep -q 'race retry: landed' "$fx/err" ||
+  fail "B5b: $(reported 1): $(grep -E 'refused|race retry' "$fx/err" | tail -4)"
+setup
+hook 'if [ ! -e "$GIT_DIR/raced" ]; then touch "$GIT_DIR/raced"; echo "error: failed to push some refs: stale info" >&2; exit 1; fi; exit 0'
+echo "1 statements/a1.lean alice a1" | claim
+run || fail "B5b off: $(tail -5 "$fx/err")"
+[[ $(reported 1) == landed* ]] && ! grep -q 'race retry' "$fx/err" || fail "B5b off: $(reported 1): $(grep -E 'race retry' "$fx/err" | head -2)"
+# B5c. Racing for ever with the retry on: one retry only (no landing, no wait for a new opening in between), the run still
+# ends bounded after five races in a row.
+setup
+hook 'echo "remote: error: failed to push some refs: non-fast-forward" >&2; exit 1'
+echo "1 statements/a1.lean alice a1" | claim
+SITE_RACE_RETRY=1 run || fail "B5c: $(tail -5 "$fx/err")"
+(( $(grep -c 'race retry: main moved: trying once more' "$fx/err") == 1 && $(grep -c 'race retry: refused again' "$fx/err") == 1 )) &&
+  grep -qE 'refused \(1 files, transient\)' "$fx/err" || fail "B5c: $(grep -E 'refused|race retry' "$fx/err" | tail -6)"
+
+# B5f (SITE_COMMIT_REFS_AGAIN, 28 Dec). GitHub's own failure to write main's ref ("fatal error in commit_refs_rules"),
+# after a push that landed (github_up): on, the same group is pushed again and lands whole; off, split at once, as
+# before. It keeps failing: two more pushes, then split as before, at most CR_MAX (10) in the run, and the run ends. Any
+# other failure of the server: never pushed again by this rule.
+REALGIT_CR=$(command -v git)
+crstub() {  # <first push of main that fails> <how many> [GitHub's words]
+  cat > "$fx/bin/git" <<SH
+#!/usr/bin/env bash
+case " \$* " in *" push "*":refs/heads/main "*)
+  echo push >> "$fx/crpushes"; n=\$(wc -l < "$fx/crpushes")
+  if (( n >= $1 && n < $1 + $2 )); then
+    echo "remote: ${3:-fatal error in commit_refs_rules}" >&2
+    echo " ! [remote rejected] main -> main (${3:-fatal error in commit_refs_rules})" >&2; echo "error: failed to push some refs" >&2; exit 1
+  fi ;;
+esac
+exec $REALGIT_CR "\$@"
+SH
+  chmod +x "$fx/bin/git"; hash -r; rm -f "$fx/crpushes"
+}
+cr_run() { crstub "$1" "$2" "${3:-}"; run || fail "B5f: $(tail -5 "$fx/err")"; rm -f "$fx/bin/git"; hash -r; }
+again() { grep -c 'commit_refs): the same .* files again' "$fx/err"; }
+setup; kept_switch '1\n'; kept_claim k1; SITE_COMMIT_REFS_AGAIN=2 cr_run 2 2
+[[ $(sizes) == "2 4" && $(again) == 2 ]] || fail "B5f: files a push [$(sizes)], want [2 4], $(again) times again: $(grep -E 'refused|again' "$fx/err" | tail -4)"
+setup; kept_switch '1\n'; kept_claim k1; cr_run 2 1
+[[ $(sizes) == "2 2 2" && $(again) == 0 ]] || fail "B5f off: files a push [$(sizes)], want [2 2 2], $(again) times again"
+setup; kept_switch '1\n'; kept_claim k1; SITE_COMMIT_REFS_AGAIN=2 cr_run 2 3
+[[ $(sizes) == "2 2 2" && $(again) == 2 ]] || fail "B5f three times: files a push [$(sizes)], want [2 2 2], $(again) times again"
+setup; kept_switch '1\n'; kept_claim k1; SITE_COMMIT_REFS_AGAIN=5 cr_run 2 1000
+[[ $(sizes) == 2 && $(again) == 10 ]] || fail "B5f for ever: files a push [$(sizes)], $(again) times again, want 10"
+for s in 1 2 3 4; do [[ $(reported $s) == defer* ]] || fail "B5f for ever: receipt $s: $(reported $s)"; done
+setup; kept_switch '1\n'; kept_claim k1; SITE_COMMIT_REFS_AGAIN=2 cr_run 2 1 "Internal Server Error"
+[[ $(sizes) == "2 2 2" && $(again) == 0 ]] || fail "B5f another failure: files a push [$(sizes)], want [2 2 2], $(again) times again"
+grep -qF "LANE_TREE_GIT: \${{ vars.LANE_TREE_GIT || '' }}" "$here/.github/workflows/batch-pr.yml" || fail "the work tree step has no LANE_TREE_GIT"
+[[ $(grep -cF "SITE_COMMIT_REFS_AGAIN: \${{ vars.SITE_COMMIT_REFS_AGAIN || '0' }}" "$here/.github/workflows/batch-pr.yml") == 2 ]] || fail "SITE_COMMIT_REFS_AGAIN is not passed to the lanes"
+
+# B5d (SITE_RACE_RETRY_READ_SECONDS, 28 Dec). After the race, main's next fetch hangs (25 s, once): with the limit (10 s)
+# the retry is not tried within it and the file still lands on the ordinary path; without it, the retry waits the
+# fetch out and lands. B5e (SITE_RACE_RETRY_KEEP_GAP=1): main's next fetch after the race fails at once: nothing is
+# pushed on the main read before the refusal, main is read again first; off: as before.
+REALGIT_B5=$(command -v git)
+rrstub() {  # <slow seconds or "fail"> [n, 1]: main's n-th fetch after the race only (the retry pass's loop fetch, then retip's)
+  cat > "$fx/bin/git" <<SH
+#!/usr/bin/env bash
+case " \$* " in *" fetch "*"refs/heads/main:"*)
+  if [[ -e "$fx/origin.git/raced" && ! -e "$fx/rrdone" ]]; then
+    echo "\$(date +%s) \$*" >> "$fx/rrfetch"
+    (( \$(wc -l < "$fx/rrfetch") >= ${2:-1} )) || exec $REALGIT_B5 "\$@"
+    touch "$fx/rrdone"
+    if [[ $1 == fail ]]; then echo "fatal: unable to access (test): The requested URL returned error: 429" >&2; exit 128; fi
+    /bin/sleep $1
+  fi ;;
+esac
+exec $REALGIT_B5 "\$@"
+SH
+  chmod +x "$fx/bin/git"; hash -r; rm -f "$fx/rrdone" "$fx/rrfetch"
+}
+for mode in limit off; do
+  setup; rrstub 25
+  hook 'if [ ! -e "$GIT_DIR/raced" ]; then touch "$GIT_DIR/raced"; echo "error: failed to push some refs: stale info" >&2; exit 1; fi; exit 0'
+  echo "1 statements/a1.lean alice a1" | claim
+  t0=$(date +%s)
+  if [[ $mode == limit ]]; then SITE_RACE_RETRY=1 SITE_RACE_RETRY_READ_SECONDS=10 run || fail "B5d: $(tail -5 "$fx/err")"
+  else SITE_RACE_RETRY=1 run || fail "B5d off: $(tail -5 "$fx/err")"; fi
+  el=$(( $(date +%s) - t0 ))
+  if [[ $mode == limit ]]; then
+    [[ $(reported 1) == landed* ]] && grep -qE 'race retry: not tried \(main not read within 10s\)' "$fx/err" && ! grep -q 'race retry: landed' "$fx/err" ||
+      fail "B5d: $(reported 1): $(grep -E 'refused|race retry' "$fx/err" | tail -4)"
+  else
+    [[ $(reported 1) == landed* ]] && grep -q 'race retry: landed' "$fx/err" && (( el >= 25 )) || fail "B5d off: ${el}s $(reported 1): $(grep -E 'refused|race retry' "$fx/err" | tail -4)"
+  fi
+  rm -f "$fx/bin/git"; hash -r
+done
+# B5d, refused at once (a 429) with the limit: not tried, the ordinary path's pause, then landed
+setup; rrstub fail 1
+hook 'if [ ! -e "$GIT_DIR/raced" ]; then touch "$GIT_DIR/raced"; echo "error: failed to push some refs: stale info" >&2; exit 1; fi; exit 0'
+echo "1 statements/a1.lean alice a1" | claim
+SITE_RACE_RETRY=1 SITE_RACE_RETRY_READ_SECONDS=10 run || fail "B5d 429: $(tail -5 "$fx/err")"
+[[ $(reported 1) == landed* ]] && grep -q 'race retry: not tried (main could not be read)' "$fx/err" && ! grep -q 'not read within' "$fx/err" ||
+  fail "B5d 429: $(reported 1): $(grep -E 'refused|race retry' "$fx/err" | tail -4)"
+rm -f "$fx/bin/git"; hash -r
+for mode in on off; do
+  setup; rrstub fail 2
+  hook 'if [ ! -e "$GIT_DIR/raced" ]; then touch "$GIT_DIR/raced"; echo "error: failed to push some refs: stale info" >&2; exit 1; fi; exit 0'
+  echo "1 statements/a1.lean alice a1" | claim
+  if [[ $mode == on ]]; then SITE_RACE_RETRY=1 SITE_RACE_RETRY_KEEP_GAP=1 run || fail "B5e: $(tail -5 "$fx/err")"
+  else SITE_RACE_RETRY=1 run || fail "B5e off: $(tail -5 "$fx/err")"; fi
+  if [[ $mode == on ]]; then
+    [[ $(reported 1) == landed* ]] && grep -q 'race retry: not tried (main could not be read)' "$fx/err" && grep -q 'race retry: nothing pushed on the main read before the refusal' "$fx/err" ||
+      fail "B5e: $(reported 1): $(grep -E 'refused|race retry' "$fx/err" | tail -4)"
+  else
+    [[ $(reported 1) == landed* ]] && ! grep -q 'race retry: nothing pushed' "$fx/err" || fail "B5e off: $(reported 1): $(grep -E 'race retry' "$fx/err" | tail -3)"
+  fi
+  rm -f "$fx/bin/git"; hash -r
+done
+
+# B5g (29 Dec). A landing's read of main that hangs (GitHub keeps the connection alive and sends nothing) is cut after
+# SITE_MAIN_FETCH_SECONDS (300), as the claim's own read is, and asked for again: the file lands. No process of that read
+# and no lock file stays behind. Main moves once, while the file is checked, so the landing has something to read; that
+# read hangs in the server's pack step of a real git (uploadpack.packObjectsHook).
+cat > "$fx/hookgit.cfg" <<EOF
+[include]
+	path = ~/.gitconfig
+[uploadpack]
+	packObjectsHook = $fx/stall.sh
+EOF
+cat > "$fx/stall.sh" <<EOF
+#!/usr/bin/env bash
+n=\$(cat "$fx/stall" 2>/dev/null) || n=0
+if (( n > 0 )); then
+  echo \$(( n - 1 )) > "$fx/stall"; echo \$\$ >> "$fx/stalled"
+  /bin/sleep \$(cat "$fx/stallfor"); echo waited-out >> "$fx/stallwaited"
+fi
+exec "\$@"
+EOF
+cat > "$fx/movecheck.sh" <<EOF
+#!/usr/bin/env bash
+if [[ -e "$fx/movemain" ]]; then
+  rm -f "$fx/movemain"; echo other > "$fx/seed/statements/other.lean"
+  { git -C "$fx/seed" add -A && git -C "$fx/seed" commit -qm other && git -C "$fx/seed" push -q "file://$fx/origin.git" main; } >&2
+  mv "$fx/stallnext" "$fx/stall"
+fi
+exec "$fx/check.sh" "\$@"
+EOF
+chmod +x "$fx/stall.sh" "$fx/movecheck.sh"
+stall() {  # <reads that hang> <for how long>: a claim of one file, its landing's reads of main hanging
+  setup; rm -f "$fx/stall" "$fx/stalled" "$fx/stallwaited"; touch "$fx/movemain"; echo "$1" > "$fx/stallnext"; echo "$2" > "$fx/stallfor"
+  echo "1 statements/a1.lean alice a1" | claim
+}
+srun() { GIT_CONFIG_GLOBAL="$fx/hookgit.cfg" CHECK="$fx/movecheck.sh" run; }
+cuts() { grep -c 'main not read within' "$fx/err"; }
+nothing_left() {  # <case>: no process of a cut read, no lock file in the clone or in main's repository
+  local p l
+  while read -r p; do ! kill -0 "$p" 2>/dev/null || fail "$1: a process of the cut read is still there"; done < "$fx/stalled"
+  l=$(find "$fx/ws/.git" "$fx/origin.git" -name '*.lock' | head -3); [[ -z $l ]] || fail "$1: lock files left: $l"
+}
+# hanging twice: cut twice, then read, and landed; none of the two reads waited out
+stall 2 40
+SITE_MAIN_FETCH_SECONDS=3 srun || fail "B5g: $(tail -5 "$fx/err")"
+[[ $(reported 1) == landed* && $(cuts) == 2 && $(wc -l < "$fx/stalled") == 2 && ! -e "$fx/stallwaited" ]] ||
+  fail "B5g: $(reported 1), $(cuts) cuts, $(cat "$fx/stallwaited" 2>/dev/null | wc -l) waited out: $(grep -E 'main not read|refused|landed' "$fx/err" | tail -4)"
+grep -q 'refused' "$fx/err" && fail "B5g: a cut read taken for a refused push: $(grep refused "$fx/err" | head -2)"
+nothing_left B5g
+# slow, but within the limit: read once, as before
+stall 1 2
+srun || fail "B5g slow: $(tail -5 "$fx/err")"
+[[ $(reported 1) == landed* && $(cuts) == 0 && $(wc -l < "$fx/stalled") == 1 && -s "$fx/stallwaited" ]] || fail "B5g slow: $(reported 1), $(cuts) cuts"
+# hanging every time: the landing ends at its own bound (SITE_LAND_WAIT_MAX), and the file goes back, its place kept
+stall 1000 40
+SITE_MAIN_FETCH_SECONDS=2 SITE_LAND_WAIT_MAX=8 srun || fail "B5g for ever: exit $RC: $(tail -5 "$fx/err")"
+[[ $(reported 1) == "defer not landed within 8s"* && ! -e "$fx/stallwaited" ]] && (( $(cuts) >= 1 )) || fail "B5g for ever: $(reported 1), $(cuts) cuts"
+nothing_left "B5g for ever"
+
+# B5h. The limit of each read of main in a landing (lu_fetch alone, git's place taken by a line that says the command):
+# SITE_MAIN_FETCH_SECONDS; a smaller one the caller names (LU_FETCH_MAX); within the time kept for the checks, 120 s or
+# what is left. git's status is kept, and only a read cut at SITE_MAIN_FETCH_SECONDS has its line in the log.
+lu_limit() (  # <LU_FETCH_MAX> <land_until> <git's status>: "<the limit> <the status> <lines logged>"
+  eval "$(sed -n '/^lu_cap() {/,/^}/p; /^lu_fetch() {/,/^}/p' "$here/tools/site_batch.sh")"
+  main_tips() { MAIN_TIPS=(); }; log() { n=$(( n + 1 )); }; git_told() { shift; echo "$*" | sed -nE 's/^timeout -k [0-9]+ ([0-9]+) .*/\1/p' > "$fx/limit"; return "$st"; }
+  G=(git); BC=$fx; land_until=$2; st=$3; rc=0; n=0; : > "$fx/limit"
+  if [[ -n $1 ]]; then LU_FETCH_MAX=$1 lu_fetch || rc=$?; else unset LU_FETCH_MAX; lu_fetch || rc=$?; fi
+  echo "$(cat "$fx/limit") $rc $n"
+)
+lim() { local w=$1 got; shift; got=$(lu_limit "$@"); [[ $got == "$w" ]] || fail "B5h ($*, SITE_MAIN_FETCH_SECONDS=${SITE_MAIN_FETCH_SECONDS:-}): [$got], want [$w]"; }
+lim "300 0 0" "" 0 0; lim "300 0 0" 0 0 0; lim "300 124 1" "" 0 124; lim "300 137 1" "" 0 137; lim "300 128 0" "" 0 128
+lim "60 0 0" 60 0 0; lim "10 124 0" 10 0 124; lim "300 0 0" 900 0 0
+SITE_MAIN_FETCH_SECONDS=45 lim "45 124 1" "" 0 124; SITE_MAIN_FETCH_SECONDS=45 lim "45 0 0" 60 0 0; SITE_MAIN_FETCH_SECONDS=45 lim "10 0 0" 10 0 0
+for bad in 0 x 5m 99999; do SITE_MAIN_FETCH_SECONDS=$bad lim "300 0 0" "" 0 0; done
+SITE_MAIN_FETCH_SECONDS=45 lim "120 124 0" "" $(( $(date +%s) + 900 )) 124; lim "10 0 0" 10 $(( $(date +%s) + 900 )) 0
 
 # B6 (review of series2c, round 5: x6). One submission whose files all fail alone, a refusal naming no file, nothing else
 # in the claim: no file is counted, every one is kept "lone", so the site ends them (KEEP_LONE_HOURS) and claims them

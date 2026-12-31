@@ -107,6 +107,18 @@ const sid = () => `sync-${++sidN}-xxxx`;
 const store = () => { const db = new sqlite.DatabaseSync(":memory:"); return [new D1SubmitStore(d1(db)), db]; };
 const files = async (s, paths, now) => { const x = await s.mainSnapshot(paths, now); return x && Object.fromEntries(x.files); };
 
+test("mainSplit: the problems with a reduction in the index, any number, own id only; null when the index cannot be used", { skip: !sqlite && "node:sqlite unavailable" }, async () => {
+  const [s] = store(), ids = ["a", "b", "c.d", "e", "a.R1.H1", "it's", ...Array.from({ length: 1200 }, (_, i) => `x${i}`)];
+  assert.equal(await s.mainSplit(ids, T0), null);   // (no index)
+  const files = ["reductions/a.R1.lean", "reductions/c.d.R41.lean", "reductions/bb.R1.lean", "reductions/e.Rx.lean", "reductions/it's.R2.lean", "reductions/x1100.R9.lean", "proofs/b.lean"];
+  assert.equal(await s.mainSync(chunk({ commit: C1, syncId: sid(), added: files.map((f, i) => e(f, "abcdef0"[i], null, "2026-11-01T00:00:00.000Z")) }), T0), "ok");
+  assert.deepEqual((await s.mainSplit(ids, later(1))).sort(), ["a", "c.d", "it's", "x1100"]);
+  assert.deepEqual(await s.mainSplit([], later(1)), []);
+  assert.equal(await s.mainSplit(ids, later(61), 3600_000), null);   // (observed over an hour ago)
+  assert.equal(await s.mainSync(chunk({ commit: C2, base: C1, syncId: sid(), observedAt: iso(later(2)), more: true, added: [e("reductions/b.R1.lean", "f", null, "2026-11-01T00:00:00.000Z")] }), later(2)), "ok");
+  assert.equal(await s.mainSplit(ids, later(2)), null);   // (a sync in progress)
+});
+
 test("the D1 store: a full load in chunks, deltas, the base check, a sync in progress", { skip: !sqlite && "node:sqlite unavailable" }, async () => {
   const [s] = store();
   assert.equal(await s.mainIndex(), null);
@@ -637,6 +649,18 @@ test("r8 P2: main_sync facts' review flags within a byte budget (MAIN_FLAGGED_MA
   assert.equal(JSON.stringify(over).length, MAIN_FLAGGED_MAX_BYTES + 1);
   assert.ok(over.at(-1).length <= 128);
   assert.equal(parseMainSync({ ...base, facts: { landStop: false, rules, flagged: over } }).facts.flagged, null);
+  // the list of 28 Dec 2026 (7,812 ids, 112 KB) and one three times as long are kept whole; past the count: unknown
+  const real = ids(7812, 12), max = ids(MAIN_FLAGGED_MAX, 12);
+  assert.ok(MAIN_FLAGGED_MAX >= 3 * real.length);
+  for (const l of [real, max]) assert.deepEqual(parseMainSync({ ...base, facts: { landStop: false, rules, flagged: l } }).facts.flagged, l);
+  assert.equal(parseMainSync({ ...base, facts: { landStop: false, rules, flagged: ids(MAIN_FLAGGED_MAX + 1, 6) } }).facts.flagged, null);
+  // a call with flags at the budget stays under what the site reads (QUEUE_BODY_MAX)
+  const { QUEUE_BODY_MAX } = await import("../lib/submitcore.ts");
+  assert.ok(JSON.stringify({ ...base, action: "main_sync", oidc: "x".repeat(4000), facts: { landStop: false, rules, flagged: fit } }).length < QUEUE_BODY_MAX);
+  // tools/main_sync.py has the same two numbers
+  const { readFileSync } = await import("node:fs");
+  const py = readFileSync(new URL("../tools/main_sync.py", import.meta.url), "utf8");
+  assert.deepEqual([/^FLAGGED_MAX = (\d+)/m.exec(py)?.[1], /^FLAGGED_MAX_BYTES = (\d+)/m.exec(py)?.[1]].map(Number), [MAIN_FLAGGED_MAX, MAIN_FLAGGED_MAX_BYTES]);
   // recorded unknown (NULL), never a partial list
   const [s, db] = store();
   assert.equal(await s.mainSync(chunk({ commit: C1, syncId: sid(), facts: parseMainSync({ ...base, facts: { landStop: false, rules, flagged: big } }).facts }), T0), "ok");

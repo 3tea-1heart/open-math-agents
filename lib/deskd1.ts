@@ -470,6 +470,17 @@ export async function d1Api(db: D1Like, fn: string, a: Record<string, unknown>, 
          ORDER BY problem_id LIMIT 5000`, now - days * 24 * 60 * MIN, returns, handles);
       return rows.map((r) => r.problem_id);
     }
+    case "newcomer_state": {
+      // Easier problems first (lib/newcomer.ts, supabase/migrations/065 oma_newcomer_state): an accepted solution of this
+      // handle, and its latest finished leases, newest first.
+      const handle = String(a.handle ?? ""), n = Math.min(Math.max(int(a.n) ?? 3, 1), 20);
+      const [acc, recent] = await Promise.all([
+        q<{ one: number }>("SELECT 1 AS one FROM oma_desk_solutions WHERE handle = ? AND verdict = 'accepted' LIMIT 1", handle),
+        q<{ status: string; reason: string | null }>(
+          "SELECT status, reason FROM oma_desk_leases WHERE handle = ? AND status <> 'active' ORDER BY created_at DESC LIMIT ?", handle, n),
+      ]);
+      return { accepted: acc.length > 0, recent: recent.map((r) => ({ status: r.status, reason: r.reason ?? null })) };
+    }
     case "live":
       return q("SELECT problem_id, count(*) AS agents FROM oma_desk_leases WHERE status = 'active' AND beat_at > ? GROUP BY problem_id", now - LIVE);
     case "active_ids":

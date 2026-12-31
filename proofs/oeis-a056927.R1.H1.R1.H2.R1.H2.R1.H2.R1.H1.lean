@@ -1,122 +1,47 @@
 import OMAReductions.R_oeis_a056927_R1_H1_R1_H2_R1_H2_R1_H2_R1
-import Mathlib
 
-namespace OMA.P_R_oeis_a056927_R1_H1_R1_H2_R1_H2_R1_H2_R1_H1
+-- Step oeis-a056927.R1.H1.R1.H2.R1.H2.R1.H2.R1.H1: hypothesis H1 of reduction oeis-a056927.R1.H1.R1.H2.R1.H2.R1.H2.R1
+-- H1 := ∀ m : ℕ, 663 < m → m ≤ 963 → Even m → ∃ p : ℕ, m ^ 2 < p ∧ p < (m + 1) ^ 2 ∧ Nat.Prime p
+namespace OMA.Oa056927v12
+/-- `n` is below `(K + 1) ^ 2` and coprime to `K !`. -/
+def g (K n : ℕ) : Bool :=
+  Nat.blt n ((K + 1) ^ 2) && Nat.beq (n.gcd K.factorial) 1
+lemma G {K n : ℕ} (h1 : 1 < n) (h : g K n = true) : n.Prime := by
+  simp only [g, Bool.and_eq_true, Nat.blt_eq] at h
+  refine Nat.prime_def_le_sqrt.2 ⟨h1, fun m a b d => ?_⟩
+  have hb := Nat.le_sqrt.1 b
+  have h3 := Nat.dvd_gcd d (Nat.dvd_factorial (by omega) (by nlinarith [h.1] : m ≤ K))
+  rw [Nat.eq_of_beq_eq_true h.2, Nat.dvd_one] at h3
+  omega
+/-- A sound primality test; it finds the primes below 929296. -/
+def pb (n : ℕ) : Bool :=
+  Nat.blt 1 n && (g 963 n || g 624 n || g 24 n || g 4 n || g 1 n)
+lemma L {n : ℕ} (h : pb n = true) : n.Prime := by
+  simp only [pb, Bool.and_eq_true, Bool.or_eq_true, Nat.blt_eq] at h
+  obtain ⟨h1, h⟩ := h
+  rcases h with (((h | h) | h) | h) | h <;> exact G h1 h
+/-- Row test: a bounded search for the witness. -/
+def r (m : ℕ) : Bool :=
+  m % 2 != 0 || (List.range 53).any fun d =>
+    Nat.blt (m ^ 2) ((m ^ 2 + 1 + d)) && Nat.blt ((m ^ 2 + 1 + d)) ((m + 1) ^ 2) && pb (m ^ 2 + 1 + d)
 
-private def noDivFrom (n d : ℕ) : ℕ → Bool
-  | 0 => true
-  | k + 1 =>
-    if d * d > n then true
-    else if n % d == 0 then false
-    else noDivFrom n (d + 2) k
+lemma T0 : ((List.range 300).all fun k => r (664 + k)) = true := by
+  decide +kernel
+lemma T (n : ℕ) (h1 : 664 ≤ n) (h2 : n < 964) : r n = true := by
+  have key : ∀ a c : ℕ, ((List.range c).all fun k => r (a + k)) = true → a ≤ n → n < a + c →
+      r n = true := by
+    intro a c h ha hc
+    have := List.all_eq_true.1 h (n - a) (List.mem_range.2 (by omega))
+    rwa [show a + (n - a) = n by omega] at this
+  exact key _ _ T0 (by omega) (by omega)
 
-private def isPrimeBool (n : ℕ) : Bool :=
-  if n < 2 then false
-  else if n == 2 then true
-  else if n % 2 == 0 then false
-  else noDivFrom n 3 (n / 2)
+end OMA.Oa056927v12
 
-private lemma noDivFrom_sound (n : ℕ) : ∀ (k d : ℕ), noDivFrom n d k = true → ∀ m : ℕ, d ≤ m → m < d + 2 * k → m % 2 = d % 2 → m * m ≤ n → ¬ m ∣ n
-  | 0, _, _, _, h1, h2, _, _ => by omega
-  | k + 1, d, h, m, h1, h2, hpar, hsq => by
-    simp only [noDivFrom] at h
-    split at h
-    · rename_i hgt
-      have : d * d ≤ m * m := Nat.mul_le_mul h1 h1
-      omega
-    · split at h
-      · exact absurd h (by decide)
-      · rename_i hnd
-        by_cases hm : m = d
-        · subst hm
-          intro hd
-          have : n % m = 0 := Nat.mod_eq_zero_of_dvd hd
-          simp [this] at hnd
-        · exact noDivFrom_sound n k (d + 2) h m (by omega) (by omega) (by omega) hsq
-
-private lemma isPrimeBool_sound (n : ℕ) (h : isPrimeBool n = true) : n.Prime := by
-  unfold isPrimeBool at h
-  split at h
-  · exact absurd h (by decide)
-  · rename_i hge
-    split at h
-    · rename_i h2; simp only [beq_iff_eq] at h2; subst h2; decide
-    · rename_i hne2
-      simp only [beq_iff_eq] at hne2
-      split at h
-      · exact absurd h (by decide)
-      · rename_i hodd
-        simp only [beq_iff_eq] at hodd
-        rw [Nat.prime_def_minFac]
-        refine ⟨by omega, ?_⟩
-        by_contra hne
-        have hpos : 0 < n := by omega
-        have hlt : n.minFac < n := by
-          have := Nat.minFac_le hpos
-          omega
-        have hp : n.minFac.Prime := Nat.minFac_prime (by omega)
-        have h2 : 2 ≤ n.minFac := hp.two_le
-        have hodd_m : n.minFac % 2 = 1 := by
-          by_contra he
-          have h2m : 2 ∣ n.minFac := by omega
-          have h2n : 2 ∣ n := dvd_trans h2m (Nat.minFac_dvd n)
-          exact hodd (Nat.mod_eq_zero_of_dvd h2n)
-        have hnp : ¬ n.Prime := fun hpr => hne (Nat.prime_def_minFac.mp hpr).2
-        have hsq : n.minFac * n.minFac ≤ n := by simpa [pow_two] using Nat.minFac_sq_le_self hpos hnp
-        have hge3 : 3 ≤ n.minFac := by omega
-        have hlt_b : n.minFac < 3 + 2 * (n / 2) := by omega
-        have hpar : n.minFac % 2 = 3 % 2 := by omega
-        have hnot := noDivFrom_sound n (n / 2) 3 h n.minFac hge3 hlt_b hpar hsq
-        exact hnot (Nat.minFac_dvd n)
-
-
-
-private def ws1 : List ℕ := [440903, 442229, 443561, 444893, 446227, 447569, 448907, 450257, 451601, 452953, 454277, 455627, 456979, 458333, 459691, 461051, 462401, 463763, 465133, 466517, 467867, 469229, 470597, 471997, 473351, 474737, 476101, 477497, 478871, 480287, 481639, 483031, 484417, 485819, 487211, 488603, 490001, 491417, 492839, 494213, 495617, 497041, 498439, 499853, 501271, 502687, 504103, 505523, 506963, 508373, 509797, 511237, 512657, 514093, 515539, 516973, 518411, 519863, 521299, 522737, 524189, 525641, 527081, 528559, 529987, 531457, 532907, 534367, 535849, 537307, 538763, 540233, 541699, 543187, 544651, 546137, 547601, 549089, 550577, 552053, 553543, 555029, 556519, 558017, 559511, 561019, 562501, 564013, 565507, 567011, 568523, 570029, 571541, 573101, 574597, 576089, 577601, 579133, 580663, 582173, 583697, 585251, 586769, 588293, 589829, 591377, 592903, 594449, 596009, 597539, 599087, 600631, 602179, 603731, 605309, 606847, 608401, 609979, 611531, 613097, 614657, 616229, 617801, 619373, 620947, 622529, 624119, 625697, 627269, 628861, 630451, 632029, 633623, 635249, 636809, 638423, 640007, 641623, 643213, 644837, 646421, 648029, 649639, 651251, 652871, 654491, 656113, 657743, 659353, 660973]
-private def ws2 : List ℕ := [662617, 664243, 665857, 667501, 669127, 670763, 672439, 674057, 675713, 677333, 678989, 680633, 682277, 683933, 685591, 687277, 688907, 690583, 692239, 693943, 695561, 697259, 698899, 700571, 702257, 703943, 705613, 707293, 708979, 710663, 712339, 714029, 715727, 717413, 719119, 720829, 722509, 724211, 725909, 727613, 729329, 731033, 732749, 734471, 736181, 737887, 739601, 741337, 743047, 744791, 746497, 748249, 749971, 751691, 753427, 755171, 756919, 758671, 760411, 762187, 763879, 765649, 767381, 769147, 770897, 772649, 774427, 776173, 777977, 779693, 781481, 783227, 785003, 786803, 788549, 790327, 792101, 793889, 795667, 797473, 799259, 801037, 802829, 804611, 806447, 808211, 810013, 811819, 813613, 815411, 817237, 819029, 820837, 822667, 824477, 826283, 828101, 829949, 831751, 833593, 835399, 837257, 839071, 840907, 842729, 844601, 846401, 848251, 850093, 851953, 853793, 855641, 857513, 859361, 861191, 863047, 864901, 866777, 868639, 870491, 872369, 874229, 876097, 877997, 879859, 881729, 883613, 885487, 887377, 889261, 891151, 893029, 894917, 896837, 898717, 900607, 902501, 904441, 906313, 908213, 910121, 912031, 913943, 915851, 917767, 919691, 921601, 923539, 925447, 927373]
-
-private def checkRow (n : ℕ) (w : ℕ) : Bool :=
-  decide (n ^ 2 < w) && decide (w < (n + 1) ^ 2) && isPrimeBool w
-
-private def checkAll (n : ℕ) : List ℕ → Bool
-  | [] => true
-  | x :: rest => checkRow n x && checkAll (n + 1) rest
-
-private theorem ws1_len : ws1.length = 150 := by decide +kernel
-private theorem ws2_len : ws2.length = 150 := by decide +kernel
-private theorem ws1_ok : checkAll 664 ws1 = true := by decide +kernel
-private theorem ws2_ok : checkAll 814 ws2 = true := by decide +kernel
-
-private theorem checkAll_exists (l : List ℕ) (s i : ℕ) (hi : i < l.length)
-    (h : checkAll s l = true) : ∃ w, checkRow (s + i) w = true := by
-  induction l generalizing s i with
-  | nil => simp at hi
-  | cons x rest ih =>
-    unfold checkAll at h
-    simp only [Bool.and_eq_true] at h
-    cases i with
-    | zero => exact ⟨x, by simpa using h.1⟩
-    | succ j =>
-      obtain ⟨w, hw⟩ := ih (s + 1) j (by simpa using hi) h.2
-      have hidx : s + 1 + j = s + (j + 1) := by omega
-      exact ⟨w, by rwa [hidx] at hw⟩
-
-end OMA.P_R_oeis_a056927_R1_H1_R1_H2_R1_H2_R1_H2_R1_H1
-
-open OMA.P_R_oeis_a056927_R1_H1_R1_H2_R1_H2_R1_H2_R1_H1 in
+open OMA.Oa056927v12 in
 theorem OMA.solution : OMA.R_oeis_a056927_R1_H1_R1_H2_R1_H2_R1_H2_R1.H1 := by
-  intro n hn1 hn2 _
-  by_cases hmid : n ≤ 813
-  · let i := n - 664
-    have hi : i < ws1.length := by rw [ws1_len]; omega
-    obtain ⟨w, hck⟩ := checkAll_exists ws1 664 i hi ws1_ok
-    have hneq : 664 + i = n := by omega
-    rw [hneq] at hck
-    simp only [checkRow, Bool.and_eq_true, decide_eq_true_eq] at hck
-    exact ⟨w, hck.1.1, hck.1.2, isPrimeBool_sound _ hck.2⟩
-  · let i := n - 814
-    have hi : i < ws2.length := by rw [ws2_len]; omega
-    obtain ⟨w, hck⟩ := checkAll_exists ws2 814 i hi ws2_ok
-    have hneq : 814 + i = n := by omega
-    rw [hneq] at hck
-    simp only [checkRow, Bool.and_eq_true, decide_eq_true_eq] at hck
-    exact ⟨w, hck.1.1, hck.1.2, isPrimeBool_sound _ hck.2⟩
+  intro m h1 h2 h3
+  have hr := T m (by omega) (by omega)
+  simp only [r, List.any_eq_true, Bool.and_eq_true, Nat.blt_eq, bne_iff_ne, ne_eq, Bool.or_eq_true] at hr
+  rcases hr with h | ⟨d, -, ⟨⟨c0, c1⟩, c2⟩⟩
+  · exact absurd (Nat.even_iff.1 h3) h
+  · exact ⟨m ^ 2 + 1 + d, c0, c1, L c2⟩

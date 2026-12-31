@@ -42,23 +42,21 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a267044.main := by
     | succ n ih => rw [pow_succ, pow_succ]; linarith [a_step n]
   have P : ∀ n, 4 < n → (a n : ℤ) = 10 * a (n - 1) + a (n - 2) - 10 * a (n - 3) := fun n hn => by
     obtain ⟨m, rfl⟩ : ∃ m, n = m + 5 := ⟨n - 5, by omega⟩
-    show (a (m + 5) : ℤ) = _
-    exact_mod_cast (by linear_combination (K (m + 3) - 10 * K (m + 2) - K (m + 1) + 10 * K m) / 9900 :
-      (a (m + 5) : ℚ) = 10 * a (m + 4) + a (m + 3) - 10 * a (m + 2))
+    qify
+    simp only [Nat.reduceSubDiff]
+    linear_combination (K (m + 3) - 10 * K (m + 2) - K (m + 1) + 10 * K m) / 9900
   refine ⟨fun n hn => ?_, P, ?_⟩
   · obtain ⟨m, rfl⟩ : ∃ m, n = m + 2 := ⟨n - 2, by omega⟩
     linear_combination K m / 9900
   · have e : ∀ B : ℚ⟦X⟧, B * ((1 - X) * (1 + X) * (1 - 10 * X)) =
         B - C 10 * (B * X ^ 1) - B * X ^ 2 + C 10 * (B * X ^ 3) := fun B => by
       simp only [map_ofNat]; ring
-    have key : A * ((1 - X) * (1 + X) * (1 - 10 * X)) = 1 - X ^ 2 + X ^ 4 := by
-      rw [e, A]
-      ext n
-      simp only [map_add, map_sub, coeff_C_mul, coeff_mul_X_pow', coeff_X_pow, coeff_one, coeff_mk]
-      by_cases h : n < 5
-      · interval_cases n <;> norm_num [show a 0 = 1 by decide, show a 1 = 10 by decide,
-          show a 2 = 100 by decide, show a 3 = 1000 by decide, show a 4 = 10001 by decide]
-      · have q : (a n : ℚ) = 10 * a (n - 1) + a (n - 2) - 10 * a (n - 3) := by
-          exact_mod_cast P n (by omega)
-        split_ifs <;> first | omega | linarith
-    rw [← key, mul_assoc, PowerSeries.mul_inv_cancel _ (by simp), mul_one]
+    rw [eq_mul_inv_iff_mul_eq (by simp), e, A]
+    ext n
+    simp only [map_add, map_sub, coeff_C_mul, coeff_mul_X_pow', coeff_X_pow, coeff_one, coeff_mk]
+    by_cases h : n < 5
+    · interval_cases n <;> norm_num [show a 0 = 1 by decide, show a 1 = 10 by decide,
+        show a 2 = 100 by decide, show a 3 = 1000 by decide, show a 4 = 10001 by decide]
+    · have q : (a n : ℚ) = 10 * a (n - 1) + a (n - 2) - 10 * a (n - 3) := by
+        exact_mod_cast P n (by omega)
+      split_ifs <;> first | omega | linarith

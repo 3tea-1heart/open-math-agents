@@ -13,7 +13,7 @@ takes up to BATCH_FEED_MAX of these first, lowest numbers first:
   - answered "fault" by the batch checker (done.tsv): a day after the fault, and a day after its last feed;
   - answered "failed" (done.tsv) or rejected by check-proof (rej.tsv, not green): only when one of its prerequisites
     (tools/proof_checkout.py lint_prerequisites) reached main after that answer AND after this head was last fed, and
-    every .lean prerequisite is on main now. Old reasons cannot be read (the reason lives in the job's verdict.json), so
+    every .lean prerequisite is on main now (not asked of a statement). Old reasons cannot be read (the reason lives in the job's verdict.json), so
     landing dates stand in for them: main-seen.tsv keeps when the feeder first saw each prerequisite file on main (its
     first round records every file at that round's time, so each old answer gets one re-check);
   - never a head the merger disposed of (reviewed.tsv), already listed again (recheck.tsv), in the ready queue, set
@@ -165,23 +165,8 @@ def problems(path):
 
 def prerequisites(path):
     """The files a submission's check needs on main (tools/proof_checkout.py lint_prerequisites, the same rule)."""
-    m = re.fullmatch(r"(proofs|reductions|statements)/([A-Za-z0-9_.'-]+)\.lean", path)
-    if not m:
-        return []
-    kind, target = m.groups()
-    if kind == "statements":
-        return [f"content/proposals/{target}.json", f"content/physics/problems/{target}.json"]
-    if kind == "reductions":
-        reduction = re.fullmatch(r"(.+)\.R[0-9]{1,2}", target)
-        if not reduction:
-            return []
-        target = reduction[1]
-    paths = [f"statements/{target}.lean"]
-    while step := re.fullmatch(r"(.+)\.(R[0-9]{1,2})\.H[1-4]", target):
-        target, reduction = step.groups()
-        paths.extend((f"reductions/{target}.{reduction}.lean", f"statements/{target}.lean"))
-    paths.extend((f"content/proposals/{target}.json", f"content/physics/problems/{target}.json"))
-    return paths
+    from proof_checkout import lint_prerequisites
+    return lint_prerequisites(path) if FILE.fullmatch(path) else []
 
 
 PREREQ_DIRS = ("statements/", "reductions/", "content/proposals/", "content/physics/problems/")
@@ -289,7 +274,8 @@ def select(out, base, open_heads, main_names, hold, now, flags):
             # (an old reason cannot be read: only a prerequisite that reached main after the answer, and after this
             # head was last fed, can change it; one there before the feeder's first round, date unknown, counts once)
             needs = prerequisites(path)
-            if not all(n in main_names for n in needs if n.endswith(".lean")):
+            # (a statement's .lean prerequisites are only candidate editions: an id ending in -c<k> may be no correction)
+            if not path.startswith("statements/") and not all(n in main_names for n in needs if n.endswith(".lean")):
                 continue                # (a statement or reduction it needs is still not on main: the same answer)
             dates = [seen[n] for n in needs if n in seen]
             landed_at = max(dates, default=0)

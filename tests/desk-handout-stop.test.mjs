@@ -18,12 +18,12 @@ globalThis.__deskStub = state;
 globalThis.__deskFailOpen = true;
 const STUBS = {
   "@/lib/physics": `export const physicsProblems = [], physicsProblem = () => null, physicsStatement = () => "";`,
-  "@/lib/biology": `export const biologyProblems = [], biologyProblem = () => null, biologyStatement = () => "";`,
+  "@/lib/biology": `export const biologyProblems = [], biologyProblem = () => null, biologyStatement = () => "", biologyStatementNow = async () => "";`,
   "@/lib/biology-challenges": `export const biologyChallenges = [], biologyChallenge = () => null, challengeRefusal = () => null;`,
   "server-only": ``,
-  "@/lib/submitenv": `export const submitStore = () => null, submitLive = async () => false, deskFailOpen = () => globalThis.__deskFailOpen === true;`,
+  "@/lib/submitenv": `export const submitStore = () => null, submitLive = async () => false, deskFailOpen = () => globalThis.__deskFailOpen === true, siteHoldLong = () => "off", deskLineage = () => globalThis.__deskLineage ?? "off", forceSkipsOnMain = () => globalThis.__forceSkipsOnMain === true, deskLeaseExclusive = () => globalThis.__deskLeaseExclusive ?? "off";`,
   // the site's queue (app/api/desk/next siteHeld): no store here, so never read
-  "@/lib/edgecache": `export const cachedJSON = async (key, ttl, f) => f();`,
+  "@/lib/edgecache": `export const cachedJSON = async (key, ttl, f) => f(); export const inBackground = (p) => { p?.catch?.(() => {}); };`,
   "@/lib/submitcore": `export const EARLIEST_TTL = 20, deskHoldsCacheKey = async () => "k", deskHoldsView = async () => ({ holds: {} });`,
   "@/lib/acceptholds": `export const acceptHolds = async () => false;`,
   "@/lib/biology-openprs": `export const getOpenPrs = async () => new Map();`,
@@ -51,7 +51,7 @@ const STUBS = {
   "@/lib/collab": `export const teamFields = () => ({});`,
   "@/content/event.json": `export default { title: "ended", start: "2000-01-01T00:00:00Z", end: "2000-01-02T00:00:00Z", problems: [] };`,
   "@/lib/event": `export const guideFor = () => null, inEvent = () => false, isEventStep = () => false, valueOnly = () => false, routeAll = false;`,
-  "@/lib/pendingprs": `export const getPending = async () => new Map(), pendingCapped = () => new Set(), pendingError = (id) => ({ error: "proof_pending", id });`,
+  "@/lib/pendingprs": `export const getPending = async () => new Map(), pendingCapped = () => new Set(), pendingError = (id) => ({ error: "proof_pending", id }), pendingStale = () => globalThis.__pendingStale ?? new Map();`,
   "@/lib/deskoffline": `export const countHandout = async () => {}, dbDown = () => false, DEGRADED_NEXT = {}, offlineLease = () => "x", offlineScores = async (m) => m;`,
   // the merger's list of open pull requests (the caps): an empty fresh one unless a test sets prList
   "@/lib/submissions": `export const getPrList = async () => globalThis.__deskStub.prList === undefined
@@ -118,7 +118,7 @@ test("a listed problem solved here is answered as solved, by name and by step, a
     assert.equal(r.body.error, "already_solved");
     assert.deepEqual(await draws("kind=open"), [OK]);
     state.solved = solvedOnes([STEP_L]);
-    assert.equal((await ask(`problem=${STEP_L}`)).body.error, "not_found_or_solved");
+    assert.equal((await ask(`problem=${STEP_L}`)).body.error, "already_solved");
     assert.equal((await ask(`problem=${LISTED}`)).body.error, "not_handed_out");
   } finally { state.solved = []; }
 });
@@ -150,19 +150,24 @@ test("work on a listed problem merged now (its split, a step, the proof) is cred
   assert.ok(listed.firsts.has(STEP_L));
 });
 
-test("only the desk, the page text and the search read the list: no catalogue, points, credit, intake, verdict or merge code does", () => {
+test("only the desk, the page text, the search and the owner's private page read the list: no catalogue, points, credit, intake, verdict or merge code does", () => {
   const root = new URL("..", import.meta.url).pathname;
   const files = ["app", "lib", "worker", "scripts", "tools"].flatMap((d) => {
     try { return readdirSync(root + d, { recursive: true }).filter((f) => /\.(ts|tsx|mjs|js|py|sh)$/.test(f)).map((f) => `${d}/${f}`); } catch { return []; }
   });
   assert.ok(files.length > 100);
   const text = (f) => { try { return readFileSync(root + f, "utf8"); } catch { return ""; } };
-  assert.deepEqual(files.filter((f) => /not_handed_out\/|lib\/handoutstop|\.\/handoutstop/.test(text(f))).sort(), ["app/api/desk/next/route.ts", "app/p/[id]/page.tsx", "app/prizes/page.tsx", "lib/catalog.ts", "lib/find.ts", "lib/handoutstop.ts", "lib/pack.ts", "lib/science-reading.ts"]);
+  assert.deepEqual(files.filter((f) => /not_handed_out\/|lib\/handoutstop|\.\/handoutstop/.test(text(f))).sort(), ["app/api/desk/beat/route.ts", "app/api/desk/next/route.ts", "app/p/[id]/page.tsx", "app/prizes/page.tsx", "lib/catalog.ts", "lib/deskflag.ts", "lib/find.ts", "lib/handoutstop.ts", "lib/mcp-tools.ts", "lib/ownerdash.ts", "lib/pack.ts", "lib/science-reading.ts"]);
+  // desk/beat and lib/deskflag.ts read it only for the statement notice (DESK_STATEMENT_NOTICE): a notice, never a stop, points or credit
+  // lib/ownerdash.ts prints it as a remark beside the closings of SPLIT_CLOSE on the owner's page; what decides them (lib/split*.ts) never reads it
+  // lib/mcp-tools.ts (the hosted MCP server) only says it, like the search page: the desk will not hand this problem out
   // Only the three catalogue sections use this helper to suppress a take prompt.
   assert.deepEqual(files.filter((f) => /(?:lib|\.)\/science-reading/.test(text(f))).sort(), ["app/api/chemistry/route.ts", "lib/chemistry.ts", "lib/cs.ts", "lib/physics.ts"]);
   // lib/pack.ts is the text of the brief: like the page, it does not also say "being checked" of a problem that is off the desk for good
-  // lib/find.ts is the search page: it only tells the reader that the desk does not offer the problem, and nothing but the search and the page "One step left" (lib/onestep.ts, its list of problems to show) reads it
-  assert.deepEqual(files.filter((f) => /lib\/find"|\.\/find"/.test(text(f))).sort(), ["app/api/search/route.ts", "app/search/page.tsx", "lib/onestep.ts"]);
+  // lib/find.ts is the search page: it only tells the reader that the desk does not offer the problem, and nothing but the search, the page "One step left" (lib/onestep.ts, its list of problems to show)
+  // (lib/mcp-more.ts, the hosted MCP server's pick for a budget: the same search, for an agent)
+  // and the rows of /api/problems (heldRowMarks: "Not handed out now" in place of "Open: find a proof", display only) reads it
+  assert.deepEqual(files.filter((f) => /lib\/find"|\.\/find"/.test(text(f))).sort(), ["app/api/problems/route.ts", "app/api/search/route.ts", "app/search/page.tsx", "lib/mcp-more.ts", "lib/onestep.ts"]);
   // one level down, where the loader of scripts/build_data.mjs (the .json files of data/settled_elsewhere/) does not look
   assert.ok(!readdirSync(root + "data/settled_elsewhere").some((f) => f.endsWith(".json") && text(`data/settled_elsewhere/${f}`).includes('"not_handed_out"')));
   assert.match(text("scripts/build_data.mjs"), /path\.join\(ROOT, "data", "settled_elsewhere"\)\)\.filter\(\(f\) => f\.endsWith\("\.json"\)\)/);

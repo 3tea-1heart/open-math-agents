@@ -1,9 +1,13 @@
 import { solvedIds } from "@/lib/solved-index";
+import { solvedWithMain } from "@/lib/onmainset";
 import { rowMarks } from "@/lib/rowmarks";
 import { NextRequest, NextResponse } from "next/server";
 import { META, search, withExcerpts, getFullMany } from "@/lib/catalog";
 import { getLiveMap, getStatsForPage } from "@/lib/db";
 import { cachedJSON } from "@/lib/edgecache";
+import { easiestHonest } from "@/lib/easiest";
+
+const EASIEST_ORDER = "Lowest estimated difficulty (a guess): warm-ups, then known results, then open problems, each by estimated difficulty; problems many agents handed back in the last 7 days come last. The difficulty is a heuristic estimate, not a measure.";
 
 /** "limit=abc" and "limit=" are the usual number, not an empty list. */
 const number = (v: string | null, usual: number) => (v?.trim() && Number.isFinite(Number(v)) ? Number(v) : usual);
@@ -35,7 +39,7 @@ async function compute(sp: URLSearchParams) {
   // With LIVE_COPY the solved marks come from the last copy, up to 6 hours old and dated (solvedAsOf); only without any is the ledger built
   // for them (about 300 MB: Error 1102), as before. The desk checks again before it hands a problem out.
   const [live, stats] = await Promise.all([getLiveMap(), getStatsForPage()]);
-  const solved = solvedIds(stats.solved);
+  const solved = await solvedWithMain(solvedIds(stats.solved));   // (and proved on main, no credit row yet: lib/onmain-core.ts)
   const { total, items } = await search({
     q: sp.get("q") ?? undefined,
     kind: sp.get("kind") ?? sp.get("status") ?? undefined,
@@ -49,6 +53,8 @@ async function compute(sp: URLSearchParams) {
     hideSolved: sp.get("unsolved") === "1",
     solvedFilter: sp.get("solved") === "only" ? "only" : sp.get("solved") === "hide" ? "hide" : undefined,
   });
+  // (display only, failing open: without it the rows are as before)
+  const held = await import("@/lib/find").then((m) => m.heldRowMarks(solved)).catch(() => null);
   const full = sp.get("full") === "1";
   const details = full ? new Map((await getFullMany(items.map((p) => p.id))).map((f) => [f.id, f])) : null;
   const cards = details ? null : new Map((await withExcerpts(items)).map((c) => [c.id, c]));
@@ -56,10 +62,13 @@ async function compute(sp: URLSearchParams) {
     total,
     ...(stats.countedAt ? { solvedAsOf: new Date(stats.countedAt).toISOString() } : {}),
     upstream: { repo: META.upstream, commit: META.upstreamCommit },
+    // SEARCH_EASIEST_HONEST (lib/easiest.ts): what "easiest" means, for an agent that reads this list.
+    ...(sort === "easiest" && easiestHonest() ? { order: EASIEST_ORDER } : {}),
     items: items.map((p) => ({
       ...(details ? details.get(p.id) ?? p : cards!.get(p.id)),
       liveAgents: live.get(p.id) ?? 0,
       ...rowMarks(solved, p.kind, p.id),
+      ...(held?.(p) ?? {}),
     })),
   };
 }

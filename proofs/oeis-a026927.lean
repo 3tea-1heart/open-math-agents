@@ -89,10 +89,10 @@ lemma shift2 (r m : ℕ) : ((F r (m + 4)).filter (fun t => 2 ≤ t.2.1)).card = 
   apply Finset.card_nbij' (fun t => (t.1, t.2.1 - 2, t.2.2)) (fun t => (t.1, t.2.1 + 2, t.2.2))
   iterate 2
     rintro ⟨x, y, z⟩ h
-    simp only [Finset.coe_filter, Set.mem_setOf_eq, Finset.mem_coe, mem_F] at h ⊢
+    simp only [Finset.coe_filter, Set.mem_ofPred_eq, Finset.mem_coe, mem_F] at h ⊢
     omega
   · rintro ⟨x, y, z⟩ h
-    simp only [Finset.coe_filter, Set.mem_setOf_eq,
+    simp only [Finset.coe_filter, Set.mem_ofPred_eq,
       mem_F] at h
     show (x, y - 2 + 2, z) = (x, y, z)
     rw [Nat.sub_add_cancel (by omega : 2 ≤ y)]
@@ -107,11 +107,11 @@ lemma shift3 (r m : ℕ) : ((R r (m + 6)).filter (fun t => 3 ≤ t.2.2)).card = 
   apply Finset.card_nbij' (fun t => (t.1, t.2.1, t.2.2 - 2)) (fun t => (t.1, t.2.1, t.2.2 + 2))
   iterate 2
     rintro ⟨x, y, z⟩ h
-    simp only [R, Finset.coe_filter, Set.mem_setOf_eq, Finset.mem_filter,
+    simp only [R, Finset.coe_filter, Set.mem_ofPred_eq, Finset.mem_filter,
       mem_F] at h ⊢
     omega
   · rintro ⟨x, y, z⟩ h
-    simp only [R, Finset.coe_filter, Set.mem_setOf_eq, Finset.mem_filter,
+    simp only [R, Finset.coe_filter, Set.mem_ofPred_eq, Finset.mem_filter,
       mem_F] at h
     show (x, y, z - 2 + 2) = (x, y, z)
     rw [Nat.sub_add_cancel (by omega : 2 ≤ z)]
@@ -128,7 +128,7 @@ lemma H_succ (r m : ℕ) : (H r (m + 9)).card = (H r (m + 8)).card := by
     (fun t => if t.2.1 = 1 then (t.1 + 1, 0, t.2.2) else (t.1 - 3, 1, t.2.2))
   all_goals
     rintro ⟨x, y, z⟩ h
-    simp only [H, R, Finset.coe_filter, Set.mem_setOf_eq, Finset.mem_filter,
+    simp only [H, R, Finset.coe_filter, Set.mem_ofPred_eq, Finset.mem_filter,
       mem_F] at h ⊢
     rcases (by omega : y = 0 ∨ y = 1) with rfl | rfl <;> simp <;> omega
 
@@ -148,89 +148,41 @@ lemma e2 (r m : ℕ) : (R r (m + 6)).card = (R r m).card + (H r (m + 6)).card :=
 lemma rec_F (r m : ℕ) : ((F r (m + 12)).card : ℤ) = (F r (m + 11)).card + (F r (m + 8)).card -
     (F r (m + 7)).card + (F r (m + 6)).card - (F r (m + 5)).card - (F r (m + 2)).card +
     (F r (m + 1)).card := by
-  have h1 : (F r (m + 12)).card = (F r (m + 8)).card + (R r (m + 12)).card := e1 r (m + 8)
-  have h2 : (F r (m + 11)).card = (F r (m + 7)).card + (R r (m + 11)).card := e1 r (m + 7)
-  have h3 : (F r (m + 6)).card = (F r (m + 2)).card + (R r (m + 6)).card := e1 r (m + 2)
-  have h4 : (F r (m + 5)).card = (F r (m + 1)).card + (R r (m + 5)).card := e1 r (m + 1)
-  have h5 : (R r (m + 12)).card = (R r (m + 6)).card + (H r (m + 12)).card := e2 r (m + 6)
-  have h6 : (R r (m + 11)).card = (R r (m + 5)).card + (H r (m + 11)).card := e2 r (m + 5)
-  have h7 : (H r (m + 12)).card = (H r (m + 11)).card := H_succ r (m + 3)
+  have a := e1 r (m+8)
+  have b := e1 r (m+7)
+  have c := e1 r (m+2)
+  have d := e1 r (m+1)
+  have u := e2 r (m+6)
+  have v := e2 r (m+5)
+  have h := H_succ r (m+3)
+  simp only [Nat.add_assoc, Nat.reduceAdd] at *
   omega
 
-/-- the power series identity from the recurrence and the first twelve values -/
-lemma gf_of (f : ℕ → ℕ) (hrec : ∀ m, (f (m + 12) : ℤ) = f (m + 11) + f (m + 8) - f (m + 7) +
-      f (m + 6) - f (m + 5) - f (m + 2) + f (m + 1)) (N : PowerSeries ℚ)
-    (hN : ∀ n, n < 12 → coeff n N = (f n : ℚ) - (if 1 ≤ n then (f (n - 1) : ℚ) else 0)
-      - (if 4 ≤ n then (f (n - 4) : ℚ) else 0) + (if 5 ≤ n then (f (n - 5) : ℚ) else 0)
-      - (if 6 ≤ n then (f (n - 6) : ℚ) else 0) + (if 7 ≤ n then (f (n - 7) : ℚ) else 0)
-      + (if 10 ≤ n then (f (n - 10) : ℚ) else 0) - (if 11 ≤ n then (f (n - 11) : ℚ) else 0))
-    (hN' : ∀ n, 12 ≤ n → coeff n N = 0) :
-    mk (fun n => (f n : ℚ)) *
-      ((1 - X) ^ 3 * (1 + X) ^ 2 *
-        (1 - X + X ^ 2) * (1 + X ^ 2) *
-        (1 + X + X ^ 2)) = N := by
-  set s := mk (fun n => (f n : ℚ)) with hs
-  have hL : s * ((1 - X) ^ 3 * (1 + X) ^ 2 *
-        (1 - X + X ^ 2) * (1 + X ^ 2) *
-        (1 + X + X ^ 2)) =
-      s - s * X ^ 1 - s * X ^ 4 + s * X ^ 5 -
-        s * X ^ 6 + s * X ^ 7 + s * X ^ 10 -
-        s * X ^ 11 := by
-    ring
-  rw [hL]
-  ext n
-  simp only [map_sub, map_add, coeff_mul_X_pow', hs, coeff_mk]
-  rcases lt_or_ge n 12 with h | h
-  · rw [hN n h]
-  · rw [hN' n h]
-    obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' h
-    have e : ∀ d, d ≤ 11 → d ≤ m + 12 := fun d hd => by omega
-    simp only [e 1 (by norm_num), e 4 (by norm_num), e 5 (by norm_num), e 6 (by norm_num),
-      e 7 (by norm_num), e 10 (by norm_num), e 11 (by norm_num), ↓reduceIte,
-      show m + 12 - 1 = m + 11 by omega, show m + 12 - 4 = m + 8 by omega,
-      show m + 12 - 5 = m + 7 by omega, show m + 12 - 6 = m + 6 by omega,
-      show m + 12 - 7 = m + 5 by omega, show m + 12 - 10 = m + 2 by omega,
-      show m + 12 - 11 = m + 1 by omega]
-    have := hrec m
-    have hq : ((f (m + 12) : ℤ) : ℚ) = ((f (m + 11) + f (m + 8) - f (m + 7) +
-      f (m + 6) - f (m + 5) - f (m + 2) + f (m + 1) : ℤ) : ℚ) := by rw [this]
-    push_cast at hq
-    linarith
-
-lemma rec_of {f : ℕ → ℕ} (hrec : ∀ m, (f (m + 12) : ℤ) = f (m + 11) + f (m + 8) - f (m + 7) +
-      f (m + 6) - f (m + 5) - f (m + 2) + f (m + 1)) :
-    ∀ n : ℕ, 12 ≤ n → (f n : ℤ) = f (n - 1) + f (n - 4) - f (n - 5) + f (n - 6) - f (n - 7) -
-      f (n - 10) + f (n - 11) := by
-  intro n hn
-  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hn
-  rw [show m + 12 - 1 = m + 11 by omega, show m + 12 - 4 = m + 8 by omega,
-    show m + 12 - 5 = m + 7 by omega, show m + 12 - 6 = m + 6 by omega,
-    show m + 12 - 7 = m + 5 by omega, show m + 12 - 10 = m + 2 by omega,
-    show m + 12 - 11 = m + 1 by omega]
-  exact hrec m
-
-lemma small (r : ℕ) (hr : r < 2) : ∀ n, n < 12 → (F r n).card =
-    if r = 1 then [0, 0, 0, 1, 0, 1, 1, 3, 2, 4, 3, 6].getD n 0
-    else [0, 0, 0, 0, 1, 1, 2, 1, 3, 3, 5, 4].getD n 0 := by
-  intro n hn
-  interval_cases n <;> interval_cases r <;> decide
-
-
 lemma a_eq (n : ℕ) : a n = (F 0 n).card := part_card 0 n Even (fun _ => Nat.even_iff)
+
+lemma small : ∀ n, n < 12 → (F 0 n).card =
+    [0, 0, 0, 0, 1, 1, 2, 1, 3, 3, 5, 4].getD n 0 := by
+  intro n hn
+  interval_cases n <;> decide
 
 end OMA.P_oeis_a026927
 
 open OMA.P_oeis_a026927 OMA.S_oeis_a026927 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a026927.main := by
-  have hrec : ∀ m, (a (m + 12) : ℤ) = a (m + 11) + a (m + 8) - a (m + 7) +
-      a (m + 6) - a (m + 5) - a (m + 2) + a (m + 1) := by
-    intro m; simp only [a_eq]; exact rec_F 0 m
-  have hR : (X : PowerSeries ℚ) ^ 4 * (1 + X ^ 2 - X ^ 3 +
-      X ^ 4) = X ^ 4 + X ^ 6 - X ^ 7 +
-      X ^ 8 := by ring
-  refine ⟨gf_of a hrec _ ?_ ?_, rec_of hrec⟩
-  · intro n hn
-    rw [hR]
-    simp only [map_sub, map_add, coeff_X_pow, a_eq]
-    interval_cases n <;> simp [small 0 (by norm_num)] <;> norm_num
-  · grind
+  simp only [a_eq]
+  refine ⟨?_, fun n hn => ?_⟩
+  · rw [show ((1-X)^3 * (1+X)^2 * (1-X+X^2) * (1+X^2) * (1+X+X^2) : ℚ⟦X⟧) =
+          1 - X^1 - X^4 + X^5 - X^6 + X^7 + X^10 - X^11 by ring,
+        show (X^4 * (1 + X^2 - X^3 + X^4) : ℚ⟦X⟧) = X^4 + X^6 - X^7 + X^8 by ring]
+    ext n
+    simp only [mul_add, mul_sub, mul_one, map_add, map_sub, coeff_mul_X_pow', coeff_X_pow, coeff_mk]
+    rcases lt_or_ge n 12 with h|h
+    · interval_cases n <;> simp [small] <;> norm_num
+    · obtain ⟨m,rfl⟩ := Nat.exists_eq_add_of_le' h
+      simp (disch := omega) only [if_pos, if_neg, Nat.reduceSubDiff]
+      have h := rec_F 0 m
+      qify at h
+      linear_combination h
+  · obtain ⟨m,rfl⟩ := Nat.exists_eq_add_of_le' hn
+    simp only [Nat.reduceSubDiff]
+    exact rec_F 0 m

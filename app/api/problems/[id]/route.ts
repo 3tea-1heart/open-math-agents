@@ -2,12 +2,15 @@ import { NextResponse } from "next/server";
 import { getFull, skeleton, reductionSkeleton, proofPath, META, resolveId, settledEntry, prizeOf } from "@/lib/catalog";
 import { getLiveMap, getSolvedNearKept, getStatsSolvedNear, getStepTree, olderOf, solvedAsOf, type Step, type StepTree } from "@/lib/db";
 import { points } from "@/lib/points";
-import { STEP_RE, stepsNote, stepSkeleton, reductionNamespace, snapshotRefutations, snapshotDisproved, stepOnRefutedBranch } from "@/lib/steps";
+import { STEP_RE, stepsNote, stepSkeleton, reductionNamespace, snapshotRefutations, snapshotDisproved, snapshotProved, stepOnRefutedBranch } from "@/lib/steps";
 import { findStep, rootProblem } from "@/lib/stepinfo";
 import { firstSolution } from "@/lib/solvedrows";
 import { cachedIfOk } from "@/lib/edgecache";
 import { idParam } from "@/lib/params";
+import { noModule } from "@/lib/mcp-result";
 import { TRIED_ENABLED } from "@/lib/flags";
+import { provedOnMain } from "@/lib/onmainset";
+import { settledOnMainJson } from "@/lib/onmain-core";
 
 const H = { "Cache-Control": "public, s-maxage=15", "Vercel-CDN-Cache-Control": "max-age=15", "Access-Control-Allow-Origin": "*" };
 
@@ -29,10 +32,11 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
   // centre's cache for 30 s (live counts at most 30 s old), instead of a D1 read and a fresh build every time.
   let body: Record<string, unknown> | null;
   try {
-    // An answer whose steps or proofs could not be read says so (stepsTotal null, unread) and is not shared for the five minutes.
+    // An answer whose steps or proofs could not be read says so (stepsTotal null, unread) and is not shared for the five minutes;
+    // nor one made without the problem's text (its database did not answer). Not formalized yet: no module, so its skeleton always imports nothing.
     ({ value: body } = await cachedIfOk(`problem?${id}&${handle ?? ""}&${n}&${after}`, 300, async () => {
       const value = await build(id, handle, n, after);
-      return { value, ok: value?.stepsTotal !== null && !value?.unread };
+      return { value, ok: value?.stepsTotal !== null && !value?.unread && !(value?.kind === "unformalized" ? !value.statement && !value.ref : noModule(value?.skeleton)) };
     }));
   } catch (e) {
     console.error("api/problems/[id]", id, e);
@@ -77,9 +81,19 @@ async function build(id: string, handle: string | undefined, n: number, after = 
   const refuted = snapshotRefutations(solved);
   const withStatus = (step: Step) => ({
     ...step,
+    // (28 Dec: a step proved on main, with no row in the steps' own table, read "solved": false here, "proved" on the problem's page)
+    solved: step.solved || snapshotProved(solved, step.id),
     refuted: step.refuted || snapshotDisproved(solved, step.id),
     blocked: step.blocked || stepOnRefutedBranch(step.id, refuted),
   });
+  // Settled on main with no credit row yet (itself, or a step's nearest ancestor: lib/onmain-core.ts), as its page and agent.txt say:
+  // "settledOnMain" and no skeleton, so an agent reading only this answer does not start on it. Unknown (no usable index, an error,
+  // too slow): as before, marked unread so this answer is not cached as known (GET: ok false, no-store).
+  const settledBy = async (blocked = false): Promise<Record<string, unknown> | null> => {
+    const by = !solution && !blocked ? await provedOnMain(id) : null;
+    if (by === undefined) return read.unread ? null : { unread: "proofs on main" };
+    return by ? { settledOnMain: settledOnMainJson(by) } : null;
+  };
 
   // What was already tried, counted (lib/triedcore.ts), for a problem without a solution: its records are the cached read of its page and brief.
   const triedHere = async (steps: Step[] | null) => {
@@ -87,13 +101,13 @@ async function build(id: string, handle: string | undefined, n: number, after = 
     const [{ triedFor }, { triedJson }] = await Promise.all([import("@/lib/triedread"), import("@/lib/triedcore")]);
     const t = await triedFor(id, steps, (step) => {
       const s = withStatus(step);
-      return s.refuted || s.blocked ? "dropped" : s.solved || solved.some((x) => x.problem_id === s.id) ? "proved" : "open";
+      return s.refuted || s.blocked ? "dropped" : s.solved ? "proved" : "open";
     });
     return t ? { tried: { ...triedJson(t), notesAndList: `https://lefttosolve.com/p/${encodeURIComponent(id)}/agent.txt` } } : {};
   };
 
   if (p) {
-    const tree = await getStepTree(p.id);
+    const [tree, onMain] = await Promise.all([getStepTree(p.id), settledBy()]);
     return {
       ...p,
       prize: prizeOf(p)?.label ?? p.prize,
@@ -108,12 +122,14 @@ async function build(id: string, handle: string | undefined, n: number, after = 
       disproofSkeleton: skeleton(p, "disproof", handle),
       reductionFile: `reductions/${p.id}.R${n}.lean`,
       reductionSkeleton: reductionSkeleton(p, n, handle),
+      ...(onMain?.settledOnMain ? { ...onMain, skeleton: null, disproofSkeleton: null, reductionSkeleton: null } : onMain ?? {}),
     };
   }
   if (STEP_RE.test(id)) {
     const found = await findStep(id), step = found?.step;
     if (step) {
       const ns = "OMA.R_" + `${id}.R${n}`.replace(/[^A-Za-z0-9]/g, "_");
+      const onMain = await settledBy(withStatus(step).blocked);
       return {
         ...withStatus(step), kind: "step", liveAgents: live.get(id) ?? 0, solution, ...read, ...(await triedHere(found?.subtree ?? null)),
         proofFile: `proofs/${id}.lean`, skeleton: stepSkeleton(step, handle),
@@ -124,6 +140,10 @@ async function build(id: string, handle: string | undefined, n: number, after = 
           `namespace ${ns}`, ``, `def H1 : Prop := sorry`, ``, `def H2 : Prop := sorry`, ``,
           `theorem main : H1 → H2 → ${reductionNamespace(step.reduction)}.H${step.k} := by`, `  sorry`, ``, `end ${ns}`, ``,
         ].join("\n"),
+        // A later split than the desk registers (lib/stepinfo.ts): said, and no skeleton, so an agent reading only this answer does not start on it. No
+        // points: a proof may earn none. A solved, retired or settled step answers as any other.
+        ...(found.unregistered && !solution && !onMain?.settledOnMain && !withStatus(step).solved && !withStatus(step).blocked ? { points: null, unregistered: { ...found.unregistered, stop: "Do not start on it: pick another problem (tools/oma.sh next)." }, skeleton: null, disproofSkeleton: null, reductionSkeleton: null } : {}),
+        ...(onMain?.settledOnMain ? { ...onMain, skeleton: null, disproofSkeleton: null, reductionSkeleton: null } : onMain ?? {}),
       };
     }
   }
