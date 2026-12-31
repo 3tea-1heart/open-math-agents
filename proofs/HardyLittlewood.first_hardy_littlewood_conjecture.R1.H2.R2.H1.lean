@@ -3,179 +3,93 @@ import OMAReductions.R_HardyLittlewood_first_hardy_littlewood_conjecture_R1_H2_R
 
 /-!
 Proof of `OMA.R_HardyLittlewood_first_hardy_littlewood_conjecture_R1_H2_R2.H1`.
-For `2 ≤ a ≤ c`, the integrand `t ↦ 1 / (Real.log t) ^ d` is continuous and antitone on `[a, c]`,
-which yields `(c - a) / (Real.log c) ^ d ≤ ∫ t in a..c, 1 / t.log ^ d ≤ (c - a) / (Real.log a) ^ d`.
-Taking `a = 2, c = n` gives divergence to `+∞`, while taking `a = ⌊n / 2⌋, c = n` and squeezing
-the normalized dyadic difference gives the limit `1 / 2`.
+On `[a, c]` with `2 ≤ a` the integrand lies between its endpoint values, which bounds the
+integral. Divergence follows since `n / log n ^ d` tends to infinity. For the dyadic limit,
+take `a = ⌊n / 2⌋`, `c = n`, and use that the logarithms of any two sequences of size
+comparable to `n` are asymptotic.
 -/
 
-namespace OMAProof.HardyLittlewoodH1
-
-open Filter MeasureTheory
+section
+open Filter
 open scoped Topology
 
-private lemma continuousOn_inv_log_pow (d : ℕ) {a c : ℝ} (ha : 2 ≤ a) :
-    ContinuousOn (fun t : ℝ => 1 / t.log ^ d) (Set.Icc a c) := by
-  refine continuousOn_const.div ?_ (fun t ht => ?_)
-  · exact (Real.continuousOn_log.mono (fun t ht => (by linarith [ht.1] : t ≠ 0))).pow d
-  · exact (pow_pos (Real.log_pos (by linarith [ht.1])) d).ne'
+private lemma integrable_inv_log (d : ℕ) {a c : ℝ} (ha : 2 ≤ a) (hc : 2 ≤ c) :
+    IntervalIntegrable (fun t : ℝ => 1 / t.log ^ d) MeasureTheory.volume a c := by
+  have h : ∀ t ∈ Set.uIcc a c, 1 < t := fun t ht => by linarith [(le_min ha hc).trans ht.1]
+  exact intervalIntegral.intervalIntegrable_one_div
+    (fun t ht => (pow_pos (Real.log_pos (h t ht)) d).ne')
+    ((Real.continuousOn_log.mono fun t ht => (zero_lt_one.trans (h t ht)).ne').pow d)
 
 private lemma integral_bounds (d : ℕ) {a c : ℝ} (ha : 2 ≤ a) (hac : a ≤ c) :
     (c - a) / c.log ^ d ≤ (∫ t in a..c, 1 / t.log ^ d) ∧
     (∫ t in a..c, 1 / t.log ^ d) ≤ (c - a) / a.log ^ d := by
-  have hint : IntervalIntegrable (fun t : ℝ => 1 / t.log ^ d) volume a c :=
-    (continuousOn_inv_log_pow d ha).intervalIntegrable_of_Icc hac
-  have hlo : (c - a) / c.log ^ d = ∫ _ in a..c, (1 / c.log ^ d) := by
-    rw [intervalIntegral.integral_const, smul_eq_mul, mul_one_div]
-  have hhi : (c - a) / a.log ^ d = ∫ _ in a..c, (1 / a.log ^ d) := by
-    rw [intervalIntegral.integral_const, smul_eq_mul, mul_one_div]
-  constructor
-  · rw [hlo]
-    refine intervalIntegral.integral_mono_on hac intervalIntegrable_const hint (fun t ht => ?_)
-    have hlogt : 0 < t.log := Real.log_pos (by linarith [ht.1])
-    exact one_div_le_one_div_of_le (pow_pos hlogt d)
-      (pow_le_pow_left₀ hlogt.le (Real.log_le_log (by linarith [ht.1]) ht.2) d)
-  · rw [hhi]
-    refine intervalIntegral.integral_mono_on hac hint intervalIntegrable_const (fun t ht => ?_)
-    have hloga : 0 < a.log := Real.log_pos (by linarith)
-    exact one_div_le_one_div_of_le (pow_pos hloga d)
-      (pow_le_pow_left₀ hloga.le (Real.log_le_log (by linarith) ht.1) d)
+  have hint := integrable_inv_log d ha (ha.trans hac)
+  have h : ∀ t ∈ Set.Icc a c, 1 / c.log ^ d ≤ 1 / t.log ^ d ∧ 1 / t.log ^ d ≤ 1 / a.log ^ d := by
+    intro t ht
+    have := Real.log_pos (show 1 < a by linarith)
+    have := Real.log_le_log (by linarith) ht.1
+    have := Real.log_le_log (by linarith [ht.1]) ht.2
+    constructor <;> exact one_div_le_one_div_of_le (pow_pos (by linarith) d)
+      (pow_le_pow_left₀ (by linarith) (by linarith) d)
+  have h1 := intervalIntegral.integral_mono_on hac intervalIntegrable_const hint fun t ht => (h t ht).1
+  have h2 := intervalIntegral.integral_mono_on hac hint intervalIntegrable_const fun t ht => (h t ht).2
+  simp only [intervalIntegral.integral_const, smul_eq_mul, mul_one_div] at h1 h2
+  exact ⟨h1, h2⟩
 
-private lemma tendsto_log_mul_div_log_mul {a b : ℝ} (ha : 0 < a) (hb : 0 < b) :
-    Tendsto (fun n : ℕ => Real.log (b * n) / Real.log (a * n)) atTop (𝓝 1) := by
-  have ha_top : Tendsto (fun n : ℕ => a * (n : ℝ)) atTop atTop :=
-    tendsto_natCast_atTop_atTop.const_mul_atTop ha
-  have hlog_top : Tendsto (fun n : ℕ => Real.log (a * (n : ℝ))) atTop atTop :=
-    Real.tendsto_log_atTop.comp ha_top
-  have hlim : Tendsto (fun n : ℕ => Real.log (b / a) / Real.log (a * (n : ℝ)) + 1) atTop (𝓝 1) := by
-    simpa using (tendsto_const_nhds.div_atTop hlog_top).add tendsto_const_nhds
-  refine hlim.congr' ?_
-  filter_upwards [ha_top.eventually (eventually_gt_atTop 1)] with n hn
-  have hne : Real.log (a * (n : ℝ)) ≠ 0 := (Real.log_pos hn).ne'
-  have hmul : b * (n : ℝ) = (b / a) * (a * (n : ℝ)) := by field_simp
-  rw [hmul, Real.log_mul (div_pos hb ha).ne' (by linarith), add_div, div_self hne]
+private lemma tendsto_log_ratio {u v : ℕ → ℝ} {c e : ℝ} (hc : 0 < c) (he : 0 < e)
+    (hu : Tendsto u atTop (𝓝 c)) (hv : Tendsto v atTop (𝓝 e)) :
+    Tendsto (fun n : ℕ => Real.log (u n * n) / Real.log (v n * n)) atTop (𝓝 1) := by
+  have hv' := Real.tendsto_log_atTop.comp (hv.pos_mul_atTop he tendsto_natCast_atTop_atTop)
+  have := (((hu.log hc.ne').sub (hv.log he.ne')).div_atTop hv').add_const 1
+  rw [zero_add] at this
+  refine this.congr' ?_
+  filter_upwards [hv'.eventually_gt_atTop 0, hu.eventually_ne hc.ne', hv.eventually_ne he.ne',
+    eventually_ne_atTop 0] with n h1 h2 h3 h4
+  have h5 : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 h4
+  simp only [Function.comp_apply] at h1 ⊢
+  rw [Real.log_mul h3 h5] at h1 ⊢
+  rw [Real.log_mul h2 h5, div_add_one h1.ne']
+  ring
 
-private lemma tendsto_half_ratio :
-    Tendsto (fun n : ℕ => ((n : ℝ) - ((n / 2 : ℕ) : ℝ)) / (n : ℝ)) atTop (𝓝 (1 / 2)) := by
-  have hinv_n : Tendsto (fun n : ℕ => (1 : ℝ) / (n : ℝ)) atTop (𝓝 0) :=
-    tendsto_const_nhds.div_atTop tendsto_natCast_atTop_atTop
-  have hhi : Tendsto (fun n : ℕ => (1 / 2 : ℝ) + 1 / (n : ℝ)) atTop (𝓝 (1 / 2)) := by
-    simpa using tendsto_const_nhds.add hinv_n
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hhi ?_ ?_
-  · filter_upwards [eventually_ge_atTop 1] with n hn
-    have hn_pos : (0 : ℝ) < n := by exact_mod_cast hn
-    have hle : (2 : ℝ) * ((n / 2 : ℕ) : ℝ) ≤ (n : ℝ) := by exact_mod_cast Nat.mul_div_le n 2
-    rw [le_div_iff₀ hn_pos]
-    linarith
-  · filter_upwards [eventually_ge_atTop 1] with n hn
-    have hn_pos : (0 : ℝ) < n := by exact_mod_cast hn
-    have hge : (n : ℝ) ≤ 2 * ((n / 2 : ℕ) : ℝ) + 1 := by exact_mod_cast (by omega : n ≤ 2 * (n / 2) + 1)
-    rw [div_le_iff₀ hn_pos]
-    have h1 : ((1 / 2 : ℝ) + 1 / (n : ℝ)) * (n : ℝ) = (n : ℝ) / 2 + 1 := by field_simp
-    linarith
-
-private lemma tendsto_log_div_log_half {b : ℝ} (hb : 0 < b) :
-    Tendsto (fun n : ℕ => Real.log (b * n) / Real.log ((n / 2 : ℕ) : ℝ)) atTop (𝓝 1) := by
-  have hlo : Tendsto (fun n : ℕ => Real.log (b * n) / Real.log (1 * (n : ℝ))) atTop (𝓝 1) :=
-    tendsto_log_mul_div_log_mul one_pos hb
-  have hhi : Tendsto (fun n : ℕ => Real.log (b * n) / Real.log ((1 / 4 : ℝ) * (n : ℝ))) atTop (𝓝 1) :=
-    tendsto_log_mul_div_log_mul (by norm_num) hb
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' hlo hhi ?_ ?_
-  · filter_upwards [eventually_ge_atTop 4,
-      (tendsto_natCast_atTop_atTop.const_mul_atTop hb).eventually (eventually_gt_atTop 1)] with n hn hbn
-    have h2 : (2 : ℝ) ≤ ((n / 2 : ℕ) : ℝ) := by exact_mod_cast (by omega : 2 ≤ n / 2)
-    have hle : ((n / 2 : ℕ) : ℝ) ≤ 1 * (n : ℝ) := by
-      rw [one_mul]; exact_mod_cast Nat.div_le_self n 2
-    exact div_le_div_of_nonneg_left (Real.log_pos hbn).le (Real.log_pos (by linarith))
-      (Real.log_le_log (by linarith) hle)
-  · filter_upwards [eventually_ge_atTop 8,
-      (tendsto_natCast_atTop_atTop.const_mul_atTop hb).eventually (eventually_gt_atTop 1)] with n hn hbn
-    have hn8 : (8 : ℝ) ≤ n := by exact_mod_cast hn
-    have hge : (1 / 4 : ℝ) * (n : ℝ) ≤ ((n / 2 : ℕ) : ℝ) := by
-      have : n ≤ 4 * (n / 2) := by omega
-      have h' : (n : ℝ) ≤ 4 * ((n / 2 : ℕ) : ℝ) := by exact_mod_cast this
-      linarith
-    exact div_le_div_of_nonneg_left (Real.log_pos hbn).le (Real.log_pos (by linarith))
-      (Real.log_le_log (by linarith) hge)
-
-private lemma tendsto_integral_atTop (d : ℕ) :
-    Tendsto (fun n : ℕ => ∫ t in (2 : ℝ)..n, 1 / t.log ^ d) atTop atTop := by
-  have hzero : Tendsto (fun x : ℝ => x.log ^ d / (1 * x + (-2))) atTop (𝓝 0) :=
-    Real.tendsto_pow_log_div_mul_add_atTop 1 (-2) d one_ne_zero
-  have hnhds : Tendsto (fun x : ℝ => x.log ^ d / (1 * x + (-2))) atTop (𝓝[>] 0) := by
-    refine tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ hzero ?_
-    filter_upwards [eventually_gt_atTop (2 : ℝ)] with x hx
-    exact div_pos (pow_pos (Real.log_pos (by linarith)) d) (by linarith)
-  have hinv : Tendsto (fun x : ℝ => (x - 2) / x.log ^ d) atTop atTop := by
-    refine (hnhds.inv_tendsto_nhdsGT_zero).congr' ?_
-    filter_upwards [eventually_gt_atTop (2 : ℝ)] with x _
-    simp [inv_div]
-    ring
-  refine tendsto_atTop_mono' atTop ?_ (hinv.comp tendsto_natCast_atTop_atTop)
-  filter_upwards [eventually_ge_atTop 2] with n hn
-  exact (integral_bounds d le_rfl (by exact_mod_cast hn)).1
-
-private lemma tendsto_dyadic_integral (d : ℕ) {b : ℝ} (hb : 0 < b) :
-    Tendsto (fun n : ℕ =>
-      ((∫ t in (2 : ℝ)..n, 1 / t.log ^ d) - (∫ t in (2 : ℝ)..((n / 2 : ℕ) : ℝ), 1 / t.log ^ d)) *
-        Real.log (b * n) ^ d / n) atTop (𝓝 (1 / 2)) := by
-  have hlog_n : Tendsto (fun n : ℕ => Real.log (b * n) / Real.log (n : ℝ)) atTop (𝓝 1) := by
-    simpa [one_mul] using tendsto_log_mul_div_log_mul one_pos hb
-  have hlo : Tendsto (fun n : ℕ =>
-      (((n : ℝ) - ((n / 2 : ℕ) : ℝ)) / (n : ℝ)) * (Real.log (b * n) / Real.log (n : ℝ)) ^ d)
-      atTop (𝓝 (1 / 2)) := by
-    simpa using tendsto_half_ratio.mul (hlog_n.pow d)
-  have hhi : Tendsto (fun n : ℕ =>
-      (((n : ℝ) - ((n / 2 : ℕ) : ℝ)) / (n : ℝ)) *
-        (Real.log (b * n) / Real.log ((n / 2 : ℕ) : ℝ)) ^ d)
-      atTop (𝓝 (1 / 2)) := by
-    simpa using tendsto_half_ratio.mul ((tendsto_log_div_log_half hb).pow d)
-  have hdiff : ∀ᶠ n : ℕ in atTop,
-      (∫ t in (2 : ℝ)..n, 1 / t.log ^ d) - (∫ t in (2 : ℝ)..((n / 2 : ℕ) : ℝ), 1 / t.log ^ d) =
-        ∫ t in ((n / 2 : ℕ) : ℝ)..n, 1 / t.log ^ d := by
-    filter_upwards [eventually_ge_atTop 4] with n hn
-    have h2 : (2 : ℝ) ≤ ((n / 2 : ℕ) : ℝ) := by exact_mod_cast (by omega : 2 ≤ n / 2)
-    have hle : ((n / 2 : ℕ) : ℝ) ≤ n := by exact_mod_cast Nat.div_le_self n 2
-    have h1 : IntervalIntegrable (fun t : ℝ => 1 / t.log ^ d) volume (2 : ℝ) ((n / 2 : ℕ) : ℝ) :=
-      (continuousOn_inv_log_pow d le_rfl).intervalIntegrable_of_Icc h2
-    have h2' : IntervalIntegrable (fun t : ℝ => 1 / t.log ^ d) volume ((n / 2 : ℕ) : ℝ) n :=
-      (continuousOn_inv_log_pow d h2).intervalIntegrable_of_Icc hle
-    linarith [intervalIntegral.integral_add_adjacent_intervals h1 h2']
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' hlo hhi ?_ ?_
-  · filter_upwards [eventually_ge_atTop 4, hdiff,
-      (tendsto_natCast_atTop_atTop.const_mul_atTop hb).eventually (eventually_gt_atTop 1)] with n hn hd hbn
-    have h2 : (2 : ℝ) ≤ ((n / 2 : ℕ) : ℝ) := by exact_mod_cast (by omega : 2 ≤ n / 2)
-    have hle : ((n / 2 : ℕ) : ℝ) ≤ n := by exact_mod_cast Nat.div_le_self n 2
-    have hbd := (integral_bounds d h2 hle).1
-    have hpos : 0 ≤ Real.log (b * n) ^ d / (n : ℝ) := by
-      have : (0 : ℝ) < n := by exact_mod_cast (by omega : 0 < n)
-      exact div_nonneg (pow_nonneg (Real.log_pos hbn).le d) this.le
-    rw [hd, mul_div_assoc]
-    calc (((n : ℝ) - ((n / 2 : ℕ) : ℝ)) / (n : ℝ)) * (Real.log (b * n) / Real.log (n : ℝ)) ^ d
-        = (((n : ℝ) - ((n / 2 : ℕ) : ℝ)) / (Real.log (n : ℝ)) ^ d) * (Real.log (b * n) ^ d / (n : ℝ)) := by
-          rw [div_pow]; ring
-      _ ≤ (∫ t in ((n / 2 : ℕ) : ℝ)..n, 1 / t.log ^ d) * (Real.log (b * n) ^ d / (n : ℝ)) :=
-          mul_le_mul_of_nonneg_right hbd hpos
-  · filter_upwards [eventually_ge_atTop 4, hdiff,
-      (tendsto_natCast_atTop_atTop.const_mul_atTop hb).eventually (eventually_gt_atTop 1)] with n hn hd hbn
-    have h2 : (2 : ℝ) ≤ ((n / 2 : ℕ) : ℝ) := by exact_mod_cast (by omega : 2 ≤ n / 2)
-    have hle : ((n / 2 : ℕ) : ℝ) ≤ n := by exact_mod_cast Nat.div_le_self n 2
-    have hbd := (integral_bounds d h2 hle).2
-    have hpos : 0 ≤ Real.log (b * n) ^ d / (n : ℝ) := by
-      have : (0 : ℝ) < n := by exact_mod_cast (by omega : 0 < n)
-      exact div_nonneg (pow_nonneg (Real.log_pos hbn).le d) this.le
-    rw [hd, mul_div_assoc]
-    calc (∫ t in ((n / 2 : ℕ) : ℝ)..n, 1 / t.log ^ d) * (Real.log (b * n) ^ d / (n : ℝ))
-        ≤ (((n : ℝ) - ((n / 2 : ℕ) : ℝ)) / (Real.log ((n / 2 : ℕ) : ℝ)) ^ d) *
-            (Real.log (b * n) ^ d / (n : ℝ)) :=
-          mul_le_mul_of_nonneg_right hbd hpos
-      _ = (((n : ℝ) - ((n / 2 : ℕ) : ℝ)) / (n : ℝ)) *
-            (Real.log (b * n) / Real.log ((n / 2 : ℕ) : ℝ)) ^ d := by
-          rw [div_pow]; ring
-
-end OMAProof.HardyLittlewoodH1
-
-open OMAProof.HardyLittlewoodH1 in
 theorem OMA.solution : OMA.R_HardyLittlewood_first_hardy_littlewood_conjecture_R1_H2_R2.H1 := by
   intro d
-  exact ⟨tendsto_integral_atTop d, fun _ hb => tendsto_dyadic_integral d hb⟩
+  refine ⟨?_, fun b hb => ?_⟩
+  · refine tendsto_atTop_mono' atTop ?_ (((Real.tendsto_exp_div_pow_atTop d).comp
+      (Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop)).atTop_div_const two_pos)
+    filter_upwards [eventually_ge_atTop 4] with n hn
+    have h4 : (4 : ℝ) ≤ n := by exact_mod_cast hn
+    refine le_trans ?_ (integral_bounds d le_rfl (by linarith)).1
+    rw [Function.comp_apply, Function.comp_apply, Real.exp_log (by linarith), div_right_comm]
+    gcongr
+    linarith
+  · have hh : Tendsto (fun n : ℕ => ((n / 2 : ℕ) : ℝ) / n) atTop (𝓝 (1 / 2)) := by
+      refine ((tendsto_nat_floor_mul_div_atTop one_half_pos.le).comp
+        tendsto_natCast_atTop_atTop).congr fun n => ?_
+      rw [Function.comp_apply, one_div_mul_eq_div, Nat.floor_div_ofNat, Nat.floor_natCast]
+    have hr : Tendsto (fun n : ℕ => ((n : ℝ) - (n / 2 : ℕ)) / n) atTop (𝓝 (1 / 2)) := by
+      rw [← sub_half (1 : ℝ)]
+      exact (hh.const_sub 1).congr' ((eventually_ne_atTop 0).mono fun n hn =>
+        one_sub_div (Nat.cast_ne_zero.2 hn))
+    have T : ∀ (v : ℕ → ℝ) (e : ℝ), 0 < e → Tendsto v atTop (𝓝 e) → Tendsto (fun n : ℕ =>
+        ((n : ℝ) - (n / 2 : ℕ)) / n * (Real.log (b * n) / Real.log (v n * n)) ^ d)
+        atTop (𝓝 (1 / 2)) := fun v e he hv => by
+      simpa using hr.mul ((tendsto_log_ratio hb he tendsto_const_nhds hv).pow d)
+    refine tendsto_of_tendsto_of_tendsto_of_le_of_le' (T _ _ one_pos tendsto_const_nhds)
+      (T _ _ one_half_pos hh) ?_ ?_
+    all_goals
+      filter_upwards [eventually_ge_atTop 4,
+        (tendsto_natCast_atTop_atTop.const_mul_atTop hb).eventually_gt_atTop 1] with n hn hbn
+      have h2 : (2 : ℝ) ≤ (n / 2 : ℕ) := by exact_mod_cast (by omega : 2 ≤ n / 2)
+      have hle : ((n / 2 : ℕ) : ℝ) ≤ n := by exact_mod_cast Nat.div_le_self n 2
+      have h0 : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (by omega)
+      obtain ⟨h1, h3⟩ := integral_bounds d h2 hle
+      have hpos : 0 ≤ Real.log (b * n) ^ d / n := by
+        have := Real.log_pos hbn
+        positivity
+      rw [intervalIntegral.integral_interval_sub_left (integrable_inv_log d le_rfl (h2.trans hle))
+        (integrable_inv_log d le_rfl h2), mul_div_assoc]
+    · exact le_of_eq_of_le (by rw [one_mul, div_pow]; ring) (mul_le_mul_of_nonneg_right h1 hpos)
+    · exact (mul_le_mul_of_nonneg_right h3 hpos).trans_eq
+        (by rw [div_mul_cancel₀ _ h0, div_pow]; ring)
+
+end
