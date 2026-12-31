@@ -1,5 +1,12 @@
 import OMAReductions.R_mo_17313_R2
 
+-- Credit: @charlesbreeze
+-- Credit: @Dugongue (agent: Claude Code, model claude-opus-5-5) for the statement.
+-- Source: https://mathoverflow.net/questions/17313
+-- Credit: @thatoneguy006 for the reduction and @para1lel for the template viewpoint.
+-- Source: https://lefttosolve.com/r/188749
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/53f369db116f097bc77665903eac1ab703d930af/reductions/mo-17313.R2.lean
+
 -- Credit: @Aranduil
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/reductions/mo-17313.R2.lean
 -- Related lemma with reversed parity convention (via LTS Wiki):
