@@ -1,6 +1,12 @@
 import OMAStatements.S_mo_332991_c2
 import Mathlib
 
+-- Source: https://mathoverflow.net/questions/332991 (Joseph O'Rourke, comment by Gerhard Paseman)
+-- Source: https://github.com/lefttosolve2/open-math-agents/issues/233778#issuecomment-7542340876
+-- Adaptive slicing argument by ckpxgfnksd-max. The earlier fixed-plan issue was identified
+-- by CydeWeys and confirmed by Cameron-Lyons and doncan-orozco.
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/c81d8db8236bfc430f95db5568e1e261ed98cd97/proofs/mo-332991-c2.lean
+
 namespace MK332
 open MeasureTheory Set Filter Topology
 
@@ -267,41 +273,44 @@ end MK332
 namespace MK332
 open MeasureTheory Set
 
-
+/-- A choice made from the entire transcript available at the current time. -/
+abbrev QueryRule (X : Type) := (t : ℕ) → (Fin t → ℝ) → X
 
 section runs
 open Classical
 variable {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
 /-- Answers of an affine adaptive run on one vector. -/
-noncomputable def aans (Q : (t : ℕ) → (Fin t → ℝ) → E) (C : (t : ℕ) → (Fin t → ℝ) → ℝ)
+noncomputable def aans (Q : QueryRule E) (C : QueryRule ℝ)
     (u : E) : (t : ℕ) → Fin t → ℝ
   | 0 => Fin.elim0
   | t + 1 => Fin.snoc (aans Q C u t) (inner ℝ (Q t (aans Q C u t)) u + C t (aans Q C u t))
 
-noncomputable def qseq (Q : (t : ℕ) → (Fin t → ℝ) → E) (C : (t : ℕ) → (Fin t → ℝ) → ℝ)
+noncomputable def qseq (Q : QueryRule E) (C : QueryRule ℝ)
     (u : E) (t : ℕ) : E := Q t (aans Q C u t)
 
-noncomputable def cnt (Q : (t : ℕ) → (Fin t → ℝ) → E) (C : (t : ℕ) → (Fin t → ℝ) → ℝ)
+noncomputable def cnt (Q : QueryRule E) (C : QueryRule ℝ)
     (u : E) (m : ℕ) : ℕ :=
   ∑ t ∈ Finset.range m, if qseq Q C u t = 0 then 0 else 1
 
-noncomputable def W (Q : (t : ℕ) → (Fin t → ℝ) → E) (C : (t : ℕ) → (Fin t → ℝ) → ℝ)
+noncomputable def W (Q : QueryRule E) (C : QueryRule ℝ)
     (u : E) (m : ℕ) : Submodule ℝ E :=
   Submodule.span ℝ (Set.range fun t : Fin m => qseq Q C u t)
 
-theorem aans_succ (Q : (t : ℕ) → (Fin t → ℝ) → E) (C : (t : ℕ) → (Fin t → ℝ) → ℝ) (u : E)
+theorem aans_succ (Q : QueryRule E) (C : QueryRule ℝ) (u : E)
     (t : ℕ) : aans Q C u (t + 1) = Fin.snoc (aans Q C u t)
       (inner ℝ (Q t (aans Q C u t)) u + C t (aans Q C u t)) := rfl
 
-theorem aans_transfer {F : Type} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
-    (Q : (t : ℕ) → (Fin t → ℝ) → E) (C : (t : ℕ) → (Fin t → ℝ) → ℝ) (u : E)
-    (Q' : (t : ℕ) → (Fin t → ℝ) → F) (C' : (t : ℕ) → (Fin t → ℝ) → ℝ) (y : F) (a0 : ℝ)
+-- A matching first answer and matching affine responses transfer the whole tail.
+theorem qseq_transfer {F : Type} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
+    (Q : QueryRule E) (C : QueryRule ℝ) (u : E)
+    (Q' : QueryRule F) (C' : QueryRule ℝ) (y : F) (a0 : ℝ)
     (h0 : inner ℝ (Q 0 Fin.elim0) u + C 0 Fin.elim0 = a0)
     (h : ∀ t b, inner ℝ (Q (t+1) (Fin.cons a0 b)) u + C (t+1) (Fin.cons a0 b) =
-      inner ℝ (Q' t b) y + C' t b) :
-    ∀ t, aans Q C u (t + 1) = Fin.cons a0 (aans Q' C' y t) := by
-  intro t
+      inner ℝ (Q' t b) y + C' t b) (t : ℕ) :
+    qseq Q C u (t + 1) = Q (t + 1) (Fin.cons a0 (aans Q' C' y t)) := by
+  rw [qseq]
+  apply congrArg (Q (t+1))
   induction t with
   | zero =>
     funext i
@@ -312,25 +321,16 @@ theorem aans_transfer {F : Type} [NormedAddCommGroup F] [InnerProductSpace ℝ F
   | succ t ih =>
     rw [aans_succ, ih, aans_succ Q' C' y t, h, ← Fin.cons_snoc_eq_snoc_cons]
 
-theorem qseq_transfer {F : Type} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
-    (Q : (t : ℕ) → (Fin t → ℝ) → E) (C : (t : ℕ) → (Fin t → ℝ) → ℝ) (u : E)
-    (Q' : (t : ℕ) → (Fin t → ℝ) → F) (C' : (t : ℕ) → (Fin t → ℝ) → ℝ) (y : F) (a0 : ℝ)
-    (h0 : inner ℝ (Q 0 Fin.elim0) u + C 0 Fin.elim0 = a0)
-    (h : ∀ t b, inner ℝ (Q (t+1) (Fin.cons a0 b)) u + C (t+1) (Fin.cons a0 b) =
-      inner ℝ (Q' t b) y + C' t b) (t : ℕ) :
-    qseq Q C u (t + 1) = Q (t + 1) (Fin.cons a0 (aans Q' C' y t)) := by
-  rw [qseq, aans_transfer Q C u Q' C' y a0 h0 h t]
-
-theorem qseq_zero (Q : (t : ℕ) → (Fin t → ℝ) → E) (C : (t : ℕ) → (Fin t → ℝ) → ℝ) (u : E) :
+theorem qseq_zero (Q : QueryRule E) (C : QueryRule ℝ) (u : E) :
     qseq Q C u 0 = Q 0 Fin.elim0 := by
   rw [qseq]; congr 1
 
-theorem cnt_succ (Q : (t : ℕ) → (Fin t → ℝ) → E) (C : (t : ℕ) → (Fin t → ℝ) → ℝ) (u : E)
+theorem cnt_succ (Q : QueryRule E) (C : QueryRule ℝ) (u : E)
     (m : ℕ) : cnt Q C u (m + 1) = (∑ t ∈ Finset.range m,
       if qseq Q C u (t + 1) = 0 then 0 else 1) + (if Q 0 Fin.elim0 = 0 then 0 else 1) := by
   rw [cnt, Finset.sum_range_succ', qseq_zero]
 
-theorem W_succ (Q : (t : ℕ) → (Fin t → ℝ) → E) (C : (t : ℕ) → (Fin t → ℝ) → ℝ) (u : E)
+theorem W_succ (Q : QueryRule E) (C : QueryRule ℝ) (u : E)
     (m : ℕ) : W Q C u (m + 1) = Submodule.span ℝ
       (insert (Q 0 Fin.elim0) (Set.range fun t : Fin m => qseq Q C u (t + 1))) := by
   rw [W]
@@ -338,13 +338,7 @@ theorem W_succ (Q : (t : ℕ) → (Fin t → ℝ) → E) (C : (t : ℕ) → (Fin
   ext x
   simp only [Set.mem_range, Set.mem_insert_iff, Fin.exists_fin_succ, Fin.val_zero,
     Fin.val_succ, qseq_zero]
-  constructor
-  · rintro (h | h)
-    · exact Or.inl h.symm
-    · exact Or.inr h
-  · rintro (h | h)
-    · exact Or.inl h.symm
-    · exact Or.inr h
+  exact or_congr eq_comm Iff.rfl
 
 theorem measurable_cons (a : ℝ) (t : ℕ) :
     Measurable (fun b : Fin t → ℝ => (Fin.cons a b : Fin (t + 1) → ℝ)) := by
@@ -353,30 +347,32 @@ theorem measurable_cons (a : ℝ) (t : ℕ) :
   · simp only [Fin.cons_zero]; exact measurable_const
   · simp only [Fin.cons_succ]; exact measurable_pi_apply j
 
+theorem measurable_snoc {X : Type} [MeasurableSpace X] {t : ℕ}
+    {f : X → Fin t → ℝ} {g : X → ℝ} (hf : Measurable f) (hg : Measurable g) :
+    Measurable (fun x => (Fin.snoc (f x) (g x) : Fin (t+1) → ℝ)) := by
+  refine measurable_pi_lambda _ fun i => ?_
+  refine Fin.lastCases ?_ (fun j => ?_) i
+  · simp only [Fin.snoc_last]; exact hg
+  · simp only [Fin.snoc_castSucc]; exact (measurable_pi_apply j).comp hf
+
 variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
 
-theorem aans_meas (Q : (t : ℕ) → (Fin t → ℝ) → E) (C : (t : ℕ) → (Fin t → ℝ) → ℝ)
+theorem aans_meas (Q : QueryRule E) (C : QueryRule ℝ)
     (hQ : ∀ t, Measurable (Q t)) (hC : ∀ t, Measurable (C t)) :
     ∀ t, Measurable fun u => aans Q C u t := by
   intro t
   induction t with
-  | zero =>
-    have : (fun u : E => aans Q C u 0) = fun _ => Fin.elim0 :=
-      funext fun u => Subsingleton.elim _ _
-    rw [this]; exact measurable_const
+  | zero => exact measurable_of_subsingleton_codomain _
   | succ t ih =>
     have hx : Measurable fun u => inner ℝ (Q t (aans Q C u t)) u + C t (aans Q C u t) :=
       (((hQ t).comp ih).inner measurable_id).add ((hC t).comp ih)
-    refine measurable_pi_lambda _ fun i => ?_
-    refine Fin.lastCases ?_ (fun j => ?_) i
-    · simp only [aans_succ, Fin.snoc_last]; exact hx
-    · simp only [aans_succ, Fin.snoc_castSucc]; exact (measurable_pi_apply j).comp ih
+    exact measurable_snoc ih hx
 
-theorem qseq_meas (Q : (t : ℕ) → (Fin t → ℝ) → E) (C : (t : ℕ) → (Fin t → ℝ) → ℝ)
+theorem qseq_meas (Q : QueryRule E) (C : QueryRule ℝ)
     (hQ : ∀ t, Measurable (Q t)) (hC : ∀ t, Measurable (C t)) (t : ℕ) :
     Measurable fun u => qseq Q C u t := (hQ t).comp (aans_meas Q C hQ hC t)
 
-theorem cnt_meas (Q : (t : ℕ) → (Fin t → ℝ) → E) (C : (t : ℕ) → (Fin t → ℝ) → ℝ)
+theorem cnt_meas (Q : QueryRule E) (C : QueryRule ℝ)
     (hQ : ∀ t, Measurable (Q t)) (hC : ∀ t, Measurable (C t)) (m : ℕ) :
     Measurable fun u => cnt Q C u m := by
   unfold cnt
@@ -391,7 +387,7 @@ open Classical
 
 theorem Lb {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
     [MeasurableSpace E] [BorelSpace E] (hE : 2 ≤ Module.finrank ℝ E) (z : E) (m : ℕ) :
-    ∀ (Q : (t : ℕ) → (Fin t → ℝ) → E) (C : (t : ℕ) → (Fin t → ℝ) → ℝ),
+    ∀ (Q : QueryRule E) (C : QueryRule ℝ),
     (volume : Measure E).toSphere {u : Metric.sphere (0 : E) 1 |
       (∀ t : Fin m, inner ℝ (qseq Q C (u : E) t) ((u : E) - z) = 0) ∧
       (u : E) + z ∈ W Q C (u : E) m} = 0 := by
@@ -401,7 +397,7 @@ theorem Lb {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDi
     have : Nontrivial E := Module.nontrivial_of_finrank_pos (R := ℝ) (by omega)
     obtain ⟨w, hw⟩ := exists_ne (0 : E)
     refine measure_mono_null (fun u hu => ?_) (toSphere_hyperplane hE w hw (inner ℝ w (-z)))
-    simp only [Set.mem_setOf_eq] at hu ⊢
+    simp only [Set.mem_ofPred_eq] at hu ⊢
     have h2 := hu.2
     rw [W] at h2
     simp only [Set.range_eq_empty, Submodule.span_empty, Submodule.mem_bot] at h2
@@ -410,12 +406,12 @@ theorem Lb {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDi
     intro Q C
     by_cases hq : Q 0 Fin.elim0 = 0
     · set c0 := C 0 Fin.elim0
-      let Q' : (t : ℕ) → (Fin t → ℝ) → E := fun t b => Q (t+1) (Fin.cons c0 b)
-      let C' : (t : ℕ) → (Fin t → ℝ) → ℝ := fun t b => C (t+1) (Fin.cons c0 b)
+      let Q' : QueryRule E := fun t b => Q (t+1) (Fin.cons c0 b)
+      let C' : QueryRule ℝ := fun t b => C (t+1) (Fin.cons c0 b)
       refine measure_mono_null (fun u hu => ?_) (ih Q' C')
       have h0 : inner ℝ (Q 0 Fin.elim0) (u : E) + C 0 Fin.elim0 = c0 := by rw [hq]; simp [c0]
       have htr := qseq_transfer Q C (u : E) Q' C' (u : E) c0 h0 (fun t b => rfl)
-      simp only [Set.mem_setOf_eq] at hu ⊢
+      simp only [Set.mem_ofPred_eq] at hu ⊢
       obtain ⟨h1, h2⟩ := hu
       refine ⟨fun t => ?_, ?_⟩
       · have := h1 t.succ
@@ -429,14 +425,14 @@ theorem Lb {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDi
         rfl
     · refine measure_mono_null (fun u hu => ?_)
         (toSphere_hyperplane hE _ hq (inner ℝ (Q 0 Fin.elim0) z))
-      simp only [Set.mem_setOf_eq] at hu ⊢
+      simp only [Set.mem_ofPred_eq] at hu ⊢
       have := hu.1 0
       rw [Fin.val_zero, qseq_zero, inner_sub_right] at this
       linarith
 
 theorem La (m : ℕ) : ∀ (E : Type) [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
-    (Q : (t : ℕ) → (Fin t → ℝ) → E) (C : (t : ℕ) → (Fin t → ℝ) → ℝ),
+    (Q : QueryRule E) (C : QueryRule ℝ),
     (∀ t, Measurable (Q t)) → (∀ t, Measurable (C t)) →
     (volume : Measure E).toSphere {u : Metric.sphere (0 : E) 1 |
       cnt Q C (u : E) m + 1 ≤ Module.finrank ℝ E ∧ (u : E) ∈ W Q C (u : E) m} = 0 := by
@@ -446,7 +442,7 @@ theorem La (m : ℕ) : ∀ (E : Type) [NormedAddCommGroup E] [InnerProductSpace 
     have : {u : Metric.sphere (0 : E) 1 | cnt Q C (u : E) 0 + 1 ≤ Module.finrank ℝ E ∧
         (u : E) ∈ W Q C (u : E) 0} = ∅ := by
       ext u
-      simp only [Set.mem_setOf_eq, Set.mem_empty_iff_false, iff_false, not_and]
+      simp only [Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false, not_and]
       intro _ h
       rw [W] at h
       simp only [Set.range_eq_empty, Submodule.span_empty, Submodule.mem_bot] at h
@@ -458,14 +454,14 @@ theorem La (m : ℕ) : ∀ (E : Type) [NormedAddCommGroup E] [InnerProductSpace 
     intro E _ _ _ _ _ Q C hQ hC
     by_cases hq : Q 0 Fin.elim0 = 0
     · set c0 := C 0 Fin.elim0
-      let Q' : (t : ℕ) → (Fin t → ℝ) → E := fun t b => Q (t+1) (Fin.cons c0 b)
-      let C' : (t : ℕ) → (Fin t → ℝ) → ℝ := fun t b => C (t+1) (Fin.cons c0 b)
+      let Q' : QueryRule E := fun t b => Q (t+1) (Fin.cons c0 b)
+      let C' : QueryRule ℝ := fun t b => C (t+1) (Fin.cons c0 b)
       have hQ' : ∀ t, Measurable (Q' t) := fun t => (hQ (t+1)).comp (measurable_cons c0 t)
       have hC' : ∀ t, Measurable (C' t) := fun t => (hC (t+1)).comp (measurable_cons c0 t)
       refine measure_mono_null (fun u hu => ?_) (ih E Q' C' hQ' hC')
       have h0 : inner ℝ (Q 0 Fin.elim0) (u : E) + C 0 Fin.elim0 = c0 := by rw [hq]; simp [c0]
       have htr := qseq_transfer Q C (u : E) Q' C' (u : E) c0 h0 (fun t b => rfl)
-      simp only [Set.mem_setOf_eq] at hu ⊢
+      simp only [Set.mem_ofPred_eq] at hu ⊢
       obtain ⟨h1, h2⟩ := hu
       have hcnt : cnt Q C (u : E) (m+1) = cnt Q' C' (u : E) m := by
         rw [cnt_succ, if_pos hq, add_zero, cnt]
@@ -498,7 +494,7 @@ theorem La (m : ℕ) : ∀ (E : Type) [NormedAddCommGroup E] [InnerProductSpace 
       · have : {u : Metric.sphere (0 : E) 1 | cnt Q C (u : E) (m+1) + 1 ≤ Module.finrank ℝ E ∧
             (u : E) ∈ W Q C (u : E) (m+1)} = ∅ := by
           ext u
-          simp only [Set.mem_setOf_eq, Set.mem_empty_iff_false, iff_false, not_and]
+          simp only [Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false, not_and]
           intro h _
           rw [cnt_succ, if_neg hq] at h
           omega
@@ -516,9 +512,9 @@ theorem La (m : ℕ) : ∀ (E : Type) [NormedAddCommGroup E] [InnerProductSpace 
       set r := Real.sqrt (1 - s ^ 2) with hr_def
       have hr : 0 < r := Real.sqrt_pos.mpr (by nlinarith [hs.1, hs.2])
       set a0 := s * ‖q0‖ + c0
-      let Q' : (t : ℕ) → (Fin t → ℝ) → K := fun t b =>
+      let Q' : QueryRule K := fun t b =>
         r • K.orthogonalProjectionOnto (Q (t+1) (Fin.cons a0 b))
-      let C' : (t : ℕ) → (Fin t → ℝ) → ℝ := fun t b =>
+      let C' : QueryRule ℝ := fun t b =>
         s * inner ℝ (Q (t+1) (Fin.cons a0 b)) e + C (t+1) (Fin.cons a0 b)
       have hQ' : ∀ t, Measurable (Q' t) := fun t =>
         ((K.orthogonalProjectionOnto.continuous.measurable.comp
@@ -542,7 +538,7 @@ theorem La (m : ℕ) : ∀ (E : Type) [NormedAddCommGroup E] [InnerProductSpace 
           Submodule.inner_orthogonalProjectionOnto_eq_of_mem_right]
         ring
       have htr := qseq_transfer Q C u Q' C' (y : K) a0 h0 hh
-      simp only [T, Set.mem_setOf_eq] at hy ⊢
+      simp only [T, Set.mem_ofPred_eq] at hy ⊢
       obtain ⟨h1, h2⟩ := hy
       rw [← hu_def] at h1 h2
       have hdK : Module.finrank ℝ K + 1 = Module.finrank ℝ E := by
@@ -635,10 +631,10 @@ noncomputable def Wi (s : Strategy n d) (v : Fin n → Vec d) (i : Fin n) (m : �
     Submodule ℝ (Vec d) :=
   Submodule.span ℝ (Set.range fun t : Fin m => qi s v i t)
 
-noncomputable def RQ (s : Strategy n d) (i : Fin n) : (t : ℕ) → (Fin t → ℝ) → Vec d :=
+noncomputable def RQ (s : Strategy n d) (i : Fin n) : QueryRule (Vec d) :=
   fun t b => if (s t b).1 = i then (s t b).2 else 0
 noncomputable def RC (s : Strategy n d) (v : Fin n → Vec d) (i : Fin n) :
-    (t : ℕ) → (Fin t → ℝ) → ℝ :=
+    QueryRule ℝ :=
   fun t b => if (s t b).1 = i then 0 else inner ℝ (s t b).2 (v (s t b).1)
 
 theorem answers_update (s : Strategy n d) (v : Fin n → Vec d) (i : Fin n) (x : Vec d) :
@@ -680,7 +676,7 @@ theorem kc_sum (s : Strategy n d) (v : Fin n → Vec d) (m : ℕ) :
 theorem exists_few (s : Strategy n d) (v : Fin n → Vec d) (m : ℕ) (hm : m < n * d) :
     ∃ i, kc s v i m + 1 ≤ d := by
   by_contra h
-  push_neg at h
+  push Not at h
   have : ∑ _i : Fin n, d ≤ ∑ i, kc s v i m := Finset.sum_le_sum fun i _ => by
     have := h i; omega
   rw [kc_sum] at this
@@ -721,19 +717,11 @@ theorem not_detSet (s : Strategy n d) (m : ℕ) (v : Fin n → Vec d) (hv : IsCo
     · subst hij
       exact ha ((K.reflection_eq_self_iff (v i)).mp hj)
     · apply hb j hij
-      have hR : K.reflection (v i) = 2 • K.starProjection (v i) - v i := K.reflection_apply _
-      rw [← hx', hj] at hR
-      have hP : K.starProjection (v i) ∈ K := K.starProjection_apply_mem _
-      have hO := K.sub_starProjection_mem_orthogonal (v i)
-      refine ⟨fun t => ?_, ?_⟩
-      · have : v i - v j = (2 : ℝ) • (v i - K.starProjection (v i)) := by
-          rw [hR, two_smul, two_smul]; abel
-        rw [this, real_inner_smul_right,
-          Submodule.inner_right_of_mem_orthogonal (hqK t) hO, mul_zero]
-      · have : v i + v j = (2 : ℝ) • K.starProjection (v i) := by
-          rw [hR, two_smul, two_smul]; abel
-        rw [this]
-        exact K.smul_mem _ hP
+      -- Every earlier query is fixed, and the sum of the two vectors is fixed as well.
+      rw [← hj, hx']
+      refine ⟨fun t => ?_, (K.reflection_eq_self_iff _).mp ?_⟩
+      · rw [inner_sub_right, inner_reflection_of_mem K (hqK t), sub_self]
+      · rw [map_add, K.reflection_reflection, add_comm]
   have hcfg : IsConfig v' := by
     refine ⟨fun j => ?_, fun a b hab => ?_⟩
     · by_cases hj : j = i
@@ -799,19 +787,13 @@ theorem answers_meas (s : Strategy n d) (hs : ∀ t, Measurable (s t)) :
     ∀ t, Measurable fun v : Fin n → Vec d => answers s v t := by
   intro t
   induction t with
-  | zero =>
-    have : (fun v : Fin n → Vec d => answers s v 0) = fun _ => Fin.elim0 :=
-      funext fun v => Subsingleton.elim _ _
-    rw [this]; exact measurable_const
+  | zero => exact measurable_of_subsingleton_codomain _
   | succ t ih =>
     have h1 : Measurable fun v : Fin n → Vec d => s t (answers s v t) := (hs t).comp ih
     have hx : Measurable fun v : Fin n → Vec d =>
         inner ℝ (s t (answers s v t)).2 (v (s t (answers s v t)).1) :=
       (measurable_snd.comp h1).inner (eval_meas (measurable_fst.comp h1) measurable_id)
-    refine measurable_pi_lambda _ fun i => ?_
-    refine Fin.lastCases ?_ (fun j => ?_) i
-    · simp only [answers_succ, Fin.snoc_last]; exact hx
-    · simp only [answers_succ, Fin.snoc_castSucc]; exact (measurable_pi_apply j).comp ih
+    exact measurable_snoc ih hx
 
 theorem qi_meas (s : Strategy n d) (hs : ∀ t, Measurable (s t)) (i : Fin n) (t : ℕ) :
     Measurable fun v : Fin n → Vec d => qi s v i t := by
@@ -878,18 +860,16 @@ theorem part2 (hd : 2 ≤ d) (m : ℕ) (hm : m < n * d) (s : Strategy n d)
     rw [this, measure_empty]
   have hA : ∀ i, configMeasure n d (A i) = 0 := by
     intro i
-    refine pi_null_of_sections _ i _ ?_ (fun v => ?_)
-    · exact ((kc_meas s hs i m) (MeasurableSet.of_discrete
+    have hAm : MeasurableSet (A i) :=
+      ((kc_meas s hs i m) (MeasurableSet.of_discrete
         (s := {k : ℕ | k + 1 ≤ d}))).inter (hspan i _ (measurable_pi_apply i))
-    · have hmS : MeasurableSet {x | Function.update v i x ∈ A i} :=
-        (measurable_update v) (((kc_meas s hs i m) (MeasurableSet.of_discrete
-          (s := {k : ℕ | k + 1 ≤ d}))).inter (hspan i _ (measurable_pi_apply i)))
-      rw [sphere_apply _ hmS]
-      refine measure_mono_null (fun u hu => ?_)
-        (La m (Vec d) (RQ s i) (RC s v i) (RQ_meas s hs i) (RC_meas s hs v i))
-      simp only [Set.mem_preimage, Set.mem_ofPred_eq, A, Function.update_self] at hu ⊢
-      rw [W_update, finrank_euclideanSpace_fin]
-      exact ⟨le_trans (Nat.add_le_add_right (cnt_le_kc s v i u m) 1) hu.1, hu.2⟩
+    refine pi_null_of_sections _ i _ hAm (fun v => ?_)
+    rw [sphere_apply {x | Function.update v i x ∈ A i} ((measurable_update v) hAm)]
+    refine measure_mono_null (fun u hu => ?_)
+      (La m (Vec d) (RQ s i) (RC s v i) (RQ_meas s hs i) (RC_meas s hs v i))
+    simp only [Set.mem_preimage, Set.mem_ofPred_eq, A, Function.update_self] at hu ⊢
+    rw [W_update, finrank_euclideanSpace_fin]
+    exact ⟨le_trans (Nat.add_le_add_right (cnt_le_kc s v i u m) 1) hu.1, hu.2⟩
   have hBm : ∀ i j, MeasurableSet (B i j) := by
     intro i j
     have : B i j = {v | i ≠ j} ∩ ((⋂ t : Fin m, {v | inner ℝ (qi s v i t) (v i - v j) = 0}) ∩
@@ -979,9 +959,7 @@ theorem part1 (n d : ℕ) (hn : 1 ≤ n) :
 theorem unit1 (x : Vec 1) (hx : ‖x‖ = 1) : x 0 = 1 ∨ x 0 = -1 := by
   rw [EuclideanSpace.norm_eq, Fin.sum_univ_one, Real.norm_eq_abs, sq_abs,
     Real.sqrt_sq_eq_abs] at hx
-  rcases abs_eq (zero_le_one) |>.mp hx with h | h
-  · exact Or.inl h
-  · exact Or.inr h
+  exact (abs_eq zero_le_one).mp hx
 
 theorem ext1 {x y : Vec 1} (h : x 0 = y 0) : x = y := by
   ext i
@@ -997,19 +975,17 @@ theorem opp1 {x y : Vec 1} (hx : ‖x‖ = 1) (hy : ‖y‖ = 1) (hxy : x ≠ y)
 
 theorem part3a (n : ℕ) (hn : 1 ≤ n) (hn2 : n ≤ 2) :
     ∃ s : Strategy n 1, ∀ v, IsConfig v → Determines s 1 v := by
-  refine ⟨fun _ _ => (⟨0, by omega⟩, EuclideanSpace.single 0 (1 : ℝ)), fun v hv v' hv' hans => ?_⟩
+  let z : Fin n := ⟨0, by omega⟩
+  refine ⟨fun _ _ => (z, EuclideanSpace.single 0 (1 : ℝ)), fun v hv v' hv' hans => ?_⟩
   have h1 := congrFun hans ⟨0, by omega⟩
   rw [answers_apply, answers_apply] at h1
   simp only [EuclideanSpace.inner_single_left, map_one, one_mul] at h1
-  have h0 : v' ⟨0, by omega⟩ = v ⟨0, by omega⟩ := ext1 h1
   funext i
-  by_cases hi : i.val = 0
-  · have : i = ⟨0, by omega⟩ := Fin.ext hi
-    rw [this, h0]
-  · have hne : i ≠ ⟨0, by omega⟩ := fun h => hi (by rw [h])
-    apply ext1
-    rw [opp1 (hv'.1 i) (hv'.1 _) (fun h => hne (hv'.2 h)),
-      opp1 (hv.1 i) (hv.1 _) (fun h => hne (hv.2 h)), h1]
+  by_cases hi : i = z
+  · subst i; exact ext1 h1
+  · apply ext1
+    rw [opp1 (hv'.1 i) (hv'.1 z) (hv'.2.ne hi),
+        opp1 (hv.1 i) (hv.1 z) (hv.2.ne hi), h1]
 
 theorem part3b (n : ℕ) (hn : 1 ≤ n) (s : Strategy n 1) (v : Fin n → Vec 1)
     (hv : IsConfig v) : ¬ Determines s 0 v := by
@@ -1023,26 +999,16 @@ theorem part3b (n : ℕ) (hn : 1 ≤ n) (s : Strategy n 1) (v : Fin n → Vec 1)
 
 theorem part3c (n : ℕ) (hn : 3 ≤ n) (v : Fin n → Vec 1) : ¬ IsConfig v := by
   intro hv
-  have key : ∀ i j : Fin n, v i 0 = v j 0 → i.val = j.val := fun i j h =>
-    congrArg Fin.val (hv.2 (ext1 h))
-  rcases unit1 _ (hv.1 ⟨0, by omega⟩) with h0 | h0 <;>
-  rcases unit1 _ (hv.1 ⟨1, by omega⟩) with h1 | h1 <;>
-  rcases unit1 _ (hv.1 ⟨2, by omega⟩) with h2 | h2
-  all_goals first
-    | exact absurd (key ⟨0, by omega⟩ ⟨1, by omega⟩ (h0.trans h1.symm)) (by simp)
-    | exact absurd (key ⟨0, by omega⟩ ⟨2, by omega⟩ (h0.trans h2.symm)) (by simp)
-    | exact absurd (key ⟨1, by omega⟩ ⟨2, by omega⟩ (h1.trans h2.symm)) (by simp)
-
-theorem final_thm :
-    (∀ n d : ℕ, 1 ≤ n → ∃ s : Strategy n d, ∀ v, IsConfig v → Determines s (n * d) v) ∧
-    (∀ n d : ℕ, 2 ≤ d → ∀ m < n * d, ∀ s : Strategy n d, (∀ t, Measurable (s t)) →
-      ∀ᵐ v ∂configMeasure n d, ¬ DeterminesSet s m v) ∧
-    ((∀ n : ℕ, 1 ≤ n → n ≤ 2 → ∃ s : Strategy n 1, ∀ v, IsConfig v → Determines s 1 v) ∧
-      (∀ n : ℕ, 1 ≤ n → ∀ (s : Strategy n 1) (v : Fin n → Vec 1), IsConfig v →
-        ¬ Determines s 0 v) ∧
-      (∀ n : ℕ, 3 ≤ n → ∀ v : Fin n → Vec 1, ¬ IsConfig v)) :=
-  ⟨part1, fun _ _ hd m hm s hs => part2 hd m hm s hs, part3a, part3b, part3c⟩
+  -- All entries apart from the first must be its opposite.
+  let z : Fin n := ⟨0, by omega⟩
+  have opp (i : Fin n) (hi : i ≠ z) : v i 0 = -v z 0 :=
+    opp1 (hv.1 i) (hv.1 z) (hv.2.ne hi)
+  have eq := (opp ⟨1, by omega⟩ (by simp [z, Fin.ext_iff])).trans
+    (opp ⟨2, by omega⟩ (by simp [z, Fin.ext_iff])).symm
+  exact absurd (congrArg Fin.val (hv.2 (ext1 eq))) (by simp)
 
 end MK332
 
-theorem OMA.solution : type_of% @OMA.S_mo_332991_c2.main := MK332.final_thm
+open MK332 in
+theorem OMA.solution : type_of% @OMA.S_mo_332991_c2.main :=
+  ⟨part1, fun _ _ hd m hm s hs => part2 hd m hm s hs, part3a, part3b, part3c⟩
