@@ -25,7 +25,7 @@ def Qb (x y : ℤ) : Bool := decide (2 ≤ x.natAbs ∨ 2 ≤ y.natAbs)
 end OMA.S_oeis_a273418
 
 set_option maxHeartbeats 0 in
-open OMA.S_oeis_a273418 in
+open OMA.S_oeis_a273418 Finset in
 theorem OMA.solution : type_of% @OMA.S_oeis_a273418.main := by
   have s (t : ℕ) : state t = stateOf 705 t := by
     induction t with
@@ -39,8 +39,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a273418.main := by
       intro x y h
       rw [stateOf]
       simp only [nbrs, List.countP_cons, List.countP_nil]
-      rw [ih x y (by omega), ih (x + 1) y (by omega), ih (x - 1) y (by omega),
-        ih x (y + 1) (by omega), ih x (y - 1) (by omega)]
+      simp (disch := omega) only [ih]
       rcases hr with rfl | rfl | rfl <;> cases t <;> simp [ruleOf] <;> decide
   have b (t : ℕ) (ht : t ≤ 3) (x y : ℤ) : stateOf 713 t (x, y) = stateOf 705 t (x, y) ∧
       (t = 3 → stateOf 705 t (x, y) = Qr x y ∧ stateOf 643 t (x, y) = Qr x y) := by
@@ -66,8 +65,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a273418.main := by
       simp only [nbrs, List.countP_cons, List.countP_nil, h] at this ⊢
       exact this
     · simp only [nbrs, List.countP_cons, List.countP_nil, h]
-      rw [hP x y (by omega), hP (x + 1) y (by omega), hP (x - 1) y (by omega),
-        hP x (y + 1) (by omega), hP x (y - 1) (by omega), hP' x y (by omega)]
+      simp (disch := omega) only [hP, hP']
       rcases hr with rfl | rfl | rfl <;> decide
   have k (r : ℕ) (hr : r = 705 ∨ r = 713) (t : ℕ) (ht : 3 ≤ t) :
       ∀ x y : ℤ, stateOf r t (x, y) = if t % 2 = 1 then Qr x y else Qb x y := by
@@ -99,19 +97,19 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a273418.main := by
     · exact (b t h x y).1
     · rw [k 713 (.inr rfl) t h, k 705 (.inl rfl) t h]
   have cnt (m : ℕ) (g : ℤ × ℤ → Bool) (hg : ∀ u v : ℤ, g (u, v) = Qr u v) :
-      (∑ x ∈ Finset.range (2 * (m + 3) + 1), ∑ y ∈ Finset.range (2 * (m + 3) + 1),
+      (∑ x ∈ range (2 * (m + 3) + 1), ∑ y ∈ range (2 * (m + 3) + 1),
         if g ((x : ℤ) - (m + 3 : ℕ), (y : ℤ) - (m + 3 : ℕ)) then 1 else 0) + 8 =
       (2 * (m + 3) + 1) * (2 * (m + 3) + 1) := by
-    have h := Finset.card_filter_add_card_filter_not
-      (s := Finset.range (2 * (m + 3) + 1) ×ˢ Finset.range (2 * (m + 3) + 1))
+    have h := card_filter_add_card_filter_not
+      (s := range (2 * (m + 3) + 1) ×ˢ range (2 * (m + 3) + 1))
       (fun p : ℕ × ℕ => g ((p.1 : ℤ) - (m + 3 : ℕ), (p.2 : ℤ) - (m + 3 : ℕ)) = true)
-    rw [show (Finset.range (2 * (m + 3) + 1) ×ˢ Finset.range (2 * (m + 3) + 1)).filter
+    rw [show (range (2 * (m + 3) + 1) ×ˢ range (2 * (m + 3) + 1)).filter
         (fun p : ℕ × ℕ => ¬g ((p.1 : ℤ) - (m + 3 : ℕ), (p.2 : ℤ) - (m + 3 : ℕ)) = true) =
         [(m + 2, m + 2), (m + 2, m + 3), (m + 2, m + 4), (m + 3, m + 2), (m + 3, m + 4),
           (m + 4, m + 2), (m + 4, m + 3), (m + 4, m + 4)].toFinset by
       ext ⟨x, y⟩; simp [hg, Qr]; omega,
-      List.toFinset_card_of_nodup (by simp), Finset.card_filter, Finset.sum_product,
-      Finset.card_product, Finset.card_range] at h
+      List.toFinset_card_of_nodup (by simp), card_filter, sum_product,
+      card_product, card_range] at h
     exact h
   have sm (n : ℕ) (hn : 1 < n) : ∃ j, 2 ^ n = 2 * j + 4 := by
     obtain ⟨i, rfl⟩ := Nat.exists_eq_add_of_le hn
@@ -130,8 +128,8 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a273418.main := by
       rw [a, hj]
       simp only [s, show 2 * j + 4 - 1 = 2 * j + 3 by omega]
       exact hc
-    have hq : ((a n : ℕ) : ℚ) + 8 = (2 * (2 * j + 3) + 1) * (2 * (2 * j + 3) + 1) := by
-      exact_mod_cast ha
+    have hq := congrArg (Nat.cast : ℕ → ℚ) ha
+    push_cast at hq
     rw [show (4 : ℚ) ^ n = 2 ^ n * 2 ^ n by rw [← mul_pow]; norm_num,
       show (2 : ℚ) ^ n = 2 * j + 4 by exact_mod_cast hj]
     linear_combination hq
