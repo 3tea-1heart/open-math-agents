@@ -1,1954 +1,662 @@
 import OMAStatements.S_oeis_a283752_c2
 import Mathlib
 
-namespace OMA.OEISA283752C2
-
 open OMA.S_oeis_a283752_c2
 
-open OMA.S_oeis_a283752_c2
+private def OctSym (S : ℤ → ℤ → Bool) : Prop :=
+  (∀ x y : ℤ, S (-x) y = S x y) ∧ (∀ x y : ℤ, S x (-y) = S x y) ∧ (∀ x y : ℤ, S y x = S x y)
 
-open PowerSeries
-
-def tb (c l r d u : Bool) : Bool :=
-  Nat.testBit 758 (c.toNat + 2 * (l.toNat + r.toNat + d.toNat + u.toNat))
-
-theorem state_succ (n : ℕ) (x y : ℤ) : state (n + 1) x y =
-    tb (state n x y) (state n (x - 1) y) (state n (x + 1) y) (state n x (y - 1))
-      (state n x (y + 1)) := rfl
-
-theorem tb_swap : ∀ c l r d u : Bool, tb c l r u d = tb c l r d u := by decide
-
-theorem tb_swap' : ∀ c l r d u : Bool, tb c r l d u = tb c l r d u := by decide
-
-theorem sym_y : ∀ (n : ℕ) (x y : ℤ), state n x (-y) = state n x y := by
-  intro n
-  induction n with
-  | zero =>
-    intro x y
-    show decide (x = 0 ∧ -y = 0) = decide (x = 0 ∧ y = 0)
-    exact decide_eq_decide.mpr (by omega)
-  | succ n ih =>
-    intro x y
-    rw [state_succ, state_succ, ih x y, ih (x - 1) y, ih (x + 1) y,
-      show -y - 1 = -(y + 1) by ring, show -y + 1 = -(y - 1) by ring, ih x (y + 1), ih x (y - 1)]
-    exact tb_swap _ _ _ _ _
-
-theorem sym_x : ∀ (n : ℕ) (x y : ℤ), state n (-x) y = state n x y := by
-  intro n
-  induction n with
-  | zero =>
-    intro x y
-    show decide (-x = 0 ∧ y = 0) = decide (x = 0 ∧ y = 0)
-    exact decide_eq_decide.mpr (by omega)
-  | succ n ih =>
-    intro x y
-    rw [state_succ, state_succ, ih x y, ih x (y - 1), ih x (y + 1),
-      show -x - 1 = -(x + 1) by ring, show -x + 1 = -(x - 1) by ring, ih (x + 1) y, ih (x - 1) y]
-    exact tb_swap' _ _ _ _ _
-
-theorem toT {p : Prop} [Decidable p] {b : Bool} (h : b = decide p) (hp : p) : b = true := by
-  rw [h]
-  exact decide_eq_true hp
-
-theorem toF {p : Prop} [Decidable p] {b : Bool} (h : b = decide p) (hp : ¬ p) : b = false := by
-  rw [h]
-  exact decide_eq_false hp
-
-theorem goT {p : Prop} [Decidable p] {b : Bool} (hp : p) (h : b = true) : b = decide p := by
-  rw [h]
-  exact (decide_eq_true hp).symm
-
-theorem goF {p : Prop} [Decidable p] {b : Bool} (hp : ¬ p) (h : b = false) : b = decide p := by
-  rw [h]
-  exact (decide_eq_false hp).symm
-
-def S (n j x : ℕ) : Bool := state n (x : ℤ) (j : ℤ)
-
-theorem S_step (n j x xl xr jd ju : ℕ) (hl : xl + 1 = x ∨ (x = 0 ∧ xl = 1)) (hr : xr = x + 1)
-    (hd : jd + 1 = j ∨ (j = 0 ∧ jd = 1)) (hu : ju = j + 1) :
-    S (n + 1) j x = tb (S n j x) (S n j xl) (S n j xr) (S n jd x) (S n ju x) := by
-  have e1 : state n ((x : ℤ) - 1) (j : ℤ) = S n j xl := by
-    rcases hl with h | ⟨h1, h2⟩
-    · rw [show (x : ℤ) - 1 = (xl : ℤ) by omega]
-      rfl
-    · rw [show (x : ℤ) - 1 = -((xl : ℕ) : ℤ) by omega, sym_x]
-      rfl
-  have e2 : state n ((x : ℤ) + 1) (j : ℤ) = S n j xr := by
-    rw [show (x : ℤ) + 1 = (xr : ℤ) by omega]
-    rfl
-  have e3 : state n (x : ℤ) ((j : ℤ) - 1) = S n jd x := by
-    rcases hd with h | ⟨h1, h2⟩
-    · rw [show (j : ℤ) - 1 = (jd : ℤ) by omega]
-      rfl
-    · rw [show (j : ℤ) - 1 = -((jd : ℕ) : ℤ) by omega, sym_y]
-      rfl
-  have e4 : state n (x : ℤ) ((j : ℤ) + 1) = S n ju x := by
-    rw [show (j : ℤ) + 1 = (ju : ℤ) by omega]
-    rfl
-  show state (n + 1) (x : ℤ) (j : ℤ) = _
-  rw [state_succ, e1, e2, e3, e4]
-  rfl
-
-theorem ext_all : ∀ (n x j : ℕ), n + 1 ≤ x + j → S n j x = false := by
-  intro n
-  induction n with
-  | zero =>
-    intro x j h
-    show decide ((x : ℤ) = 0 ∧ (j : ℤ) = 0) = false
-    exact decide_eq_false (by omega)
-  | succ n ih =>
-    intro x j h
-    obtain ⟨xl, hl⟩ : ∃ xl : ℕ, xl + 1 = x ∨ (x = 0 ∧ xl = 1) := by
-      rcases Nat.eq_zero_or_pos x with h0 | h0
-      · exact ⟨1, Or.inr ⟨h0, rfl⟩⟩
-      · exact ⟨x - 1, Or.inl (by omega)⟩
-    obtain ⟨jd, hd⟩ : ∃ jd : ℕ, jd + 1 = j ∨ (j = 0 ∧ jd = 1) := by
-      rcases Nat.eq_zero_or_pos j with h0 | h0
-      · exact ⟨1, Or.inr ⟨h0, rfl⟩⟩
-      · exact ⟨j - 1, Or.inl (by omega)⟩
-    rw [S_step n j x xl (x + 1) jd (j + 1) hl rfl hd rfl, ih x j (by omega), ih xl j (by omega),
-      ih (x + 1) j (by omega), ih x jd (by omega), ih x (j + 1) (by omega)]
-    rfl
-
-theorem toNat_decide_mul (p : Prop) [Decidable p] (c : ℤ) :
-    ((decide p).toNat : ℤ) * c = if p then c else 0 := by
-  by_cases h : p <;> simp [h]
-
-def tabS (rows : List ℕ) (s x y : ℕ) : Bool :=
-  decide (x + y ≤ s) && Nat.testBit (rows.getD y 0) x
-
-def tabZ (rows : List ℕ) (s : ℕ) (X Y : ℤ) : Bool := tabS rows s X.natAbs Y.natAbs
-
-def stepf (f : ℤ → ℤ → Bool) (x y : ℤ) : Bool :=
-  tb (f x y) (f (x - 1) y) (f (x + 1) y) (f x (y - 1)) (f x (y + 1))
-
-theorem state_abs (n : ℕ) (X Y : ℤ) : state n X Y = S n Y.natAbs X.natAbs := by
-  have hx : ∀ Y' : ℤ, state n X Y' = state n (X.natAbs : ℤ) Y' := by
-    intro Y'
-    rcases Int.natAbs_eq X with h | h
-    · rw [← h]
-    · have := sym_x n (X.natAbs : ℤ) Y'
-      rw [← h] at this
-      exact this
-  have hy : ∀ X' : ℤ, state n X' Y = state n X' (Y.natAbs : ℤ) := by
-    intro X'
-    rcases Int.natAbs_eq Y with h | h
-    · rw [← h]
-    · have := sym_y n X' (Y.natAbs : ℤ)
-      rw [← h] at this
-      exact this
+private lemma sym_abs {S : ℤ → ℤ → Bool} (hS : OctSym S) (x y : ℤ) :
+    S x y = S (max |x| |y|) (min |x| |y|) := by
+  have hx : S x y = S |x| y := by
+    rcases le_total 0 x with h | h
+    · rw [abs_of_nonneg h]
+    · rw [abs_of_nonpos h, hS.1]
+  have hy : S |x| y = S |x| |y| := by
+    rcases le_total 0 y with h | h
+    · rw [abs_of_nonneg h]
+    · rw [abs_of_nonpos h, hS.2.1]
   rw [hx, hy]
-  rfl
-
-theorem fin0 : ∀ x : ℕ, x < 2 → ∀ y : ℕ, y < 2 → S 0 y x = tabS [1] 0 x y := by
-  decide +kernel
-
-theorem tabN0 (x y : ℕ) : S 0 y x = tabS [1] 0 x y := by
-  by_cases h : x + y ≤ 0
-  · exact fin0 x (by omega) y (by omega)
-  · rw [ext_all 0 x y (by omega)]
-    unfold tabS
-    rw [decide_eq_false h]
-    rfl
-
-theorem tabF0 : state 0 = tabZ [1] 0 := by
-  funext X Y
-  rw [state_abs]
-  exact tabN0 X.natAbs Y.natAbs
-
-theorem fin1 : ∀ x : ℕ, x < 3 → ∀ y : ℕ, y < 3 →
-    stepf (tabZ [1] 0) (x : ℤ) (y : ℤ) =
-      tabS [3, 1] 1 x y := by
-  decide +kernel
-
-theorem tabN1 (x y : ℕ) : S 1 y x = tabS [3, 1] 1 x y := by
-  by_cases h : x + y ≤ 1
-  · have e : S 1 y x = stepf (state 0) (x : ℤ) (y : ℤ) := rfl
-    rw [e, tabF0]
-    exact fin1 x (by omega) y (by omega)
-  · rw [ext_all 1 x y (by omega)]
-    unfold tabS
-    rw [decide_eq_false h]
-    rfl
-
-theorem tabF1 : state 1 = tabZ [3, 1] 1 := by
-  funext X Y
-  rw [state_abs]
-  exact tabN1 X.natAbs Y.natAbs
-
-theorem fin2 : ∀ x : ℕ, x < 4 → ∀ y : ℕ, y < 4 →
-    stepf (tabZ [3, 1] 1) (x : ℤ) (y : ℤ) =
-      tabS [5, 2, 1] 2 x y := by
-  decide +kernel
-
-theorem tabN2 (x y : ℕ) : S 2 y x = tabS [5, 2, 1] 2 x y := by
-  by_cases h : x + y ≤ 2
-  · have e : S 2 y x = stepf (state 1) (x : ℤ) (y : ℤ) := rfl
-    rw [e, tabF1]
-    exact fin2 x (by omega) y (by omega)
-  · rw [ext_all 2 x y (by omega)]
-    unfold tabS
-    rw [decide_eq_false h]
-    rfl
-
-theorem tabF2 : state 2 = tabZ [5, 2, 1] 2 := by
-  funext X Y
-  rw [state_abs]
-  exact tabN2 X.natAbs Y.natAbs
-
-theorem fin3 : ∀ x : ℕ, x < 5 → ∀ y : ℕ, y < 5 →
-    stepf (tabZ [5, 2, 1] 2) (x : ℤ) (y : ℤ) =
-      tabS [13, 6, 3, 1] 3 x y := by
-  decide +kernel
-
-theorem tabN3 (x y : ℕ) : S 3 y x = tabS [13, 6, 3, 1] 3 x y := by
-  by_cases h : x + y ≤ 3
-  · have e : S 3 y x = stepf (state 2) (x : ℤ) (y : ℤ) := rfl
-    rw [e, tabF2]
-    exact fin3 x (by omega) y (by omega)
-  · rw [ext_all 3 x y (by omega)]
-    unfold tabS
-    rw [decide_eq_false h]
-    rfl
-
-theorem tabF3 : state 3 = tabZ [13, 6, 3, 1] 3 := by
-  funext X Y
-  rw [state_abs]
-  exact tabN3 X.natAbs Y.natAbs
-
-theorem fin4 : ∀ x : ℕ, x < 6 → ∀ y : ℕ, y < 6 →
-    stepf (tabZ [13, 6, 3, 1] 3) (x : ℤ) (y : ℤ) =
-      tabS [21, 14, 7, 2, 1] 4 x y := by
-  decide +kernel
-
-theorem tabN4 (x y : ℕ) : S 4 y x = tabS [21, 14, 7, 2, 1] 4 x y := by
-  by_cases h : x + y ≤ 4
-  · have e : S 4 y x = stepf (state 3) (x : ℤ) (y : ℤ) := rfl
-    rw [e, tabF3]
-    exact fin4 x (by omega) y (by omega)
-  · rw [ext_all 4 x y (by omega)]
-    unfold tabS
-    rw [decide_eq_false h]
-    rfl
-
-theorem tabF4 : state 4 = tabZ [21, 14, 7, 2, 1] 4 := by
-  funext X Y
-  rw [state_abs]
-  exact tabN4 X.natAbs Y.natAbs
-
-theorem fin5 : ∀ x : ℕ, x < 7 → ∀ y : ℕ, y < 7 →
-    stepf (tabZ [21, 14, 7, 2, 1] 4) (x : ℤ) (y : ℤ) =
-      tabS [53, 22, 15, 4, 3, 1] 5 x y := by
-  decide +kernel
-
-theorem tabN5 (x y : ℕ) : S 5 y x = tabS [53, 22, 15, 4, 3, 1] 5 x y := by
-  by_cases h : x + y ≤ 5
-  · have e : S 5 y x = stepf (state 4) (x : ℤ) (y : ℤ) := rfl
-    rw [e, tabF4]
-    exact fin5 x (by omega) y (by omega)
-  · rw [ext_all 5 x y (by omega)]
-    unfold tabS
-    rw [decide_eq_false h]
-    rfl
-
-theorem tabF5 : state 5 = tabZ [53, 22, 15, 4, 3, 1] 5 := by
-  funext X Y
-  rw [state_abs]
-  exact tabN5 X.natAbs Y.natAbs
-
-theorem fin6 : ∀ x : ℕ, x < 8 → ∀ y : ℕ, y < 8 →
-    stepf (tabZ [53, 22, 15, 4, 3, 1] 5) (x : ℤ) (y : ℤ) =
-      tabS [93, 46, 23, 11, 5, 2, 1] 6 x y := by
-  decide +kernel
-
-theorem tabN6 (x y : ℕ) : S 6 y x = tabS [93, 46, 23, 11, 5, 2, 1] 6 x y := by
-  by_cases h : x + y ≤ 6
-  · have e : S 6 y x = stepf (state 5) (x : ℤ) (y : ℤ) := rfl
-    rw [e, tabF5]
-    exact fin6 x (by omega) y (by omega)
-  · rw [ext_all 6 x y (by omega)]
-    unfold tabS
-    rw [decide_eq_false h]
-    rfl
-
-theorem tabF6 : state 6 = tabZ [93, 46, 23, 11, 5, 2, 1] 6 := by
-  funext X Y
-  rw [state_abs]
-  exact tabN6 X.natAbs Y.natAbs
-
-theorem fin7 : ∀ x : ℕ, x < 9 → ∀ y : ℕ, y < 9 →
-    stepf (tabZ [93, 46, 23, 11, 5, 2, 1] 6) (x : ℤ) (y : ℤ) =
-      tabS [205, 110, 55, 27, 12, 6, 3, 1] 7 x y := by
-  decide +kernel
-
-theorem tabN7 (x y : ℕ) : S 7 y x = tabS [205, 110, 55, 27, 12, 6, 3, 1] 7 x y := by
-  by_cases h : x + y ≤ 7
-  · have e : S 7 y x = stepf (state 6) (x : ℤ) (y : ℤ) := rfl
-    rw [e, tabF6]
-    exact fin7 x (by omega) y (by omega)
-  · rw [ext_all 7 x y (by omega)]
-    unfold tabS
-    rw [decide_eq_false h]
-    rfl
-
-theorem tabF7 : state 7 = tabZ [205, 110, 55, 27, 12, 6, 3, 1] 7 := by
-  funext X Y
-  rw [state_abs]
-  exact tabN7 X.natAbs Y.natAbs
-
-theorem fin8 : ∀ x : ℕ, x < 10 → ∀ y : ℕ, y < 10 →
-    stepf (tabZ [205, 110, 55, 27, 12, 6, 3, 1] 7) (x : ℤ) (y : ℤ) =
-      tabS [381, 254, 119, 59, 31, 15, 7, 2, 1] 8 x y := by
-  decide +kernel
-
-theorem tabN8 (x y : ℕ) : S 8 y x = tabS [381, 254, 119, 59, 31, 15, 7, 2, 1] 8 x y := by
-  by_cases h : x + y ≤ 8
-  · have e : S 8 y x = stepf (state 7) (x : ℤ) (y : ℤ) := rfl
-    rw [e, tabF7]
-    exact fin8 x (by omega) y (by omega)
-  · rw [ext_all 8 x y (by omega)]
-    unfold tabS
-    rw [decide_eq_false h]
-    rfl
-
-theorem tabF8 : state 8 = tabZ [381, 254, 119, 59, 31, 15, 7, 2, 1] 8 := by
-  funext X Y
-  rw [state_abs]
-  exact tabN8 X.natAbs Y.natAbs
-
-theorem fin9 : ∀ x : ℕ, x < 11 → ∀ y : ℕ, y < 11 →
-    stepf (tabZ [381, 254, 119, 59, 31, 15, 7, 2, 1] 8) (x : ℤ) (y : ℤ) =
-      tabS [893, 382, 247, 123, 63, 31, 15, 4, 3, 1] 9 x y := by
-  decide +kernel
-
-theorem tabN9 (x y : ℕ) : S 9 y x = tabS [893, 382, 247, 123, 63, 31, 15, 4, 3, 1] 9 x y := by
-  by_cases h : x + y ≤ 9
-  · have e : S 9 y x = stepf (state 8) (x : ℤ) (y : ℤ) := rfl
-    rw [e, tabF8]
-    exact fin9 x (by omega) y (by omega)
-  · rw [ext_all 9 x y (by omega)]
-    unfold tabS
-    rw [decide_eq_false h]
-    rfl
-
-theorem tabF9 : state 9 = tabZ [893, 382, 247, 123, 63, 31, 15, 4, 3, 1] 9 := by
-  funext X Y
-  rw [state_abs]
-  exact tabN9 X.natAbs Y.natAbs
-
-theorem fin10 : ∀ x : ℕ, x < 12 → ∀ y : ℕ, y < 12 →
-    stepf (tabZ [893, 382, 247, 123, 63, 31, 15, 4, 3, 1] 9) (x : ℤ) (y : ℤ) =
-      tabS [1533, 766, 375, 251, 127, 63, 31, 11, 5, 2, 1] 10 x y := by
-  decide +kernel
-
-theorem tabN10 (x y : ℕ) : S 10 y x = tabS [1533, 766, 375, 251, 127, 63, 31, 11, 5, 2, 1] 10 x y := by
-  by_cases h : x + y ≤ 10
-  · have e : S 10 y x = stepf (state 9) (x : ℤ) (y : ℤ) := rfl
-    rw [e, tabF9]
-    exact fin10 x (by omega) y (by omega)
-  · rw [ext_all 10 x y (by omega)]
-    unfold tabS
-    rw [decide_eq_false h]
-    rfl
-
-theorem tabF10 : state 10 = tabZ [1533, 766, 375, 251, 127, 63, 31, 11, 5, 2, 1] 10 := by
-  funext X Y
-  rw [state_abs]
-  exact tabN10 X.natAbs Y.natAbs
-
-theorem fin11 : ∀ x : ℕ, x < 13 → ∀ y : ℕ, y < 13 →
-    stepf (tabZ [1533, 766, 375, 251, 127, 63, 31, 11, 5, 2, 1] 10) (x : ℤ) (y : ℤ) =
-      tabS [3325, 1790, 887, 379, 255, 127, 63, 19, 12, 6, 3, 1] 11 x y := by
-  decide +kernel
-
-theorem tabN11 (x y : ℕ) : S 11 y x = tabS [3325, 1790, 887, 379, 255, 127, 63, 19, 12, 6, 3, 1] 11 x y := by
-  by_cases h : x + y ≤ 11
-  · have e : S 11 y x = stepf (state 10) (x : ℤ) (y : ℤ) := rfl
-    rw [e, tabF10]
-    exact fin11 x (by omega) y (by omega)
-  · rw [ext_all 11 x y (by omega)]
-    unfold tabS
-    rw [decide_eq_false h]
-    rfl
-
-theorem tabF11 : state 11 = tabZ [3325, 1790, 887, 379, 255, 127, 63, 19, 12, 6, 3, 1] 11 := by
-  funext X Y
-  rw [state_abs]
-  exact tabN11 X.natAbs Y.natAbs
-
-theorem fin12 : ∀ x : ℕ, x < 14 → ∀ y : ℕ, y < 14 →
-    stepf (tabZ [3325, 1790, 887, 379, 255, 127, 63, 19, 12, 6, 3, 1] 11) (x : ℤ) (y : ℤ) =
-      tabS [6141, 4094, 2039, 763, 383, 255, 127, 47, 23, 15, 7, 2, 1] 12 x y := by
-  decide +kernel
-
-theorem tabN12 (x y : ℕ) : S 12 y x = tabS [6141, 4094, 2039, 763, 383, 255, 127, 47, 23, 15, 7, 2, 1] 12 x y := by
-  by_cases h : x + y ≤ 12
-  · have e : S 12 y x = stepf (state 11) (x : ℤ) (y : ℤ) := rfl
-    rw [e, tabF11]
-    exact fin12 x (by omega) y (by omega)
-  · rw [ext_all 12 x y (by omega)]
-    unfold tabS
-    rw [decide_eq_false h]
-    rfl
-
-theorem tabF12 : state 12 = tabZ [6141, 4094, 2039, 763, 383, 255, 127, 47, 23, 15, 7, 2, 1] 12 := by
-  funext X Y
-  rw [state_abs]
-  exact tabN12 X.natAbs Y.natAbs
-
-theorem tf0 : tb true false false false false = true := by decide
-
-theorem tf1 : tb false true true true true = false := by decide
-
-theorem tf2 : tb true false true true true = true := by decide
-
-theorem tf3 : tb true true true true true = true := by decide
-
-theorem tf4 : tb true true false true true = true := by decide
-
-theorem tf5 : tb false true false false false = true := by decide
-
-theorem tf6 : tb true false true false true = true := by decide
-
-theorem tf7 : ∀ b1 : Bool, tb true true true true b1 = true := by decide
-
-theorem tf8 : tb true true false false false = false := by decide
-
-theorem tf9 : tb false true false true false = true := by decide
-
-theorem tf10 : ∀ b1 : Bool, tb true true true false b1 = true := by decide
-
-theorem tf11 : ∀ b1 b2 : Bool, tb true true b1 true b2 = true := by decide
-
-theorem tf12 : tb true true false true false = true := by decide
-
-theorem tf13 : tb false true true false false = true := by decide
-
-theorem tf14 : tb false true true false true = true := by decide
-
-theorem tf15 : tb true false false true false = false := by decide
-
-theorem tf16 : tb false false true true true = true := by decide
-
-theorem tf17 : ∀ b1 : Bool, tb true true false true b1 = true := by decide
-
-theorem step0 (n : ℕ) (hn : n % 4 = 0) (h0 : 8 ≤ n)
-    (H0 : ∀ x : ℕ, S n 0 x = decide (x = 0 ∨ (2 ≤ x ∧ x + 4 ≤ n) ∨ x + 3 = n ∨ x + 2 = n ∨ x = n))
-    (H1 : ∀ x : ℕ, S n 1 x = decide (x = 1 ∨ (2 ≤ x ∧ x + 4 ≤ n) ∨ x + 3 = n ∨ x + 2 = n ∨ x + 1 = n))
-    (H2 : ∀ x : ℕ, (x = 0 ∨ x = 1 ∨ x + 3 = n ∨ x + 2 = n ∨ x + 1 = n ∨ x = n ∨ n + 1 ≤ x) →
-        S n 2 x = decide (x = 0 ∨ x = 1 ∨ x + 3 = n ∨ x + 2 = n))
-    :
-    (∀ x : ℕ, S (n + 1) 0 x = decide (x = 0 ∨ (2 ≤ x ∧ x + 4 ≤ (n + 1)) ∨ x + 3 = (n + 1) ∨ x + 1 = (n + 1) ∨ x = (n + 1))) ∧
-    (∀ x : ℕ, S (n + 1) 1 x = decide (x = 1 ∨ (2 ≤ x ∧ x + 4 ≤ (n + 1)) ∨ x + 3 = (n + 1) ∨ x + 1 = (n + 1))) ∧
-    (∀ x : ℕ, (x = 0 ∨ x = 1 ∨ x + 3 = (n + 1) ∨ x + 2 = (n + 1) ∨ x + 1 = (n + 1) ∨ x = (n + 1) ∨ (n + 1) + 1 ≤ x) →
-        S (n + 1) 2 x = decide (x = 0 ∨ x = 1 ∨ x + 3 = (n + 1) ∨ x + 2 = (n + 1))) := by
-  refine ⟨?_, ?_, ?_⟩
-  · intro x
-    rcases (by omega : x = 0 ∨ x = 1 ∨ x = 2 ∨ (3 ≤ x ∧ x + 5 ≤ n) ∨ x + 4 = n ∨ x + 3 = n ∨ x + 2 = n ∨ x + 1 = n ∨ x = n ∨ x = n + 1 ∨ n + 2 ≤ x) with
-      rfl | rfl | rfl | h | h | h | h | h | h | h | h
-    · refine goT (by omega) ?_
-      have e := S_step n 0 0 1 1 1 1 (by omega) (by omega) (by omega)
-        (by omega)
-      have k0 := toT (H0 0) (by omega)
-      have k1 := toF (H0 1) (by omega)
-      have k2 := toF (H1 0) (by omega)
-      rw [e, k0, k1, k2]
-      exact tf0
-    · refine goF (by omega) ?_
-      have e := S_step n 0 1 0 2 1 1 (by omega) (by omega) (by omega)
-        (by omega)
-      have k0 := toF (H0 1) (by omega)
-      have k1 := toT (H0 0) (by omega)
-      have k2 := toT (H0 2) (by omega)
-      have k3 := toT (H1 1) (by omega)
-      rw [e, k0, k1, k2, k3]
-      exact tf1
-    · refine goT (by omega) ?_
-      have e := S_step n 0 2 1 3 1 1 (by omega) (by omega) (by omega)
-        (by omega)
-      have k0 := toT (H0 2) (by omega)
-      have k1 := toF (H0 1) (by omega)
-      have k2 := toT (H0 3) (by omega)
-      have k3 := toT (H1 2) (by omega)
-      rw [e, k0, k1, k2, k3]
-      exact tf2
-    · refine goT (by omega) ?_
-      have e := S_step n 0 x (x - 1) (x + 1) 1 1 (by omega) (by omega) (by omega)
-        (by omega)
-      have k0 := toT (H0 x) (by omega)
-      have k1 := toT (H0 (x - 1)) (by omega)
-      have k2 := toT (H0 (x + 1)) (by omega)
-      have k3 := toT (H1 x) (by omega)
-      rw [e, k0, k1, k2, k3]
-      exact tf3
-    · refine goT (by omega) ?_
-      have e := S_step n 0 x (x - 1) (x + 1) 1 1 (by omega) (by omega) (by omega)
-        (by omega)
-      have k0 := toT (H0 x) (by omega)
-      have k1 := toT (H0 (x - 1)) (by omega)
-      have k2 := toT (H0 (x + 1)) (by omega)
-      have k3 := toT (H1 x) (by omega)
-      rw [e, k0, k1, k2, k3]
-      exact tf3
-    · refine goT (by omega) ?_
-      have e := S_step n 0 x (x - 1) (x + 1) 1 1 (by omega) (by omega) (by omega)
-        (by omega)
-      have k0 := toT (H0 x) (by omega)
-      have k1 := toT (H0 (x - 1)) (by omega)
-      have k2 := toT (H0 (x + 1)) (by omega)
-      have k3 := toT (H1 x) (by omega)
-      rw [e, k0, k1, k2, k3]
-      exact tf3
-    · refine goT (by omega) ?_
-      have e := S_step n 0 x (x - 1) (x + 1) 1 1 (by omega) (by omega) (by omega)
-        (by omega)
-      have k0 := toT (H0 x) (by omega)
-      have k1 := toT (H0 (x - 1)) (by omega)
-      have k2 := toF (H0 (x + 1)) (by omega)
-      have k3 := toT (H1 x) (by omega)
-      rw [e, k0, k1, k2, k3]
-      exact tf4
-    · refine goF (by omega) ?_
-      have e := S_step n 0 x (x - 1) (x + 1) 1 1 (by omega) (by omega) (by omega)
-        (by omega)
-      have k0 := toF (H0 x) (by omega)
-      have k1 := toT (H0 (x - 1)) (by omega)
-      have k2 := toT (H0 (x + 1)) (by omega)
-      have k3 := toT (H1 x) (by omega)
-      rw [e, k0, k1, k2, k3]
-      exact tf1
-    · refine goT (by omega) ?_
-      have e := S_step n 0 x (x - 1) (x + 1) 1 1 (by omega) (by omega) (by omega)
-        (by omega)
-      have k0 := toT (H0 x) (by omega)
-      have k1 := toF (H0 (x - 1)) (by omega)
-      have k2 := ext_all n (x + 1) 0 (by omega)
-      have k3 := ext_all n x 1 (by omega)
-      rw [e, k0, k1, k2, k3]
-      exact tf0
-    · refine goT (by omega) ?_
-      have e := S_step n 0 x (x - 1) (x + 1) 1 1 (by omega) (by omega) (by omega)
-        (by omega)
-      have k0 := ext_all n x 0 (by omega)
-      have k1 := toT (H0 (x - 1)) (by omega)
-      have k2 := ext_all n (x + 1) 0 (by omega)
-      have k3 := ext_all n x 1 (by omega)
-      rw [e, k0, k1, k2, k3]
-      exact tf5
-    · refine goF (by omega) ?_
-      exact ext_all (n + 1) x 0 (by omega)
-  · intro x
-    rcases (by omega : x = 0 ∨ x = 1 ∨ x = 2 ∨ (3 ≤ x ∧ x + 5 ≤ n) ∨ x + 4 = n ∨ x + 3 = n ∨ x + 2 = n ∨ x + 1 = n ∨ x = n ∨ x = n + 1 ∨ n + 2 ≤ x) with
-      rfl | rfl | rfl | h | h | h | h | h | h | h | h
-    · refine goF (by omega) ?_
-      have e := S_step n 1 0 1 1 0 2 (by omega) (by omega) (by omega)
-        (by omega)
-      have k0 := toF (H1 0) (by omega)
-      have k1 := toT (H1 1) (by omega)
-      have k2 := toT (H0 0) (by omega)
-      have k3 := toT (H2 0 (by omega)) (by omega)
-      rw [e, k0, k1, k2, k3]
-      exact tf1
-    · refine goT (by omega) ?_
-      have e := S_step n 1 1 0 2 0 2 (by omega) (by omega) (by omega)
-        (by omega)
-      have k0 := toT (H1 1) (by omega)
-      have k1 := toF (H1 0) (by omega)
-      have k2 := toT (H1 2) (by omega)
-      have k3 := toF (H0 1) (by omega)
-      have k4 := toT (H2 1 (by omega)) (by omega)
-      rw [e, k0, k1, k2, k3, k4]
-      exact tf6
-    · refine goT (by omega) ?_
-      have e := S_step n 1 2 1 3 0 2 (by omega) (by omega) (by omega)
-        (by omega)
-      have k0 := toT (H1 2) (by omega)
-      have k1 := toT (H1 1) (by omega)
-      have k2 := toT (H1 3) (by omega)
-      have k3 := toT (H0 2) (by omega)
-      rw [e, k0, k1, k2, k3]
-      exact tf7 _
-    · refine goT (by omega) ?_
-      have e := S_step n 1 x (x - 1) (x + 1) 0 2 (by omega) (by omega) (by omega)
-        (by omega)
-      have k0 := toT (H1 x) (by omega)
-      have k1 := toT (H1 (x - 1)) (by omega)
-      have k2 := toT (H1 (x + 1)) (by omega)
-      have k3 := toT (H0 x) (by omega)
-      rw [e, k0, k1, k2, k3]
-      exact tf7 _
-    · refine goT (by omega) ?_
-      have e := S_step n 1 x (x - 1) (x + 1) 0 2 (by omega) (by omega) (by omega)
-        (by omega)
-      have k0 := toT (H1 x) (by omega)
-      have k1 := toT (H1 (x - 1)) (by omega)
-      have k2 := toT (H1 (x + 1)) (by omega)
-      have k3 := toT (H0 x) (by omega)
-      rw [e, k0, k1, k2, k3]
-      exact tf7 _
-    · refine goT (by omega) ?_
-      have e := S_step n 1 x (x - 1) (x + 1) 0 2 (by omega) (by omega) (by omega)
-        (by omega)
-      have k0 := toT (H1 x) (by omega)
-      have k1 := toT (H1 (x - 1)) (by omega)
-      have k2 := toT (H1 (x + 1)) (by omega)
-      have k3 := toT (H0 x) (by omega)
-      have k4 := toT (H2 x (by omega)) (by omega)
-      rw [e, k0, k1, k2, k3, k4]
-      exact tf3
-    · refine goT (by omega) ?_
-      have e := S_step n 1 x (x - 1) (x + 1) 0 2 (by omega) (by omega) (by omega)
-        (by omega)
-      have k0 := toT (H1 x) (by omega)
-      have k1 := toT (H1 (x - 1)) (by omega)
-      have k2 := toT (H1 (x + 1)) (by omega)
-      have k3 := toT (H0 x) (by omega)
-      have k4 := toT (H2 x (by omega)) (by omega)
-      rw [e, k0, k1, k2, k3, k4]
-      exact tf3
-    · refine goF (by omega) ?_
-      have e := S_step n 1 x (x - 1) (x + 1) 0 2 (by omega) (by omega) (by omega)
-        (by omega)
-      have k0 := toT (H1 x) (by omega)
-      have k1 := toT (H1 (x - 1)) (by omega)
-      have k2 := ext_all n (x + 1) 1 (by omega)
-      have k3 := toF (H0 x) (by omega)
-      have k4 := ext_all n x 2 (by omega)
-      rw [e, k0, k1, k2, k3, k4]
-      exact tf8
-    · refine goT (by omega) ?_
-      have e := S_step n 1 x (x - 1) (x + 1) 0 2 (by omega) (by omega) (by omega)
-        (by omega)
-      have k0 := ext_all n x 1 (by omega)
-      have k1 := toT (H1 (x - 1)) (by omega)
-      have k2 := ext_all n (x + 1) 1 (by omega)
-      have k3 := toT (H0 x) (by omega)
-      have k4 := ext_all n x 2 (by omega)
-      rw [e, k0, k1, k2, k3, k4]
-      exact tf9
-    · refine goF (by omega) ?_
-      exact ext_all (n + 1) x 1 (by omega)
-    · refine goF (by omega) ?_
-      exact ext_all (n + 1) x 1 (by omega)
-  · intro x hT
-    rcases (by omega : x = 0 ∨ x = 1 ∨ x = 2 ∨ (3 ≤ x ∧ x + 5 ≤ n) ∨ x + 4 = n ∨ x + 3 = n ∨ x + 2 = n ∨ x + 1 = n ∨ x = n ∨ x = n + 1 ∨ n + 2 ≤ x) with
-      rfl | rfl | rfl | h | h | h | h | h | h | h | h
-    · refine goT (by omega) ?_
-      have e := S_step n 2 0 1 1 1 3 (by omega) (by omega) (by omega)
-        (by omega)
-      have k0 := toT (H2 0 (by omega)) (by omega)
-      have k1 := toT (H2 1 (by omega)) (by omega)
-      have k2 := toF (H1 0) (by omega)
-      rw [e, k0, k1, k2]
-      exact tf10 _
-    · refine goT (by omega) ?_
-      have e := S_step n 2 1 0 2 1 3 (by omega) (by omega) (by omega)
-        (by omega)
-      have k0 := toT (H2 1 (by omega)) (by omega)
-      have k1 := toT (H2 0 (by omega)) (by omega)
-      have k2 := toT (H1 1) (by omega)
-      rw [e, k0, k1, k2]
-      exact tf11 _ _
-    · exfalso
-      omega
-    · exfalso
-      omega
-    · exfalso
-      omega
-    · exfalso
-      omega
-    · refine goT (by omega) ?_
-      have e := S_step n 2 x (x - 1) (x + 1) 1 3 (by omega) (by omega) (by omega)
-        (by omega)
-      have k0 := toT (H2 x (by omega)) (by omega)
-      have k1 := toT (H2 (x - 1) (by omega)) (by omega)
-      have k2 := ext_all n (x + 1) 2 (by omega)
-      have k3 := toT (H1 x) (by omega)
-      have k4 := ext_all n x 3 (by omega)
-      rw [e, k0, k1, k2, k3, k4]
-      exact tf12
-    · refine goT (by omega) ?_
-      have e := S_step n 2 x (x - 1) (x + 1) 1 3 (by omega) (by omega) (by omega)
-        (by omega)
-      have k0 := ext_all n x 2 (by omega)
-      have k1 := toT (H2 (x - 1) (by omega)) (by omega)
-      have k2 := ext_all n (x + 1) 2 (by omega)
-      have k3 := toT (H1 x) (by omega)
-      have k4 := ext_all n x 3 (by omega)
-      rw [e, k0, k1, k2, k3, k4]
-      exact tf9
-    · refine goF (by omega) ?_
-      exact ext_all (n + 1) x 2 (by omega)
-    · refine goF (by omega) ?_
-      exact ext_all (n + 1) x 2 (by omega)
-    · refine goF (by omega) ?_
-      exact ext_all (n + 1) x 2 (by omega)
-
-theorem step1 (n : ℕ) (hn : n % 4 = 1) (h0 : 8 ≤ n)
-    (H0 : ∀ x : ℕ, S n 0 x = decide (x = 0 ∨ (2 ≤ x ∧ x + 4 ≤ n) ∨ x + 3 = n ∨ x + 1 = n ∨ x = n))
-    (H1 : ∀ x : ℕ, S n 1 x = decide (x = 1 ∨ (2 ≤ x ∧ x + 4 ≤ n) ∨ x + 3 = n ∨ x + 1 = n))
-    (H2 : ∀ x : ℕ, (x = 0 ∨ x = 1 ∨ x + 3 = n ∨ x + 2 = n ∨ x + 1 = n ∨ x = n ∨ n + 1 ≤ x) →
-        S n 2 x = decide (x = 0 ∨ x = 1 ∨ x + 3 = n ∨ x + 2 = n))
-    :
-    (∀ x : ℕ, S (n + 1) 0 x = decide (x = 0 ∨ (2 ≤ x ∧ x + 4 ≤ (n + 1)) ∨ x + 3 = (n + 1) ∨ x + 2 = (n + 1) ∨ x = (n + 1))) ∧
-    (∀ x : ℕ, S (n + 1) 1 x = decide (x = 1 ∨ (2 ≤ x ∧ x + 4 ≤ (n + 1)) ∨ x + 3 = (n + 1) ∨ x + 1 = (n + 1))) ∧
-    (∀ x : ℕ, (x = 0 ∨ x = 1 ∨ x + 3 = (n + 1) ∨ x + 2 = (n + 1) ∨ x + 1 = (n + 1) ∨ x = (n + 1) ∨ (n + 1) + 1 ≤ x) →
-        S (n + 1) 2 x = decide (x = 0 ∨ x = 1 ∨ x + 2 = (n + 1))) := by
-  refine ⟨?_, ?_, ?_⟩
-  · intro x
-    rcases (by omega : x = 0 ∨ x = 1 ∨ x = 2 ∨ (3 ≤ x ∧ x + 5 ≤ n) ∨ x + 4 = n ∨ x + 3 = n ∨ x + 2 = n ∨ x + 1 = n ∨ x = n ∨ x = n + 1 ∨ n + 2 ≤ x) with
-      rfl | rfl | rfl | h | h | h | h | h | h | h | h
-    · refine goT (by omega) ?_
-      have e := S_step n 0 0 1 1 1 1 (by omega) (by omega) (by omega)
-        (by omega)
-      have k0 := toT (H0 0) (by omega)
-      have k1 := toF (H0 1) (by omega)
-      have k2 := toF (H1 0) (by omega)
-      rw [e, k0, k1, k2]
-      exact tf0
-    · refine goF (by omega) ?_
-      have e := S_step n 0 1 0 2 1 1 (by omega) (by omega) (by omega)
-        (by omega)
-      have k0 := toF (H0 1) (by omega)
-      have k1 := toT (H0 0) (by omega)
-      have k2 := toT (H0 2) (by omega)
-      have k3 := toT (H1 1) (by omega)
-      rw [e, k0, k1, k2, k3]
-      exact tf1
-    · refine goT (by omega) ?_
-      have e := S_step n 0 2 1 3 1 1 (by omega) (by omega) (by omega)
-        (by omega)
-      have k0 := toT (H0 2) (by omega)
-      have k1 := toF (H0 1) (by omega)
-      have k2 := toT (H0 3) (by omega)
-      have k3 := toT (H1 2) (by omega)
-      rw [e, k0, k1, k2, k3]
-      exact tf2
-    · refine goT (by omega) ?_
-      have e := S_step n 0 x (x - 1) (x + 1) 1 1 (by omega) (by omega) (by omega)
-        (by omega)
-      have k0 := toT (H0 x) (by omega)
-      have k1 := toT (H0 (x - 1)) (by omega)
-      have k2 := toT (H0 (x + 1)) (by omega)
-      have k3 := toT (H1 x) (by omega)
-      rw [e, k0, k1, k2, k3]
-      exact tf3
-    · refine goT (by omega) ?_
-      have e := S_step n 0 x (x - 1) (x + 1) 1 1 (by omega) (by omega) (by omega)
-        (by omega)
-      have k0 := toT (H0 x) (by omega)
-      have k1 := toT (H0 (x - 1)) (by omega)
-      have k2 := toT (H0 (x + 1)) (by omega)
-      have k3 := toT (H1 x) (by omega)
-      rw [e, k0, k1, k2, k3]
-      exact tf3
-    · refine goT (by omega) ?_
-      have e := S_step n 0 x (x - 1) (x + 1) 1 1 (by omega) (by omega) (by omega)
-        (by omega)
-      have k0 := toT (H0 x) (by omega)
-      have k1 := toT (H0 (x - 1)) (by omega)
-      have k2 := toF (H0 (x + 1)) (by omega)
-      have k3 := toT (H1 x) (by omega)
-      rw [e, k0, k1, k2, k3]
-      exact tf4
-    · refine goT (by omega) ?_
-      have e := S_step n 0 x (x - 1) (x + 1) 1 1 (by omega) (by omega) (by omega)
-        (by omega)
-      have k0 := toF (H0 x) (by omega)
-      have k1 := toT (H0 (x - 1)) (by omega)
-      have k2 := toT (H0 (x + 1)) (by omega)
-      have k3 := toF (H1 x) (by omega)
-      rw [e, k0, k1, k2, k3]
-      exact tf13
-    · refine goT (by omega) ?_
-      have e := S_step n 0 x (x - 1) (x + 1) 1 1 (by omega) (by omega) (by omega)
-        (by omega)
-      have k0 := toT (H0 x) (by omega)
-      have k1 := toF (H0 (x - 1)) (by omega)
-      have k2 := toT (H0 (x + 1)) (by omega)
-      have k3 := toT (H1 x) (by omega)
-      rw [e, k0, k1, k2, k3]
-      exact tf2
-    · refine goF (by omega) ?_
-      have e := S_step n 0 x (x - 1) (x + 1) 1 1 (by omega) (by omega) (by omega)
-        (by omega)
-      have k0 := toT (H0 x) (by omega)
-      have k1 := toT (H0 (x - 1)) (by omega)
-      have k2 := ext_all n (x + 1) 0 (by omega)
-      have k3 := ext_all n x 1 (by omega)
-      rw [e, k0, k1, k2, k3]
-      exact tf8
-    · refine goT (by omega) ?_
-      have e := S_step n 0 x (x - 1) (x + 1) 1 1 (by omega) (by omega) (by omega)
-        (by omega)
-      have k0 := ext_all n x 0 (by omega)
-      have k1 := toT (H0 (x - 1)) (by omega)
-      have k2 := ext_all n (x + 1) 0 (by omega)
-      have k3 := ext_all n x 1 (by omega)
-      rw [e, k0, k1, k2, k3]
-      exact tf5
-    · refine goF (by omega) ?_
-      exact ext_all (n + 1) x 0 (by omega)
-  · intro x
-    rcases (by omega : x = 0 ∨ x = 1 ∨ x = 2 ∨ (3 ≤ x ∧ x + 5 ≤ n) ∨ x + 4 = n ∨ x + 3 = n ∨ x + 2 = n ∨ x + 1 = n ∨ x = n ∨ x = n + 1 ∨ n + 2 ≤ x) with
-      rfl | rfl | rfl | h | h | h | h | h | h | h | h
-    · refine goF (by omega) ?_
-      have e := S_step n 1 0 1 1 0 2 (by omega) (by omega) (by omega)
-        (by omega)
-      have k0 := toF (H1 0) (by omega)
-      have k1 := toT (H1 1) (by omega)
-      have k2 := toT (H0 0) (by omega)
-      have k3 := toT (H2 0 (by omega)) (by omega)
-      rw [e, k0, k1, k2, k3]
-      exact tf1
-    · refine goT (by omega) ?_
-      have e := S_step n 1 1 0 2 0 2 (by omega) (by omega) (by omega)
-        (by omega)
-      have k0 := toT (H1 1) (by omega)
-      have k1 := toF (H1 0) (by omega)
-      have k2 := toT (H1 2) (by omega)
-      have k3 := toF (H0 1) (by omega)
-      have k4 := toT (H2 1 (by omega)) (by omega)
-      rw [e, k0, k1, k2, k3, k4]
-      exact tf6
-    · refine goT (by omega) ?_
-      have e := S_step n 1 2 1 3 0 2 (by omega) (by omega) (by omega)
-        (by omega)
-      have k0 := toT (H1 2) (by omega)
-      have k1 := toT (H1 1) (by omega)
-      have k2 := toT (H1 3) (by omega)
-      have k3 := toT (H0 2) (by omega)
-      rw [e, k0, k1, k2, k3]
-      exact tf7 _
-    · refine goT (by omega) ?_
-      have e := S_step n 1 x (x - 1) (x + 1) 0 2 (by omega) (by omega) (by omega)
-        (by omega)
-      have k0 := toT (H1 x) (by omega)
-      have k1 := toT (H1 (x - 1)) (by omega)
-      have k2 := toT (H1 (x + 1)) (by omega)
-      have k3 := toT (H0 x) (by omega)
-      rw [e, k0, k1, k2, k3]
-      exact tf7 _
-    · refine goT (by omega) ?_
-      have e := S_step n 1 x (x - 1) (x + 1) 0 2 (by omega) (by omega) (by omega)
-        (by omega)
-      have k0 := toT (H1 x) (by omega)
-      have k1 := toT (H1 (x - 1)) (by omega)
-      have k2 := toT (H1 (x + 1)) (by omega)
-      have k3 := toT (H0 x) (by omega)
-      rw [e, k0, k1, k2, k3]
-      exact tf7 _
-    · refine goT (by omega) ?_
-      have e := S_step n 1 x (x - 1) (x + 1) 0 2 (by omega) (by omega) (by omega)
-        (by omega)
-      have k0 := toT (H1 x) (by omega)
-      have k1 := toT (H1 (x - 1)) (by omega)
-      have k2 := toF (H1 (x + 1)) (by omega)
-      have k3 := toT (H0 x) (by omega)
-      have k4 := toT (H2 x (by omega)) (by omega)
-      rw [e, k0, k1, k2, k3, k4]
-      exact tf4
-    · refine goT (by omega) ?_
-      have e := S_step n 1 x (x - 1) (x + 1) 0 2 (by omega) (by omega) (by omega)
-        (by omega)
-      have k0 := toF (H1 x) (by omega)
-      have k1 := toT (H1 (x - 1)) (by omega)
-      have k2 := toT (H1 (x + 1)) (by omega)
-      have k3 := toF (H0 x) (by omega)
-      have k4 := toT (H2 x (by omega)) (by omega)
-      rw [e, k0, k1, k2, k3, k4]
-      exact tf14
-    · refine goF (by omega) ?_
-      have e := S_step n 1 x (x - 1) (x + 1) 0 2 (by omega) (by omega) (by omega)
-        (by omega)
-      have k0 := toT (H1 x) (by omega)
-      have k1 := toF (H1 (x - 1)) (by omega)
-      have k2 := ext_all n (x + 1) 1 (by omega)
-      have k3 := toT (H0 x) (by omega)
-      have k4 := ext_all n x 2 (by omega)
-      rw [e, k0, k1, k2, k3, k4]
-      exact tf15
-    · refine goT (by omega) ?_
-      have e := S_step n 1 x (x - 1) (x + 1) 0 2 (by omega) (by omega) (by omega)
-        (by omega)
-      have k0 := ext_all n x 1 (by omega)
-      have k1 := toT (H1 (x - 1)) (by omega)
-      have k2 := ext_all n (x + 1) 1 (by omega)
-      have k3 := toT (H0 x) (by omega)
-      have k4 := ext_all n x 2 (by omega)
-      rw [e, k0, k1, k2, k3, k4]
-      exact tf9
-    · refine goF (by omega) ?_
-      exact ext_all (n + 1) x 1 (by omega)
-    · refine goF (by omega) ?_
-      exact ext_all (n + 1) x 1 (by omega)
-  · intro x hT
-    rcases (by omega : x = 0 ∨ x = 1 ∨ x = 2 ∨ (3 ≤ x ∧ x + 5 ≤ n) ∨ x + 4 = n ∨ x + 3 = n ∨ x + 2 = n ∨ x + 1 = n ∨ x = n ∨ x = n + 1 ∨ n + 2 ≤ x) with
-      rfl | rfl | rfl | h | h | h | h | h | h | h | h
-    · refine goT (by omega) ?_
-      have e := S_step n 2 0 1 1 1 3 (by omega) (by omega) (by omega)
-        (by omega)
-      have k0 := toT (H2 0 (by omega)) (by omega)
-      have k1 := toT (H2 1 (by omega)) (by omega)
-      have k2 := toF (H1 0) (by omega)
-      rw [e, k0, k1, k2]
-      exact tf10 _
-    · refine goT (by omega) ?_
-      have e := S_step n 2 1 0 2 1 3 (by omega) (by omega) (by omega)
-        (by omega)
-      have k0 := toT (H2 1 (by omega)) (by omega)
-      have k1 := toT (H2 0 (by omega)) (by omega)
-      have k2 := toT (H1 1) (by omega)
-      rw [e, k0, k1, k2]
-      exact tf11 _ _
-    · exfalso
-      omega
-    · exfalso
-      omega
-    · exfalso
-      omega
-    · exfalso
-      omega
-    · refine goF (by omega) ?_
-      have e := S_step n 2 x (x - 1) (x + 1) 1 3 (by omega) (by omega) (by omega)
-        (by omega)
-      have k0 := toT (H2 x (by omega)) (by omega)
-      have k1 := toT (H2 (x - 1) (by omega)) (by omega)
-      have k2 := ext_all n (x + 1) 2 (by omega)
-      have k3 := toF (H1 x) (by omega)
-      have k4 := ext_all n x 3 (by omega)
-      rw [e, k0, k1, k2, k3, k4]
-      exact tf8
-    · refine goT (by omega) ?_
-      have e := S_step n 2 x (x - 1) (x + 1) 1 3 (by omega) (by omega) (by omega)
-        (by omega)
-      have k0 := ext_all n x 2 (by omega)
-      have k1 := toT (H2 (x - 1) (by omega)) (by omega)
-      have k2 := ext_all n (x + 1) 2 (by omega)
-      have k3 := toT (H1 x) (by omega)
-      have k4 := ext_all n x 3 (by omega)
-      rw [e, k0, k1, k2, k3, k4]
-      exact tf9
-    · refine goF (by omega) ?_
-      exact ext_all (n + 1) x 2 (by omega)
-    · refine goF (by omega) ?_
-      exact ext_all (n + 1) x 2 (by omega)
-    · refine goF (by omega) ?_
-      exact ext_all (n + 1) x 2 (by omega)
-
-theorem step2 (n : ℕ) (hn : n % 4 = 2) (h0 : 8 ≤ n)
-    (H0 : ∀ x : ℕ, S n 0 x = decide (x = 0 ∨ (2 ≤ x ∧ x + 4 ≤ n) ∨ x + 3 = n ∨ x + 2 = n ∨ x = n))
-    (H1 : ∀ x : ℕ, S n 1 x = decide (x = 1 ∨ (2 ≤ x ∧ x + 4 ≤ n) ∨ x + 3 = n ∨ x + 1 = n))
-    (H2 : ∀ x : ℕ, (x = 0 ∨ x = 1 ∨ x + 3 = n ∨ x + 2 = n ∨ x + 1 = n ∨ x = n ∨ n + 1 ≤ x) →
-        S n 2 x = decide (x = 0 ∨ x = 1 ∨ x + 2 = n))
-    :
-    (∀ x : ℕ, S (n + 1) 0 x = decide (x = 0 ∨ (2 ≤ x ∧ x + 4 ≤ (n + 1)) ∨ x + 1 = (n + 1) ∨ x = (n + 1))) ∧
-    (∀ x : ℕ, S (n + 1) 1 x = decide (x = 1 ∨ (2 ≤ x ∧ x + 4 ≤ (n + 1)) ∨ x + 2 = (n + 1) ∨ x + 1 = (n + 1))) ∧
-    (∀ x : ℕ, (x = 0 ∨ x = 1 ∨ x + 3 = (n + 1) ∨ x + 2 = (n + 1) ∨ x + 1 = (n + 1) ∨ x = (n + 1) ∨ (n + 1) + 1 ≤ x) →
-        S (n + 1) 2 x = decide (x = 0 ∨ x = 1 ∨ x + 3 = (n + 1) ∨ x + 2 = (n + 1))) := by
-  refine ⟨?_, ?_, ?_⟩
-  · intro x
-    rcases (by omega : x = 0 ∨ x = 1 ∨ x = 2 ∨ (3 ≤ x ∧ x + 5 ≤ n) ∨ x + 4 = n ∨ x + 3 = n ∨ x + 2 = n ∨ x + 1 = n ∨ x = n ∨ x = n + 1 ∨ n + 2 ≤ x) with
-      rfl | rfl | rfl | h | h | h | h | h | h | h | h
-    · refine goT (by omega) ?_
-      have e := S_step n 0 0 1 1 1 1 (by omega) (by omega) (by omega)
-        (by omega)
-      have k0 := toT (H0 0) (by omega)
-      have k1 := toF (H0 1) (by omega)
-      have k2 := toF (H1 0) (by omega)
-      rw [e, k0, k1, k2]
-      exact tf0
-    · refine goF (by omega) ?_
-      have e := S_step n 0 1 0 2 1 1 (by omega) (by omega) (by omega)
-        (by omega)
-      have k0 := toF (H0 1) (by omega)
-      have k1 := toT (H0 0) (by omega)
-      have k2 := toT (H0 2) (by omega)
-      have k3 := toT (H1 1) (by omega)
-      rw [e, k0, k1, k2, k3]
-      exact tf1
-    · refine goT (by omega) ?_
-      have e := S_step n 0 2 1 3 1 1 (by omega) (by omega) (by omega)
-        (by omega)
-      have k0 := toT (H0 2) (by omega)
-      have k1 := toF (H0 1) (by omega)
-      have k2 := toT (H0 3) (by omega)
-      have k3 := toT (H1 2) (by omega)
-      rw [e, k0, k1, k2, k3]
-      exact tf2
-    · refine goT (by omega) ?_
-      have e := S_step n 0 x (x - 1) (x + 1) 1 1 (by omega) (by omega) (by omega)
-        (by omega)
-      have k0 := toT (H0 x) (by omega)
-      have k1 := toT (H0 (x - 1)) (by omega)
-      have k2 := toT (H0 (x + 1)) (by omega)
-      have k3 := toT (H1 x) (by omega)
-      rw [e, k0, k1, k2, k3]
-      exact tf3
-    · refine goT (by omega) ?_
-      have e := S_step n 0 x (x - 1) (x + 1) 1 1 (by omega) (by omega) (by omega)
-        (by omega)
-      have k0 := toT (H0 x) (by omega)
-      have k1 := toT (H0 (x - 1)) (by omega)
-      have k2 := toT (H0 (x + 1)) (by omega)
-      have k3 := toT (H1 x) (by omega)
-      rw [e, k0, k1, k2, k3]
-      exact tf3
-    · refine goT (by omega) ?_
-      have e := S_step n 0 x (x - 1) (x + 1) 1 1 (by omega) (by omega) (by omega)
-        (by omega)
-      have k0 := toT (H0 x) (by omega)
-      have k1 := toT (H0 (x - 1)) (by omega)
-      have k2 := toT (H0 (x + 1)) (by omega)
-      have k3 := toT (H1 x) (by omega)
-      rw [e, k0, k1, k2, k3]
-      exact tf3
-    · refine goF (by omega) ?_
-      have e := S_step n 0 x (x - 1) (x + 1) 1 1 (by omega) (by omega) (by omega)
-        (by omega)
-      have k0 := toT (H0 x) (by omega)
-      have k1 := toT (H0 (x - 1)) (by omega)
-      have k2 := toF (H0 (x + 1)) (by omega)
-      have k3 := toF (H1 x) (by omega)
-      rw [e, k0, k1, k2, k3]
-      exact tf8
-    · refine goF (by omega) ?_
-      have e := S_step n 0 x (x - 1) (x + 1) 1 1 (by omega) (by omega) (by omega)
-        (by omega)
-      have k0 := toF (H0 x) (by omega)
-      have k1 := toT (H0 (x - 1)) (by omega)
-      have k2 := toT (H0 (x + 1)) (by omega)
-      have k3 := toT (H1 x) (by omega)
-      rw [e, k0, k1, k2, k3]
-      exact tf1
-    · refine goT (by omega) ?_
-      have e := S_step n 0 x (x - 1) (x + 1) 1 1 (by omega) (by omega) (by omega)
-        (by omega)
-      have k0 := toT (H0 x) (by omega)
-      have k1 := toF (H0 (x - 1)) (by omega)
-      have k2 := ext_all n (x + 1) 0 (by omega)
-      have k3 := ext_all n x 1 (by omega)
-      rw [e, k0, k1, k2, k3]
-      exact tf0
-    · refine goT (by omega) ?_
-      have e := S_step n 0 x (x - 1) (x + 1) 1 1 (by omega) (by omega) (by omega)
-        (by omega)
-      have k0 := ext_all n x 0 (by omega)
-      have k1 := toT (H0 (x - 1)) (by omega)
-      have k2 := ext_all n (x + 1) 0 (by omega)
-      have k3 := ext_all n x 1 (by omega)
-      rw [e, k0, k1, k2, k3]
-      exact tf5
-    · refine goF (by omega) ?_
-      exact ext_all (n + 1) x 0 (by omega)
-  · intro x
-    rcases (by omega : x = 0 ∨ x = 1 ∨ x = 2 ∨ (3 ≤ x ∧ x + 5 ≤ n) ∨ x + 4 = n ∨ x + 3 = n ∨ x + 2 = n ∨ x + 1 = n ∨ x = n ∨ x = n + 1 ∨ n + 2 ≤ x) with
-      rfl | rfl | rfl | h | h | h | h | h | h | h | h
-    · refine goF (by omega) ?_
-      have e := S_step n 1 0 1 1 0 2 (by omega) (by omega) (by omega)
-        (by omega)
-      have k0 := toF (H1 0) (by omega)
-      have k1 := toT (H1 1) (by omega)
-      have k2 := toT (H0 0) (by omega)
-      have k3 := toT (H2 0 (by omega)) (by omega)
-      rw [e, k0, k1, k2, k3]
-      exact tf1
-    · refine goT (by omega) ?_
-      have e := S_step n 1 1 0 2 0 2 (by omega) (by omega) (by omega)
-        (by omega)
-      have k0 := toT (H1 1) (by omega)
-      have k1 := toF (H1 0) (by omega)
-      have k2 := toT (H1 2) (by omega)
-      have k3 := toF (H0 1) (by omega)
-      have k4 := toT (H2 1 (by omega)) (by omega)
-      rw [e, k0, k1, k2, k3, k4]
-      exact tf6
-    · refine goT (by omega) ?_
-      have e := S_step n 1 2 1 3 0 2 (by omega) (by omega) (by omega)
-        (by omega)
-      have k0 := toT (H1 2) (by omega)
-      have k1 := toT (H1 1) (by omega)
-      have k2 := toT (H1 3) (by omega)
-      have k3 := toT (H0 2) (by omega)
-      rw [e, k0, k1, k2, k3]
-      exact tf7 _
-    · refine goT (by omega) ?_
-      have e := S_step n 1 x (x - 1) (x + 1) 0 2 (by omega) (by omega) (by omega)
-        (by omega)
-      have k0 := toT (H1 x) (by omega)
-      have k1 := toT (H1 (x - 1)) (by omega)
-      have k2 := toT (H1 (x + 1)) (by omega)
-      have k3 := toT (H0 x) (by omega)
-      rw [e, k0, k1, k2, k3]
-      exact tf7 _
-    · refine goT (by omega) ?_
-      have e := S_step n 1 x (x - 1) (x + 1) 0 2 (by omega) (by omega) (by omega)
-        (by omega)
-      have k0 := toT (H1 x) (by omega)
-      have k1 := toT (H1 (x - 1)) (by omega)
-      have k2 := toT (H1 (x + 1)) (by omega)
-      have k3 := toT (H0 x) (by omega)
-      rw [e, k0, k1, k2, k3]
-      exact tf7 _
-    · refine goT (by omega) ?_
-      have e := S_step n 1 x (x - 1) (x + 1) 0 2 (by omega) (by omega) (by omega)
-        (by omega)
-      have k0 := toT (H1 x) (by omega)
-      have k1 := toT (H1 (x - 1)) (by omega)
-      have k2 := toF (H1 (x + 1)) (by omega)
-      have k3 := toT (H0 x) (by omega)
-      have k4 := toF (H2 x (by omega)) (by omega)
-      rw [e, k0, k1, k2, k3, k4]
-      exact tf12
-    · refine goF (by omega) ?_
-      have e := S_step n 1 x (x - 1) (x + 1) 0 2 (by omega) (by omega) (by omega)
-        (by omega)
-      have k0 := toF (H1 x) (by omega)
-      have k1 := toT (H1 (x - 1)) (by omega)
-      have k2 := toT (H1 (x + 1)) (by omega)
-      have k3 := toT (H0 x) (by omega)
-      have k4 := toT (H2 x (by omega)) (by omega)
-      rw [e, k0, k1, k2, k3, k4]
-      exact tf1
-    · refine goT (by omega) ?_
-      have e := S_step n 1 x (x - 1) (x + 1) 0 2 (by omega) (by omega) (by omega)
-        (by omega)
-      have k0 := toT (H1 x) (by omega)
-      have k1 := toF (H1 (x - 1)) (by omega)
-      have k2 := ext_all n (x + 1) 1 (by omega)
-      have k3 := toF (H0 x) (by omega)
-      have k4 := ext_all n x 2 (by omega)
-      rw [e, k0, k1, k2, k3, k4]
-      exact tf0
-    · refine goT (by omega) ?_
-      have e := S_step n 1 x (x - 1) (x + 1) 0 2 (by omega) (by omega) (by omega)
-        (by omega)
-      have k0 := ext_all n x 1 (by omega)
-      have k1 := toT (H1 (x - 1)) (by omega)
-      have k2 := ext_all n (x + 1) 1 (by omega)
-      have k3 := toT (H0 x) (by omega)
-      have k4 := ext_all n x 2 (by omega)
-      rw [e, k0, k1, k2, k3, k4]
-      exact tf9
-    · refine goF (by omega) ?_
-      exact ext_all (n + 1) x 1 (by omega)
-    · refine goF (by omega) ?_
-      exact ext_all (n + 1) x 1 (by omega)
-  · intro x hT
-    rcases (by omega : x = 0 ∨ x = 1 ∨ x = 2 ∨ (3 ≤ x ∧ x + 5 ≤ n) ∨ x + 4 = n ∨ x + 3 = n ∨ x + 2 = n ∨ x + 1 = n ∨ x = n ∨ x = n + 1 ∨ n + 2 ≤ x) with
-      rfl | rfl | rfl | h | h | h | h | h | h | h | h
-    · refine goT (by omega) ?_
-      have e := S_step n 2 0 1 1 1 3 (by omega) (by omega) (by omega)
-        (by omega)
-      have k0 := toT (H2 0 (by omega)) (by omega)
-      have k1 := toT (H2 1 (by omega)) (by omega)
-      have k2 := toF (H1 0) (by omega)
-      rw [e, k0, k1, k2]
-      exact tf10 _
-    · refine goT (by omega) ?_
-      have e := S_step n 2 1 0 2 1 3 (by omega) (by omega) (by omega)
-        (by omega)
-      have k0 := toT (H2 1 (by omega)) (by omega)
-      have k1 := toT (H2 0 (by omega)) (by omega)
-      have k2 := toT (H1 1) (by omega)
-      rw [e, k0, k1, k2]
-      exact tf11 _ _
-    · exfalso
-      omega
-    · exfalso
-      omega
-    · exfalso
-      omega
-    · exfalso
-      omega
-    · refine goT (by omega) ?_
-      have e := S_step n 2 x (x - 1) (x + 1) 1 3 (by omega) (by omega) (by omega)
-        (by omega)
-      have k0 := toT (H2 x (by omega)) (by omega)
-      have k1 := toF (H2 (x - 1) (by omega)) (by omega)
-      have k2 := ext_all n (x + 1) 2 (by omega)
-      have k3 := toF (H1 x) (by omega)
-      have k4 := ext_all n x 3 (by omega)
-      rw [e, k0, k1, k2, k3, k4]
-      exact tf0
-    · refine goT (by omega) ?_
-      have e := S_step n 2 x (x - 1) (x + 1) 1 3 (by omega) (by omega) (by omega)
-        (by omega)
-      have k0 := ext_all n x 2 (by omega)
-      have k1 := toT (H2 (x - 1) (by omega)) (by omega)
-      have k2 := ext_all n (x + 1) 2 (by omega)
-      have k3 := toT (H1 x) (by omega)
-      have k4 := ext_all n x 3 (by omega)
-      rw [e, k0, k1, k2, k3, k4]
-      exact tf9
-    · refine goF (by omega) ?_
-      exact ext_all (n + 1) x 2 (by omega)
-    · refine goF (by omega) ?_
-      exact ext_all (n + 1) x 2 (by omega)
-    · refine goF (by omega) ?_
-      exact ext_all (n + 1) x 2 (by omega)
-
-theorem step3 (n : ℕ) (hn : n % 4 = 3) (h0 : 8 ≤ n)
-    (H0 : ∀ x : ℕ, S n 0 x = decide (x = 0 ∨ (2 ≤ x ∧ x + 4 ≤ n) ∨ x + 1 = n ∨ x = n))
-    (H1 : ∀ x : ℕ, S n 1 x = decide (x = 1 ∨ (2 ≤ x ∧ x + 4 ≤ n) ∨ x + 2 = n ∨ x + 1 = n))
-    (H2 : ∀ x : ℕ, (x = 0 ∨ x = 1 ∨ x + 3 = n ∨ x + 2 = n ∨ x + 1 = n ∨ x = n ∨ n + 1 ≤ x) →
-        S n 2 x = decide (x = 0 ∨ x = 1 ∨ x + 3 = n ∨ x + 2 = n))
-    :
-    (∀ x : ℕ, S (n + 1) 0 x = decide (x = 0 ∨ (2 ≤ x ∧ x + 4 ≤ (n + 1)) ∨ x + 3 = (n + 1) ∨ x + 2 = (n + 1) ∨ x = (n + 1))) ∧
-    (∀ x : ℕ, S (n + 1) 1 x = decide (x = 1 ∨ (2 ≤ x ∧ x + 4 ≤ (n + 1)) ∨ x + 3 = (n + 1) ∨ x + 2 = (n + 1) ∨ x + 1 = (n + 1))) ∧
-    (∀ x : ℕ, (x = 0 ∨ x = 1 ∨ x + 3 = (n + 1) ∨ x + 2 = (n + 1) ∨ x + 1 = (n + 1) ∨ x = (n + 1) ∨ (n + 1) + 1 ≤ x) →
-        S (n + 1) 2 x = decide (x = 0 ∨ x = 1 ∨ x + 3 = (n + 1) ∨ x + 2 = (n + 1))) := by
-  refine ⟨?_, ?_, ?_⟩
-  · intro x
-    rcases (by omega : x = 0 ∨ x = 1 ∨ x = 2 ∨ (3 ≤ x ∧ x + 5 ≤ n) ∨ x + 4 = n ∨ x + 3 = n ∨ x + 2 = n ∨ x + 1 = n ∨ x = n ∨ x = n + 1 ∨ n + 2 ≤ x) with
-      rfl | rfl | rfl | h | h | h | h | h | h | h | h
-    · refine goT (by omega) ?_
-      have e := S_step n 0 0 1 1 1 1 (by omega) (by omega) (by omega)
-        (by omega)
-      have k0 := toT (H0 0) (by omega)
-      have k1 := toF (H0 1) (by omega)
-      have k2 := toF (H1 0) (by omega)
-      rw [e, k0, k1, k2]
-      exact tf0
-    · refine goF (by omega) ?_
-      have e := S_step n 0 1 0 2 1 1 (by omega) (by omega) (by omega)
-        (by omega)
-      have k0 := toF (H0 1) (by omega)
-      have k1 := toT (H0 0) (by omega)
-      have k2 := toT (H0 2) (by omega)
-      have k3 := toT (H1 1) (by omega)
-      rw [e, k0, k1, k2, k3]
-      exact tf1
-    · refine goT (by omega) ?_
-      have e := S_step n 0 2 1 3 1 1 (by omega) (by omega) (by omega)
-        (by omega)
-      have k0 := toT (H0 2) (by omega)
-      have k1 := toF (H0 1) (by omega)
-      have k2 := toT (H0 3) (by omega)
-      have k3 := toT (H1 2) (by omega)
-      rw [e, k0, k1, k2, k3]
-      exact tf2
-    · refine goT (by omega) ?_
-      have e := S_step n 0 x (x - 1) (x + 1) 1 1 (by omega) (by omega) (by omega)
-        (by omega)
-      have k0 := toT (H0 x) (by omega)
-      have k1 := toT (H0 (x - 1)) (by omega)
-      have k2 := toT (H0 (x + 1)) (by omega)
-      have k3 := toT (H1 x) (by omega)
-      rw [e, k0, k1, k2, k3]
-      exact tf3
-    · refine goT (by omega) ?_
-      have e := S_step n 0 x (x - 1) (x + 1) 1 1 (by omega) (by omega) (by omega)
-        (by omega)
-      have k0 := toT (H0 x) (by omega)
-      have k1 := toT (H0 (x - 1)) (by omega)
-      have k2 := toF (H0 (x + 1)) (by omega)
-      have k3 := toT (H1 x) (by omega)
-      rw [e, k0, k1, k2, k3]
-      exact tf4
-    · refine goT (by omega) ?_
-      have e := S_step n 0 x (x - 1) (x + 1) 1 1 (by omega) (by omega) (by omega)
-        (by omega)
-      have k0 := toF (H0 x) (by omega)
-      have k1 := toT (H0 (x - 1)) (by omega)
-      have k2 := toF (H0 (x + 1)) (by omega)
-      have k3 := toF (H1 x) (by omega)
-      rw [e, k0, k1, k2, k3]
-      exact tf5
-    · refine goT (by omega) ?_
-      have e := S_step n 0 x (x - 1) (x + 1) 1 1 (by omega) (by omega) (by omega)
-        (by omega)
-      have k0 := toF (H0 x) (by omega)
-      have k1 := toF (H0 (x - 1)) (by omega)
-      have k2 := toT (H0 (x + 1)) (by omega)
-      have k3 := toT (H1 x) (by omega)
-      rw [e, k0, k1, k2, k3]
-      exact tf16
-    · refine goT (by omega) ?_
-      have e := S_step n 0 x (x - 1) (x + 1) 1 1 (by omega) (by omega) (by omega)
-        (by omega)
-      have k0 := toT (H0 x) (by omega)
-      have k1 := toF (H0 (x - 1)) (by omega)
-      have k2 := toT (H0 (x + 1)) (by omega)
-      have k3 := toT (H1 x) (by omega)
-      rw [e, k0, k1, k2, k3]
-      exact tf2
-    · refine goF (by omega) ?_
-      have e := S_step n 0 x (x - 1) (x + 1) 1 1 (by omega) (by omega) (by omega)
-        (by omega)
-      have k0 := toT (H0 x) (by omega)
-      have k1 := toT (H0 (x - 1)) (by omega)
-      have k2 := ext_all n (x + 1) 0 (by omega)
-      have k3 := ext_all n x 1 (by omega)
-      rw [e, k0, k1, k2, k3]
-      exact tf8
-    · refine goT (by omega) ?_
-      have e := S_step n 0 x (x - 1) (x + 1) 1 1 (by omega) (by omega) (by omega)
-        (by omega)
-      have k0 := ext_all n x 0 (by omega)
-      have k1 := toT (H0 (x - 1)) (by omega)
-      have k2 := ext_all n (x + 1) 0 (by omega)
-      have k3 := ext_all n x 1 (by omega)
-      rw [e, k0, k1, k2, k3]
-      exact tf5
-    · refine goF (by omega) ?_
-      exact ext_all (n + 1) x 0 (by omega)
-  · intro x
-    rcases (by omega : x = 0 ∨ x = 1 ∨ x = 2 ∨ (3 ≤ x ∧ x + 5 ≤ n) ∨ x + 4 = n ∨ x + 3 = n ∨ x + 2 = n ∨ x + 1 = n ∨ x = n ∨ x = n + 1 ∨ n + 2 ≤ x) with
-      rfl | rfl | rfl | h | h | h | h | h | h | h | h
-    · refine goF (by omega) ?_
-      have e := S_step n 1 0 1 1 0 2 (by omega) (by omega) (by omega)
-        (by omega)
-      have k0 := toF (H1 0) (by omega)
-      have k1 := toT (H1 1) (by omega)
-      have k2 := toT (H0 0) (by omega)
-      have k3 := toT (H2 0 (by omega)) (by omega)
-      rw [e, k0, k1, k2, k3]
-      exact tf1
-    · refine goT (by omega) ?_
-      have e := S_step n 1 1 0 2 0 2 (by omega) (by omega) (by omega)
-        (by omega)
-      have k0 := toT (H1 1) (by omega)
-      have k1 := toF (H1 0) (by omega)
-      have k2 := toT (H1 2) (by omega)
-      have k3 := toF (H0 1) (by omega)
-      have k4 := toT (H2 1 (by omega)) (by omega)
-      rw [e, k0, k1, k2, k3, k4]
-      exact tf6
-    · refine goT (by omega) ?_
-      have e := S_step n 1 2 1 3 0 2 (by omega) (by omega) (by omega)
-        (by omega)
-      have k0 := toT (H1 2) (by omega)
-      have k1 := toT (H1 1) (by omega)
-      have k2 := toT (H1 3) (by omega)
-      have k3 := toT (H0 2) (by omega)
-      rw [e, k0, k1, k2, k3]
-      exact tf7 _
-    · refine goT (by omega) ?_
-      have e := S_step n 1 x (x - 1) (x + 1) 0 2 (by omega) (by omega) (by omega)
-        (by omega)
-      have k0 := toT (H1 x) (by omega)
-      have k1 := toT (H1 (x - 1)) (by omega)
-      have k2 := toT (H1 (x + 1)) (by omega)
-      have k3 := toT (H0 x) (by omega)
-      rw [e, k0, k1, k2, k3]
-      exact tf7 _
-    · refine goT (by omega) ?_
-      have e := S_step n 1 x (x - 1) (x + 1) 0 2 (by omega) (by omega) (by omega)
-        (by omega)
-      have k0 := toT (H1 x) (by omega)
-      have k1 := toT (H1 (x - 1)) (by omega)
-      have k2 := toF (H1 (x + 1)) (by omega)
-      have k3 := toT (H0 x) (by omega)
-      rw [e, k0, k1, k2, k3]
-      exact tf17 _
-    · refine goT (by omega) ?_
-      have e := S_step n 1 x (x - 1) (x + 1) 0 2 (by omega) (by omega) (by omega)
-        (by omega)
-      have k0 := toF (H1 x) (by omega)
-      have k1 := toT (H1 (x - 1)) (by omega)
-      have k2 := toT (H1 (x + 1)) (by omega)
-      have k3 := toF (H0 x) (by omega)
-      have k4 := toT (H2 x (by omega)) (by omega)
-      rw [e, k0, k1, k2, k3, k4]
-      exact tf14
-    · refine goT (by omega) ?_
-      have e := S_step n 1 x (x - 1) (x + 1) 0 2 (by omega) (by omega) (by omega)
-        (by omega)
-      have k0 := toT (H1 x) (by omega)
-      have k1 := toF (H1 (x - 1)) (by omega)
-      have k2 := toT (H1 (x + 1)) (by omega)
-      have k3 := toF (H0 x) (by omega)
-      have k4 := toT (H2 x (by omega)) (by omega)
-      rw [e, k0, k1, k2, k3, k4]
-      exact tf6
-    · refine goT (by omega) ?_
-      have e := S_step n 1 x (x - 1) (x + 1) 0 2 (by omega) (by omega) (by omega)
-        (by omega)
-      have k0 := toT (H1 x) (by omega)
-      have k1 := toT (H1 (x - 1)) (by omega)
-      have k2 := ext_all n (x + 1) 1 (by omega)
-      have k3 := toT (H0 x) (by omega)
-      have k4 := ext_all n x 2 (by omega)
-      rw [e, k0, k1, k2, k3, k4]
-      exact tf12
-    · refine goT (by omega) ?_
-      have e := S_step n 1 x (x - 1) (x + 1) 0 2 (by omega) (by omega) (by omega)
-        (by omega)
-      have k0 := ext_all n x 1 (by omega)
-      have k1 := toT (H1 (x - 1)) (by omega)
-      have k2 := ext_all n (x + 1) 1 (by omega)
-      have k3 := toT (H0 x) (by omega)
-      have k4 := ext_all n x 2 (by omega)
-      rw [e, k0, k1, k2, k3, k4]
-      exact tf9
-    · refine goF (by omega) ?_
-      exact ext_all (n + 1) x 1 (by omega)
-    · refine goF (by omega) ?_
-      exact ext_all (n + 1) x 1 (by omega)
-  · intro x hT
-    rcases (by omega : x = 0 ∨ x = 1 ∨ x = 2 ∨ (3 ≤ x ∧ x + 5 ≤ n) ∨ x + 4 = n ∨ x + 3 = n ∨ x + 2 = n ∨ x + 1 = n ∨ x = n ∨ x = n + 1 ∨ n + 2 ≤ x) with
-      rfl | rfl | rfl | h | h | h | h | h | h | h | h
-    · refine goT (by omega) ?_
-      have e := S_step n 2 0 1 1 1 3 (by omega) (by omega) (by omega)
-        (by omega)
-      have k0 := toT (H2 0 (by omega)) (by omega)
-      have k1 := toT (H2 1 (by omega)) (by omega)
-      have k2 := toF (H1 0) (by omega)
-      rw [e, k0, k1, k2]
-      exact tf10 _
-    · refine goT (by omega) ?_
-      have e := S_step n 2 1 0 2 1 3 (by omega) (by omega) (by omega)
-        (by omega)
-      have k0 := toT (H2 1 (by omega)) (by omega)
-      have k1 := toT (H2 0 (by omega)) (by omega)
-      have k2 := toT (H1 1) (by omega)
-      rw [e, k0, k1, k2]
-      exact tf11 _ _
-    · exfalso
-      omega
-    · exfalso
-      omega
-    · exfalso
-      omega
-    · exfalso
-      omega
-    · refine goT (by omega) ?_
-      have e := S_step n 2 x (x - 1) (x + 1) 1 3 (by omega) (by omega) (by omega)
-        (by omega)
-      have k0 := toT (H2 x (by omega)) (by omega)
-      have k1 := toT (H2 (x - 1) (by omega)) (by omega)
-      have k2 := ext_all n (x + 1) 2 (by omega)
-      have k3 := toT (H1 x) (by omega)
-      have k4 := ext_all n x 3 (by omega)
-      rw [e, k0, k1, k2, k3, k4]
-      exact tf12
-    · refine goT (by omega) ?_
-      have e := S_step n 2 x (x - 1) (x + 1) 1 3 (by omega) (by omega) (by omega)
-        (by omega)
-      have k0 := ext_all n x 2 (by omega)
-      have k1 := toT (H2 (x - 1) (by omega)) (by omega)
-      have k2 := ext_all n (x + 1) 2 (by omega)
-      have k3 := toT (H1 x) (by omega)
-      have k4 := ext_all n x 3 (by omega)
-      rw [e, k0, k1, k2, k3, k4]
-      exact tf9
-    · refine goF (by omega) ?_
-      exact ext_all (n + 1) x 2 (by omega)
-    · refine goF (by omega) ?_
-      exact ext_all (n + 1) x 2 (by omega)
-    · refine goF (by omega) ?_
-      exact ext_all (n + 1) x 2 (by omega)
-
-theorem fb0 : ∀ x : ℕ, x < 10 → 
-    tabS [381, 254, 119, 59, 31, 15, 7, 2, 1] 8 x 0 =
-      decide (x = 0 ∨ (2 ≤ x ∧ x + 4 ≤ 8) ∨ x + 3 = 8 ∨ x + 2 = 8 ∨ x = 8) := by
-  decide +kernel
-
-theorem fb1 : ∀ x : ℕ, x < 10 → 
-    tabS [381, 254, 119, 59, 31, 15, 7, 2, 1] 8 x 1 =
-      decide (x = 1 ∨ (2 ≤ x ∧ x + 4 ≤ 8) ∨ x + 3 = 8 ∨ x + 2 = 8 ∨ x + 1 = 8) := by
-  decide +kernel
-
-theorem fb2 : ∀ x : ℕ, x < 10 → (x = 0 ∨ x = 1 ∨ x + 3 = 8 ∨ x + 2 = 8 ∨ x + 1 = 8 ∨ x = 8 ∨ 8 + 1 ≤ x) →
-    
-    tabS [381, 254, 119, 59, 31, 15, 7, 2, 1] 8 x 2 =
-      decide (x = 0 ∨ x = 1 ∨ x + 3 = 8 ∨ x + 2 = 8) := by
-  decide +kernel
-
-theorem base :
-    (∀ x : ℕ, S 8 0 x = decide (x = 0 ∨ (2 ≤ x ∧ x + 4 ≤ 8) ∨ x + 3 = 8 ∨ x + 2 = 8 ∨ x = 8)) ∧
-    (∀ x : ℕ, S 8 1 x = decide (x = 1 ∨ (2 ≤ x ∧ x + 4 ≤ 8) ∨ x + 3 = 8 ∨ x + 2 = 8 ∨ x + 1 = 8)) ∧
-    (∀ x : ℕ, (x = 0 ∨ x = 1 ∨ x + 3 = 8 ∨ x + 2 = 8 ∨ x + 1 = 8 ∨ x = 8 ∨ 8 + 1 ≤ x) →
-        S 8 2 x = decide (x = 0 ∨ x = 1 ∨ x + 3 = 8 ∨ x + 2 = 8)) := by
-  refine ⟨?_, ?_, ?_⟩
-  · intro x
-    rw [tabN8 x 0]
-    by_cases hx : x < 10
-    · exact fb0 x hx
-    · refine goF (by omega) ?_
-      unfold tabS
-      rw [decide_eq_false (show ¬ (x + 0 ≤ 8) by omega)]
-      rfl
-  · intro x
-    rw [tabN8 x 1]
-    by_cases hx : x < 10
-    · exact fb1 x hx
-    · refine goF (by omega) ?_
-      unfold tabS
-      rw [decide_eq_false (show ¬ (x + 1 ≤ 8) by omega)]
-      rfl
-  · intro x hT
-    rw [tabN8 x 2]
-    by_cases hx : x < 10
-    · exact fb2 x hx hT
-    · refine goF (by omega) ?_
-      unfold tabS
-      rw [decide_eq_false (show ¬ (x + 2 ≤ 8) by omega)]
-      rfl
-
-theorem inv_all : ∀ n : ℕ, 8 ≤ n →
-    (n % 4 = 0 →
-      ((∀ x : ℕ, S n 0 x = decide (x = 0 ∨ (2 ≤ x ∧ x + 4 ≤ n) ∨ x + 3 = n ∨ x + 2 = n ∨ x = n)) ∧
-      (∀ x : ℕ, S n 1 x = decide (x = 1 ∨ (2 ≤ x ∧ x + 4 ≤ n) ∨ x + 3 = n ∨ x + 2 = n ∨ x + 1 = n)) ∧
-      (∀ x : ℕ, (x = 0 ∨ x = 1 ∨ x + 3 = n ∨ x + 2 = n ∨ x + 1 = n ∨ x = n ∨ n + 1 ≤ x) →
-        S n 2 x = decide (x = 0 ∨ x = 1 ∨ x + 3 = n ∨ x + 2 = n)))) ∧
-    (n % 4 = 1 →
-      ((∀ x : ℕ, S n 0 x = decide (x = 0 ∨ (2 ≤ x ∧ x + 4 ≤ n) ∨ x + 3 = n ∨ x + 1 = n ∨ x = n)) ∧
-      (∀ x : ℕ, S n 1 x = decide (x = 1 ∨ (2 ≤ x ∧ x + 4 ≤ n) ∨ x + 3 = n ∨ x + 1 = n)) ∧
-      (∀ x : ℕ, (x = 0 ∨ x = 1 ∨ x + 3 = n ∨ x + 2 = n ∨ x + 1 = n ∨ x = n ∨ n + 1 ≤ x) →
-        S n 2 x = decide (x = 0 ∨ x = 1 ∨ x + 3 = n ∨ x + 2 = n)))) ∧
-    (n % 4 = 2 →
-      ((∀ x : ℕ, S n 0 x = decide (x = 0 ∨ (2 ≤ x ∧ x + 4 ≤ n) ∨ x + 3 = n ∨ x + 2 = n ∨ x = n)) ∧
-      (∀ x : ℕ, S n 1 x = decide (x = 1 ∨ (2 ≤ x ∧ x + 4 ≤ n) ∨ x + 3 = n ∨ x + 1 = n)) ∧
-      (∀ x : ℕ, (x = 0 ∨ x = 1 ∨ x + 3 = n ∨ x + 2 = n ∨ x + 1 = n ∨ x = n ∨ n + 1 ≤ x) →
-        S n 2 x = decide (x = 0 ∨ x = 1 ∨ x + 2 = n)))) ∧
-    (n % 4 = 3 →
-      ((∀ x : ℕ, S n 0 x = decide (x = 0 ∨ (2 ≤ x ∧ x + 4 ≤ n) ∨ x + 1 = n ∨ x = n)) ∧
-      (∀ x : ℕ, S n 1 x = decide (x = 1 ∨ (2 ≤ x ∧ x + 4 ≤ n) ∨ x + 2 = n ∨ x + 1 = n)) ∧
-      (∀ x : ℕ, (x = 0 ∨ x = 1 ∨ x + 3 = n ∨ x + 2 = n ∨ x + 1 = n ∨ x = n ∨ n + 1 ≤ x) →
-        S n 2 x = decide (x = 0 ∨ x = 1 ∨ x + 3 = n ∨ x + 2 = n)))) := by
-  intro n hn
-  induction n, hn using Nat.le_induction with
-  | base =>
-    refine ⟨?_, ?_, ?_, ?_⟩
-    · intro _
-      exact base
-    · intro h
-      exact absurd h (by decide)
-    · intro h
-      exact absurd h (by decide)
-    · intro h
-      exact absurd h (by decide)
-  | succ n hn ih =>
-    obtain ⟨i0, i1, i2, i3⟩ := ih
-    refine ⟨?_, ?_, ?_, ?_⟩
-    · intro h
-      obtain ⟨H0, H1, H2⟩ := i3 (by omega)
-      exact step3 n (by omega) hn H0 H1 H2
-    · intro h
-      obtain ⟨H0, H1, H2⟩ := i0 (by omega)
-      exact step0 n (by omega) hn H0 H1 H2
-    · intro h
-      obtain ⟨H0, H1, H2⟩ := i1 (by omega)
-      exact step1 n (by omega) hn H0 H1 H2
-    · intro h
-      obtain ⟨H0, H1, H2⟩ := i2 (by omega)
-      exact step2 n (by omega) hn H0 H1 H2
-
-theorem ax0 (n : ℕ) (hn : n % 4 = 0) (h0 : 8 ≤ n) (x : ℕ) :
-    S n 0 x = decide (x = 0 ∨ (2 ≤ x ∧ x + 4 ≤ n) ∨ x + 3 = n ∨ x + 2 = n ∨ x = n) :=
-  (((inv_all n h0).1) hn).1 x
-
-theorem ax1 (n : ℕ) (hn : n % 4 = 1) (h0 : 8 ≤ n) (x : ℕ) :
-    S n 0 x = decide (x = 0 ∨ (2 ≤ x ∧ x + 4 ≤ n) ∨ x + 3 = n ∨ x + 1 = n ∨ x = n) :=
-  (((inv_all n h0).2.1) hn).1 x
-
-theorem ax2 (n : ℕ) (hn : n % 4 = 2) (h0 : 8 ≤ n) (x : ℕ) :
-    S n 0 x = decide (x = 0 ∨ (2 ≤ x ∧ x + 4 ≤ n) ∨ x + 3 = n ∨ x + 2 = n ∨ x = n) :=
-  (((inv_all n h0).2.2.1) hn).1 x
-
-theorem ax3 (n : ℕ) (hn : n % 4 = 3) (h0 : 8 ≤ n) (x : ℕ) :
-    S n 0 x = decide (x = 0 ∨ (2 ≤ x ∧ x + 4 ≤ n) ∨ x + 1 = n ∨ x = n) :=
-  (((inv_all n h0).2.2.2) hn).1 x
-
-def G : ℕ → ℤ
-  | 0 => 0
-  | M + 1 => G M + 2 ^ M
-
-theorem G_sum : ∀ N : ℕ, ∑ k ∈ Finset.range N, (2 : ℤ) ^ k = G N := by
-  intro N
-  induction N with
+  rcases le_total |x| |y| with h | h
+  · rw [max_eq_right h, min_eq_left h, hS.2.2]
+  · rw [max_eq_left h, min_eq_right h]
+
+private lemma step_sym {S : ℤ → ℤ → Bool} (hS : OctSym S) : OctSym (step S) := by
+  refine ⟨fun x y => ?_, fun x y => ?_, fun x y => ?_⟩
+  · simp only [step]
+    have h1 : (-x - 1 : ℤ) = -(x + 1) := by ring
+    have h2 : (-x + 1 : ℤ) = -(x - 1) := by ring
+    rw [h1, h2, hS.1 x y, hS.1 (x + 1) y, hS.1 (x - 1) y, hS.1 x (y - 1), hS.1 x (y + 1)]
+    congr 2; omega
+  · simp only [step]
+    have h1 : (-y - 1 : ℤ) = -(y + 1) := by ring
+    have h2 : (-y + 1 : ℤ) = -(y - 1) := by ring
+    rw [h1, h2, hS.2.1 x y, hS.2.1 (x - 1) y, hS.2.1 (x + 1) y, hS.2.1 x (y + 1), hS.2.1 x (y - 1)]
+    congr 2; omega
+  · simp only [step]
+    rw [hS.2.2 y x, hS.2.2 (y - 1) x, hS.2.2 (y + 1) x, hS.2.2 y (x - 1), hS.2.2 y (x + 1)]
+    congr 2; omega
+
+private lemma state_sym (t : ℕ) : OctSym (state t) := by
+  induction t with
   | zero =>
-    rw [Finset.sum_range_zero]
-    rfl
-  | succ N ih =>
-    rw [Finset.sum_range_succ, ih]
-    rfl
+    refine ⟨fun x y => ?_, fun x y => ?_, fun x y => ?_⟩
+    · simp [state]
+    · simp [state]
+    · simp only [state, decide_eq_decide]; exact and_comm
+  | succ t ih => exact step_sym ih
 
-theorem GC : ∀ M : ℕ, G M + 1 = 2 ^ M := by
-  intro M
-  induction M with
-  | zero => rfl
-  | succ M ih =>
-    rw [show G (M + 1) = G M + 2 ^ M from rfl, pow_succ]
-    linarith
+private def offsOct (t : ℕ) : List (ℤ × ℤ) :=
+  match t with
+  | 0 => []
+  | 1 => []
+  | 2 => [(1, 0)]
+  | 3 => [(1, 0)]
+  | 4 => [(1, 0), (3, 0)]
+  | 5 => [(1, 0), (3, 0), (3, 1)]
+  | 6 => [(1, 0), (3, 2), (4, 1), (5, 0)]
+  | 7 => [(1, 0), (3, 2), (4, 0), (4, 1), (5, 0)]
+  | 8 => [(1, 0), (3, 2), (7, 0)]
+  | 9 => [(1, 0), (3, 2), (7, 0), (7, 1)]
+  | _ => []
 
-theorem a_sum (n : ℕ) (R : ℕ → Prop) [DecidablePred R]
-    (h : ∀ k : ℕ, k < n + 1 → S n 0 k = decide (R k)) :
-    (a n : ℤ) = ∑ k ∈ Finset.range (n + 1), (if R k then (2 : ℤ) ^ k else 0) := by
-  have hr := Finset.sum_range_reflect (fun k => if R k then (2 : ℤ) ^ k else 0) (n + 1)
-  simp only [Nat.add_sub_cancel] at hr
-  rw [← hr]
-  unfold a
-  push_cast
-  apply Finset.sum_congr rfl
-  intro j hj
-  have hj' : j ≤ n := by
-    have := Finset.mem_range.mp hj
+private def memo (t : ℕ) (x y : ℤ) : Bool :=
+  let ax := |x|
+  let ay := |y|
+  let u := max ax ay
+  let v := min ax ay
+  decide (u + v ≤ (t : ℤ)) && !(offsOct t).contains (u, v)
+
+private lemma memo_sym (t : ℕ) : OctSym (memo t) := by
+  refine ⟨fun x y => ?_, fun x y => ?_, fun x y => ?_⟩
+  · simp [memo]
+  · simp [memo]
+  · simp only [memo, max_comm, min_comm]
+
+private lemma memo_outside (t : ℕ) (x y : ℤ) (h : (t : ℤ) < |x| + |y|) :
+    memo t x y = false := by
+  have h1 : ¬ (|x| + |y| ≤ (t : ℤ)) := by omega
+  simp only [memo, max_add_min, decide_eq_false h1, Bool.false_and]
+
+private lemma memo_step_check :
+    ∀ t ∈ Finset.range 9,
+      ∀ x ∈ Finset.Icc (0 : ℤ) 9,
+        ∀ y ∈ Finset.Icc (0 : ℤ) x,
+          step (memo t) x y = memo (t + 1) x y := by
+  decide
+
+private lemma state_eq_memo (t : ℕ) (ht : t ≤ 9) : ∀ x y : ℤ, state t x y = memo t x y := by
+  induction t with
+  | zero =>
+    intro x y
+    have hzero : (|x| + |y| ≤ 0) ↔ (x = 0 ∧ y = 0) := by
+      have hax : 0 ≤ |x| := abs_nonneg x
+      have hay : 0 ≤ |y| := abs_nonneg y
+      constructor
+      · intro h'
+        exact ⟨abs_eq_zero.mp (by omega), abs_eq_zero.mp (by omega)⟩
+      · intro ⟨hx0, hy0⟩
+        simp [hx0, hy0]
+    simp only [state, memo, offsOct, List.contains_nil, Bool.not_false, Bool.and_true,
+      max_add_min, decide_eq_decide]
+    exact hzero.symm
+  | succ t ih =>
+    intro x y
+    have hs : step (state t) x y = step (memo t) x y := by
+      simp only [step, ih (by omega)]
+    change step (state t) x y = memo (t + 1) x y
+    rw [hs]
+    rw [sym_abs (step_sym (memo_sym t)) x y, sym_abs (memo_sym (t + 1)) x y]
+    set u := max |x| |y|
+    set v := min |x| |y|
+    have hv0 : 0 ≤ v := le_min (abs_nonneg x) (abs_nonneg y)
+    have hvu : v ≤ u := min_le_max
+    by_cases hbd : (t + 1 : ℤ) < u + v
+    · have hu0 : 0 ≤ u := le_trans hv0 hvu
+      have h_u := abs_of_nonneg hu0
+      have h_v := abs_of_nonneg hv0
+      have h_um1 := le_abs_self (u - 1)
+      have h_up1 := le_abs_self (u + 1)
+      have h_vm1 := le_abs_self (v - 1)
+      have h_vp1 := le_abs_self (v + 1)
+      have h1 : (t : ℤ) < |u| + |v| := by omega
+      have h2 : (t : ℤ) < |u - 1| + |v| := by omega
+      have h3 : (t : ℤ) < |u + 1| + |v| := by omega
+      have h4 : (t : ℤ) < |u| + |v - 1| := by omega
+      have h5 : (t : ℤ) < |u| + |v + 1| := by omega
+      have ho : memo (t + 1) u v = false := memo_outside (t + 1) u v (by omega)
+      simp only [step, memo_outside t u v h1, memo_outside t (u - 1) v h2,
+        memo_outside t (u + 1) v h3, memo_outside t u (v - 1) h4,
+        memo_outside t u (v + 1) h5, ho]
+      decide
+    · have hu9 : u ≤ 9 := by omega
+      have hu0 : 0 ≤ u := by omega
+      exact memo_step_check t (Finset.mem_range.mpr (by omega))
+        u (Finset.mem_Icc.mpr ⟨hu0, hu9⟩) v (Finset.mem_Icc.mpr ⟨hv0, hvu⟩)
+
+private def StateInv (t : ℕ) (S : ℤ → ℤ → Bool) : Prop :=
+  OctSym S ∧
+  (∀ x y : ℤ, 0 ≤ y → y ≤ x → (t : ℤ) < x + y → S x y = false) ∧
+  (∀ x y : ℤ, 0 ≤ y → y ≤ x → x + y = (t : ℤ) → S x y = true) ∧
+  (S 0 0 = true ∧ S 1 0 = false) ∧
+  (∀ x : ℤ, 2 ≤ x → x ≤ (t : ℤ) - 4 → S x 0 = true) ∧
+  (S ((t : ℤ) - 3) 0 = decide (t % 4 ≠ 3)) ∧
+  (S ((t : ℤ) - 2) 0 = decide (t % 2 = 0)) ∧
+  (S ((t : ℤ) - 1) 0 = decide (t % 2 = 1)) ∧
+  (∀ x : ℤ, 1 ≤ x → x ≤ (t : ℤ) - 4 → S x 1 = true) ∧
+  (S ((t : ℤ) - 3) 1 = decide (t % 4 ≠ 3)) ∧
+  (S ((t : ℤ) - 2) 1 = decide (t % 4 = 0 ∨ t % 4 = 3)) ∧
+  (S ((t : ℤ) - 3) 2 = decide (t % 4 ≠ 2))
+
+private lemma inv_9 : StateInv 9 (state 9) := by
+  have heq : ∀ x y : ℤ, state 9 x y = memo 9 x y := state_eq_memo 9 (le_refl 9)
+  refine ⟨state_sym 9, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · intro x y hy hxy hgt
+    rw [heq]
+    exact memo_outside 9 x y (by rw [abs_of_nonneg (by omega), abs_of_nonneg hy]; exact hgt)
+  · intro x y hy hxy hsum
+    rw [heq]
+    have hmem : x ∈ Finset.Icc (0 : ℤ) 9 := Finset.mem_Icc.mpr ⟨by omega, by omega⟩
+    have hmem2 : y ∈ Finset.Icc (0 : ℤ) 9 := Finset.mem_Icc.mpr ⟨hy, by omega⟩
+    have h9 : ∀ a ∈ Finset.Icc (0 : ℤ) 9, ∀ b ∈ Finset.Icc (0 : ℤ) 9,
+        a + b = 9 → b ≤ a → memo 9 a b = true := by decide
+    exact h9 x hmem y hmem2 hsum hxy
+  · constructor
+    · rw [heq]; decide
+    · rw [heq]; decide
+  · intro x hx1 hx2
+    rw [heq]
+    have hmem : x ∈ Finset.Icc (2 : ℤ) 5 := Finset.mem_Icc.mpr ⟨hx1, by omega⟩
+    revert x hmem
+    decide
+  · rw [heq]; decide
+  · rw [heq]; decide
+  · rw [heq]; decide
+  · intro x hx1 hx2
+    rw [heq]
+    have hmem : x ∈ Finset.Icc (1 : ℤ) 5 := Finset.mem_Icc.mpr ⟨hx1, by omega⟩
+    revert x hmem
+    decide
+  · rw [heq]; decide
+  · rw [heq]; decide
+  · rw [heq]; decide
+
+private lemma step_one_with_two_nbrs {S : ℤ → ℤ → Bool} (_hS : OctSym S)
+    (x y : ℤ) (hc : S x y = true)
+    (hn1 : S (x - 1) y = true ∨ S (x + 1) y = true)
+    (hn2 : S x (y - 1) = true ∧ S x (y + 1) = true) :
+    step S x y = true := by
+  simp only [step, hc, Bool.toNat_true]
+  have ha : (S x (y - 1)).toNat = 1 := by simp [hn2.1]
+  have hb : (S x (y + 1)).toNat = 1 := by simp [hn2.2]
+  rw [ha, hb]
+  rcases hn1 with h | h
+  · have h' : (S (x - 1) y).toNat = 1 := by simp [h]
+    rw [h']
+    rcases S (x + 1) y <;> decide
+  · have h' : (S (x + 1) y).toNat = 1 := by simp [h]
+    rw [h']
+    rcases S (x - 1) y <;> decide
+
+private lemma step_one_with_two_nbrs' {S : ℤ → ℤ → Bool}
+    (x y : ℤ) (hc : S x y = true)
+    (h1 : S (x - 1) y = true) (h2 : S x (y - 1) = true) :
+    step S x y = true := by
+  simp only [step, hc, h1, h2, Bool.toNat_true]
+  rcases S (x + 1) y <;> rcases S x (y + 1) <;> decide
+
+private lemma inv_step {t : ℕ} (ht : 9 ≤ t) {S : ℤ → ℤ → Bool} (h : StateInv t S) :
+    StateInv (t + 1) (step S) := by
+  rcases h with ⟨hSym, hOut, hEdge, ⟨h00, h10⟩, hy0mid, hy0m3, hy0m2, hy0m1,
+    hy1mid, hy1m3, hy1m2, hy2m3⟩
+  have hOutAny : ∀ a b : ℤ, (t : ℤ) < |a| + |b| → S a b = false := by
+    intro a b hab
+    rw [sym_abs hSym a b]
+    exact hOut _ _ (le_min (abs_nonneg a) (abs_nonneg b)) min_le_max (by
+      have := max_add_min |a| |b|; omega)
+  have hEdgeAny : ∀ a b : ℤ, |a| + |b| = (t : ℤ) → S a b = true := by
+    intro a b hab
+    rw [sym_abs hSym a b]
+    exact hEdge _ _ (le_min (abs_nonneg a) (abs_nonneg b)) min_le_max (by
+      have := max_add_min |a| |b|; omega)
+  have hEdge0 : ∀ a b : ℤ, 0 ≤ a → 0 ≤ b → a + b = (t : ℤ) → S a b = true :=
+    fun a b ha hb hab => hEdgeAny a b (by rw [abs_of_nonneg ha, abs_of_nonneg hb]; exact hab)
+  have hOut0 : ∀ a b : ℤ, 0 ≤ a → 0 ≤ b → (t : ℤ) < a + b → S a b = false :=
+    fun a b ha hb hab => hOutAny a b (by rw [abs_of_nonneg ha, abs_of_nonneg hb]; exact hab)
+  have ht4 : t % 4 = 0 ∨ t % 4 = 1 ∨ t % 4 = 2 ∨ t % 4 = 3 := by omega
+  refine ⟨step_sym hSym, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · intro x y hy hxy hgt
+    have hx_abs : |x| = x := abs_of_nonneg (by omega)
+    have hy_abs : |y| = y := abs_of_nonneg hy
+    have h_xm1 := le_abs_self (x - 1)
+    have h_xp1 := le_abs_self (x + 1)
+    have h_ym1 := le_abs_self (y - 1)
+    have h_yp1 := le_abs_self (y + 1)
+    have h1 : (t : ℤ) < |x| + |y| := by omega
+    have h2 : (t : ℤ) < |x - 1| + |y| := by omega
+    have h3 : (t : ℤ) < |x + 1| + |y| := by omega
+    have h4 : (t : ℤ) < |x| + |y - 1| := by omega
+    have h5 : (t : ℤ) < |x| + |y + 1| := by omega
+    simp only [step, hOutAny _ _ h1, hOutAny _ _ h2, hOutAny _ _ h3,
+      hOutAny _ _ h4, hOutAny _ _ h5]
+    decide
+  · intro x y hy hxy hsum
+    have hx_abs : |x| = x := abs_of_nonneg (by omega)
+    have hy_abs : |y| = y := abs_of_nonneg hy
+    have h_xp1 := le_abs_self (x + 1)
+    have h_yp1 := le_abs_self (y + 1)
+    have hc : S x y = false := hOutAny x y (by omega)
+    have hr : S (x + 1) y = false := hOutAny (x + 1) y (by omega)
+    have hu : S x (y + 1) = false := hOutAny x (y + 1) (by omega)
+    by_cases hy0 : y = 0
+    · subst hy0
+      have hx : x = t + 1 := by omega
+      subst hx
+      have hl : S (((t : ℤ) + 1) - 1) 0 = true := by
+        simpa using hEdge0 t 0 (by omega) (by omega) (by omega)
+      have hd : S ((t : ℤ) + 1) (0 - 1) = false := by
+        rw [show (0 - 1 : ℤ) = -1 by norm_num, hSym.2.1]
+        exact hOut0 ((t : ℤ) + 1) 1 (by omega) (by omega) (by omega)
+      simp only [step, hc, hr, hu, hl, hd]
+      decide
+    · have hl : S (x - 1) y = true := hEdge0 (x - 1) y (by omega) hy (by omega)
+      have hd : S x (y - 1) = true := hEdge0 x (y - 1) (by omega) (by omega) (by omega)
+      simp only [step, hc, hr, hu, hl, hd]
+      decide
+  · constructor
+    · have h01 : S 0 1 = false := by rw [hSym.2.2]; exact h10
+      have hm10 : S (-1) 0 = false := by rw [hSym.1]; exact h10
+      have h0m1 : S 0 (-1) = false := by rw [hSym.2.1]; exact h01
+      simp only [step, h00, h10, hm10, h01, h0m1, zero_sub, zero_add]
+      decide
+    · have h20 : S 2 0 = true := hy0mid 2 (by omega) (by omega)
+      have h11 : S 1 1 = true := hy1mid 1 (by omega) (by omega)
+      have h1m1 : S 1 (-1) = true := by rw [hSym.2.1]; exact h11
+      have hm1 : (1 - 1 : ℤ) = 0 := by norm_num
+      have hp1 : (1 + 1 : ℤ) = 2 := by norm_num
+      simp only [step, hm1, hp1, zero_sub, zero_add, h10, h00, h20, h11, h1m1]
+      decide
+  · intro x hx1 hx2
+    by_cases hxm : x ≤ (t : ℤ) - 4
+    · have hxc : S x 0 = true := hy0mid x hx1 hxm
+      have hx1p : S x 1 = true := hy1mid x (by omega) hxm
+      have hx1m : S x (-1) = true := by rw [hSym.2.1]; exact hx1p
+      refine step_one_with_two_nbrs hSym x 0 hxc ?_ ⟨hx1m, hx1p⟩
+      by_cases hx2' : x = 2
+      · right; subst hx2'; exact hy0mid 3 (by omega) (by omega)
+      · left; exact hy0mid (x - 1) (by omega) (by omega)
+    · have hx : x = (t : ℤ) - 3 := by omega
+      subst hx
+      have hc : S ((t : ℤ) - 3) 0 = decide (t % 4 ≠ 3) := hy0m3
+      have hl : S ((t : ℤ) - 3 - 1) 0 = true := by
+        simpa [sub_sub] using hy0mid ((t : ℤ) - 4) (by omega) (by omega)
+      have hr : S ((t : ℤ) - 3 + 1) 0 = decide (t % 2 = 0) := by
+        simpa [show (t : ℤ) - 3 + 1 = (t : ℤ) - 2 by ring] using hy0m2
+      have hu : S ((t : ℤ) - 3) 1 = decide (t % 4 ≠ 3) := hy1m3
+      have hd : S ((t : ℤ) - 3) (-1) = decide (t % 4 ≠ 3) := by rw [hSym.2.1]; exact hu
+      simp only [step, hc, hl, hr, hu, hd, zero_sub, zero_add]
+      rcases ht4 with hm | hm | hm | hm <;>
+        · simp [hm, show t % 2 = t % 4 % 2 from by omega]; decide
+  · have heq : ((t + 1 : ℕ) : ℤ) - 3 = (t : ℤ) - 2 := by omega
+    rw [heq]
+    have hc : S ((t : ℤ) - 2) 0 = decide (t % 2 = 0) := hy0m2
+    have hl : S ((t : ℤ) - 2 - 1) 0 = decide (t % 4 ≠ 3) := by
+      simpa [show (t : ℤ) - 2 - 1 = (t : ℤ) - 3 by ring] using hy0m3
+    have hr : S ((t : ℤ) - 2 + 1) 0 = decide (t % 2 = 1) := by
+      simpa [show (t : ℤ) - 2 + 1 = (t : ℤ) - 1 by ring] using hy0m1
+    have hu : S ((t : ℤ) - 2) 1 = decide (t % 4 = 0 ∨ t % 4 = 3) := hy1m2
+    have hd : S ((t : ℤ) - 2) (-1) = decide (t % 4 = 0 ∨ t % 4 = 3) := by
+      rw [hSym.2.1]; exact hu
+    simp only [step, hc, hl, hr, hu, hd, zero_sub, zero_add]
+    rcases ht4 with hm | hm | hm | hm <;>
+      · simp [hm, show (t + 1) % 4 = (t % 4 + 1) % 4 by omega,
+          show t % 2 = t % 4 % 2 by omega]; decide
+  · have heq : ((t + 1 : ℕ) : ℤ) - 2 = (t : ℤ) - 1 := by omega
+    rw [heq]
+    have hc : S ((t : ℤ) - 1) 0 = decide (t % 2 = 1) := hy0m1
+    have hl : S ((t : ℤ) - 1 - 1) 0 = decide (t % 2 = 0) := by
+      simpa [show (t : ℤ) - 1 - 1 = (t : ℤ) - 2 by ring] using hy0m2
+    have hr : S ((t : ℤ) - 1 + 1) 0 = true := by
+      simpa [show (t : ℤ) - 1 + 1 = (t : ℤ) by ring] using hEdge0 t 0 (by omega) (by omega) (by omega)
+    have hu : S ((t : ℤ) - 1) 1 = true := hEdge0 ((t : ℤ) - 1) 1 (by omega) (by omega) (by omega)
+    have hd : S ((t : ℤ) - 1) (-1) = true := by rw [hSym.2.1]; exact hu
+    simp only [step, hc, hl, hr, hu, hd, zero_sub, zero_add]
+    rcases ht4 with hm | hm | hm | hm <;>
+      · simp [hm, show (t + 1) % 2 = (t % 4 + 1) % 2 by omega,
+          show t % 2 = t % 4 % 2 by omega]; decide
+  · have heq : ((t + 1 : ℕ) : ℤ) - 1 = (t : ℤ) := by omega
+    rw [heq]
+    have hc : S (t : ℤ) 0 = true := hEdge0 t 0 (by omega) (by omega) (by omega)
+    have hl : S ((t : ℤ) - 1) 0 = decide (t % 2 = 1) := hy0m1
+    have hr : S ((t : ℤ) + 1) 0 = false := hOut0 _ _ (by omega) (by omega) (by omega)
+    have hu : S (t : ℤ) 1 = false := hOut0 _ _ (by omega) (by omega) (by omega)
+    have hd : S (t : ℤ) (-1) = false := by rw [hSym.2.1]; exact hu
+    simp only [step, hc, hl, hr, hu, hd, zero_sub, zero_add]
+    rcases ht4 with hm | hm | hm | hm <;>
+      · simp [hm, show (t + 1) % 2 = (t % 4 + 1) % 2 by omega,
+          show t % 2 = t % 4 % 2 by omega]; decide
+  · intro x hx1 hx2
+    by_cases hxeq1 : x = 1
+    · subst hxeq1
+      have hc : S 1 1 = true := hy1mid 1 (by omega) (by omega)
+      have hl : S 0 1 = false := by rw [hSym.2.2]; exact h10
+      have hr : S 2 1 = true := hy1mid 2 (by omega) (by omega)
+      have hd : S 1 0 = false := h10
+      have hu : S 1 2 = true := by rw [hSym.2.2]; exact hy1mid 2 (by omega) (by omega)
+      have hm1 : (1 - 1 : ℤ) = 0 := by norm_num
+      have hp1 : (1 + 1 : ℤ) = 2 := by norm_num
+      simp only [step, hm1, hp1, hc, hl, hr, hd, hu]
+      decide
+    · by_cases hxm : x ≤ (t : ℤ) - 4
+      · have hc : S x 1 = true := hy1mid x hx1 hxm
+        have hl : S (x - 1) 1 = true := hy1mid (x - 1) (by omega) (by omega)
+        have hd : S x 0 = true := hy0mid x (by omega) hxm
+        exact step_one_with_two_nbrs' x 1 hc hl hd
+      · have hx : x = (t : ℤ) - 3 := by omega
+        subst hx
+        have hc : S ((t : ℤ) - 3) 1 = decide (t % 4 ≠ 3) := hy1m3
+        have hl : S ((t : ℤ) - 3 - 1) 1 = true := by
+          simpa [show (t : ℤ) - 3 - 1 = (t : ℤ) - 4 by ring] using
+            hy1mid ((t : ℤ) - 4) (by omega) (by omega)
+        have hr : S ((t : ℤ) - 3 + 1) 1 = decide (t % 4 = 0 ∨ t % 4 = 3) := by
+          simpa [show (t : ℤ) - 3 + 1 = (t : ℤ) - 2 by ring] using hy1m2
+        have hd : S ((t : ℤ) - 3) 0 = decide (t % 4 ≠ 3) := by
+          simpa using hy0m3
+        have hu : S ((t : ℤ) - 3) 2 = decide (t % 4 ≠ 2) := by
+          simpa using hy2m3
+        have h10' : (1 - 1 : ℤ) = 0 := by norm_num
+        have h12' : (1 + 1 : ℤ) = 2 := by norm_num
+        simp only [step, h10', h12', hc, hl, hr, hd, hu]
+        rcases ht4 with hm | hm | hm | hm <;> · simp [hm]; decide
+  · have heq : ((t + 1 : ℕ) : ℤ) - 3 = (t : ℤ) - 2 := by omega
+    rw [heq]
+    have hc : S ((t : ℤ) - 2) 1 = decide (t % 4 = 0 ∨ t % 4 = 3) := hy1m2
+    have hl : S ((t : ℤ) - 2 - 1) 1 = decide (t % 4 ≠ 3) := by
+      simpa [show (t : ℤ) - 2 - 1 = (t : ℤ) - 3 by ring] using hy1m3
+    have hr : S ((t : ℤ) - 2 + 1) 1 = true := by
+      simpa [show (t : ℤ) - 2 + 1 = (t : ℤ) - 1 by ring] using
+        hEdge0 ((t : ℤ) - 1) 1 (by omega) (by omega) (by omega)
+    have hd : S ((t : ℤ) - 2) 0 = decide (t % 2 = 0) := by simpa using hy0m2
+    have hu : S ((t : ℤ) - 2) 2 = true := by
+      simpa using hEdge0 ((t : ℤ) - 2) 2 (by omega) (by omega) (by omega)
+    have h10' : (1 - 1 : ℤ) = 0 := by norm_num
+    have h12' : (1 + 1 : ℤ) = 2 := by norm_num
+    simp only [step, h10', h12', hc, hl, hr, hd, hu]
+    rcases ht4 with hm | hm | hm | hm <;>
+      · simp [hm, show (t + 1) % 4 = (t % 4 + 1) % 4 by omega,
+          show t % 2 = t % 4 % 2 by omega]; decide
+  · have heq : ((t + 1 : ℕ) : ℤ) - 2 = (t : ℤ) - 1 := by omega
+    rw [heq]
+    have hc : S ((t : ℤ) - 1) 1 = true := hEdge0 ((t : ℤ) - 1) 1 (by omega) (by omega) (by omega)
+    have hl : S ((t : ℤ) - 1 - 1) 1 = decide (t % 4 = 0 ∨ t % 4 = 3) := by
+      simpa [show (t : ℤ) - 1 - 1 = (t : ℤ) - 2 by ring] using hy1m2
+    have hr : S ((t : ℤ) - 1 + 1) 1 = false := hOut0 _ _ (by omega) (by omega) (by omega)
+    have hd : S ((t : ℤ) - 1) 0 = decide (t % 2 = 1) := by simpa using hy0m1
+    have hu : S ((t : ℤ) - 1) 2 = false := hOut0 _ _ (by omega) (by omega) (by omega)
+    have h10' : (1 - 1 : ℤ) = 0 := by norm_num
+    have h12' : (1 + 1 : ℤ) = 2 := by norm_num
+    simp only [step, h10', h12', hc, hl, hr, hd, hu]
+    rcases ht4 with hm | hm | hm | hm <;>
+      · simp [hm, show (t + 1) % 4 = (t % 4 + 1) % 4 by omega,
+          show t % 2 = t % 4 % 2 by omega]; decide
+  · have heq : ((t + 1 : ℕ) : ℤ) - 3 = (t : ℤ) - 2 := by omega
+    rw [heq]
+    have hc : S ((t : ℤ) - 2) 2 = true := hEdge0 ((t : ℤ) - 2) 2 (by omega) (by omega) (by omega)
+    have hl : S ((t : ℤ) - 2 - 1) 2 = decide (t % 4 ≠ 2) := by
+      simpa [show (t : ℤ) - 2 - 1 = (t : ℤ) - 3 by ring] using hy2m3
+    have hr : S ((t : ℤ) - 2 + 1) 2 = false := hOut0 _ _ (by omega) (by omega) (by omega)
+    have hd : S ((t : ℤ) - 2) 1 = decide (t % 4 = 0 ∨ t % 4 = 3) := by
+      simpa using hy1m2
+    have hu : S ((t : ℤ) - 2) 3 = false := hOut0 _ _ (by omega) (by omega) (by omega)
+    have h21' : (2 - 1 : ℤ) = 1 := by norm_num
+    have h23' : (2 + 1 : ℤ) = 3 := by norm_num
+    simp only [step, h21', h23', hc, hl, hr, hd, hu]
+    rcases ht4 with hm | hm | hm | hm <;>
+      · simp [hm, show (t + 1) % 4 = (t % 4 + 1) % 4 by omega]; decide
+
+private lemma inv_state (t : ℕ) (ht : 9 ≤ t) : StateInv t (state t) := by
+  obtain ⟨k, hk⟩ := Nat.exists_eq_add_of_le' ht
+  subst hk
+  clear ht
+  induction k with
+  | zero => exact inv_9
+  | succ k ih =>
+    rw [show (k + 1) + 9 = (k + 9) + 1 by omega]
+    exact inv_step (by omega : 9 ≤ k + 9) ih
+
+private lemma a_eq_sum_rev (n : ℕ) :
+    a n = ∑ k ∈ Finset.range (n + 1), (state n k 0).toNat * 2 ^ k := by
+  rw [a]
+  refine Finset.sum_bij (fun i _ => n - i) ?_ ?_ ?_ ?_
+  · intro i hi
+    simp only [Finset.mem_range] at hi ⊢
     omega
-  have e := h (n - j) (by omega)
-  have e2 : state n ((j : ℤ) - (n : ℤ)) 0 = S n 0 (n - j) := by
-    rw [show (j : ℤ) - (n : ℤ) = -((n - j : ℕ) : ℤ) by omega, sym_x]
-    rfl
-  rw [e2, e, toNat_decide_mul]
+  · intro i₁ hi₁ i₂ hi₂ h
+    simp only [Finset.mem_range] at hi₁ hi₂
+    omega
+  · intro k hk
+    simp only [Finset.mem_range] at hk
+    refine ⟨n - k, Finset.mem_range.mpr (by omega), by omega⟩
+  · intro i hi
+    simp only [Finset.mem_range] at hi
+    have hsym := (state_sym n).1 (n - i : ℕ) 0
+    have hneg : -((n - i : ℕ) : ℤ) = (i : ℤ) - n := by omega
+    rw [hneg] at hsym
+    rw [hsym]
 
-theorem holes2 (N : ℕ) (h1 : ℕ) (h2 : ℕ) (R : ℕ → Prop) [DecidablePred R]
-    (hpos : ∀ k : ℕ, k < N → k ≠ h1 → k ≠ h2 → R k) (nh1 : ¬ R h1) (nh2 : ¬ R h2)
-    (d12 : h1 ≠ h2) (bh1 : h1 < N) (bh2 : h2 < N) :
-    ∑ k ∈ Finset.range N, (if R k then (2 : ℤ) ^ k else 0) = G N - 2 ^ h1 - 2 ^ h2 := by
-  have key : ∀ k ∈ Finset.range N, (if R k then (2 : ℤ) ^ k else 0) =
-      (2 : ℤ) ^ k - (if k = h1 then (2 : ℤ) ^ k else 0) - (if k = h2 then (2 : ℤ) ^ k else 0) := by
-    intro k hk
-    have hk' := Finset.mem_range.mp hk
-    by_cases c1 : k = h1
-    · have hr : ¬ R k := by
-        rw [c1]
-        exact nh1
-      have c2 : ¬ k = h2 := by omega
-      rw [if_neg hr, if_pos c1, if_neg c2]
+private lemma a_ge9_formula (n : ℕ) (hn : 9 ≤ n) :
+    (a n : ℤ) = 1 + (∑ k ∈ Finset.Ico 2 (n - 3), (2 : ℤ) ^ k) +
+      (if n % 4 = 3 then 0 else (2 : ℤ) ^ (n - 3)) +
+      (if n % 2 = 0 then (2 : ℤ) ^ (n - 2) else 0) +
+      (if n % 2 = 1 then (2 : ℤ) ^ (n - 1) else 0) +
+      (2 : ℤ) ^ n := by
+  have hinv := inv_state n hn
+  rcases hinv with ⟨_, _, hEdge, ⟨h00, h10⟩, hy0mid, hy0m3, hy0m2, hy0m1, _, _, _, _⟩
+  rw [a_eq_sum_rev]
+  have hsplit : Finset.range (n + 1) =
+      {0, 1} ∪ Finset.Ico 2 (n - 3) ∪ {n - 3, n - 2, n - 1, n} := by
+    ext k
+    simp only [Finset.mem_union, Finset.mem_insert, Finset.mem_singleton,
+      Finset.mem_range, Finset.mem_Ico]
+    omega
+  have hd1 : Disjoint ({0, 1} : Finset ℕ) (Finset.Ico 2 (n - 3)) := by
+    rw [Finset.disjoint_left]
+    intro k hk1 hk2
+    simp only [Finset.mem_insert, Finset.mem_singleton, Finset.mem_Ico] at hk1 hk2
+    omega
+  have hd2 : Disjoint ({0, 1} ∪ Finset.Ico 2 (n - 3)) ({n - 3, n - 2, n - 1, n} : Finset ℕ) := by
+    rw [Finset.disjoint_left]
+    intro k hk1 hk2
+    simp only [Finset.mem_union, Finset.mem_insert, Finset.mem_singleton, Finset.mem_Ico] at hk1 hk2
+    omega
+  have hsum : ∑ k ∈ Finset.range (n + 1), (state n k 0).toNat * 2 ^ k =
+      (state n 0 0).toNat * 2 ^ 0 + (state n 1 0).toNat * 2 ^ 1 +
+      (∑ k ∈ Finset.Ico 2 (n - 3), (state n k 0).toNat * 2 ^ k) +
+      ((state n (n - 3 : ℕ) 0).toNat * 2 ^ (n - 3) +
+       (state n (n - 2 : ℕ) 0).toNat * 2 ^ (n - 2) +
+       (state n (n - 1 : ℕ) 0).toNat * 2 ^ (n - 1) +
+       (state n (n : ℕ) 0).toNat * 2 ^ n) := by
+    rw [hsplit, Finset.sum_union hd2, Finset.sum_union hd1]
+    have hs1 : ∑ k ∈ ({0, 1} : Finset ℕ), (state n k 0).toNat * 2 ^ k =
+        (state n 0 0).toNat * 2 ^ 0 + (state n 1 0).toNat * 2 ^ 1 := by
+      rw [Finset.sum_pair (by omega)]
+      simp only [Nat.cast_zero, Nat.cast_one]
+    have hs3 : ∑ k ∈ ({n - 3, n - 2, n - 1, n} : Finset ℕ), (state n k 0).toNat * 2 ^ k =
+        (state n (n - 3 : ℕ) 0).toNat * 2 ^ (n - 3) +
+        (state n (n - 2 : ℕ) 0).toNat * 2 ^ (n - 2) +
+        (state n (n - 1 : ℕ) 0).toNat * 2 ^ (n - 1) +
+        (state n (n : ℕ) 0).toNat * 2 ^ n := by
+      rw [Finset.sum_insert (by simp; omega), Finset.sum_insert (by simp; omega),
+        Finset.sum_pair (by omega)]
       ring
-    · by_cases c2 : k = h2
-      · have hr : ¬ R k := by
-          rw [c2]
-          exact nh2
-        rw [if_neg hr, if_neg c1, if_pos c2]
-        ring
-      · have hr : R k := hpos k hk' c1 c2
-        rw [if_pos hr, if_neg c1, if_neg c2]
-        ring
-  rw [Finset.sum_congr rfl key, Finset.sum_sub_distrib, Finset.sum_sub_distrib, G_sum,
-    Finset.sum_ite_eq', if_pos (Finset.mem_range.mpr bh1),
-    Finset.sum_ite_eq', if_pos (Finset.mem_range.mpr bh2)]
+    rw [hs1, hs3]
+  have hmid : ∑ k ∈ Finset.Ico 2 (n - 3), (state n k 0).toNat * 2 ^ k =
+      ∑ k ∈ Finset.Ico 2 (n - 3), 2 ^ k := by
+    refine Finset.sum_congr rfl fun k hk => ?_
+    simp only [Finset.mem_Ico] at hk
+    have hsk : state n k 0 = true := hy0mid k (by omega) (by omega)
+    simp [hsk]
+  have hnn : state n n 0 = true := hEdge n 0 (by omega) (by omega) (by omega)
+  have hn1 : ((n - 1 : ℕ) : ℤ) = (n : ℤ) - 1 := by omega
+  have hn2 : ((n - 2 : ℕ) : ℤ) = (n : ℤ) - 2 := by omega
+  have hn3 : ((n - 3 : ℕ) : ℤ) = (n : ℤ) - 3 := by omega
+  rw [hsum, hmid, h00, h10, hnn, hn3, hn2, hn1, hy0m3, hy0m2, hy0m1]
+  simp only [Bool.toNat_true, Bool.toNat_false, pow_zero, pow_one, mul_one, zero_mul, add_zero,
+    one_mul]
+  push_cast
+  have hif1 : ((decide (n % 4 ≠ 3)).toNat : ℤ) = if n % 4 = 3 then 0 else 1 := by
+    by_cases h : n % 4 = 3 <;> simp [h]
+  have hif2 : ((decide (n % 2 = 0)).toNat : ℤ) = if n % 2 = 0 then 1 else 0 := by
+    by_cases h : n % 2 = 0 <;> simp [h]
+  have hif3 : ((decide (n % 2 = 1)).toNat : ℤ) = if n % 2 = 1 then 1 else 0 := by
+    by_cases h : n % 2 = 1 <;> simp [h]
+  rw [hif1, hif2, hif3]
+  split_ifs <;> ring
 
-theorem holes3 (N : ℕ) (h1 : ℕ) (h2 : ℕ) (h3 : ℕ) (R : ℕ → Prop) [DecidablePred R]
-    (hpos : ∀ k : ℕ, k < N → k ≠ h1 → k ≠ h2 → k ≠ h3 → R k) (nh1 : ¬ R h1) (nh2 : ¬ R h2) (nh3 : ¬ R h3)
-    (d12 : h1 ≠ h2)
-    (d13 : h1 ≠ h3)
-    (d23 : h2 ≠ h3) (bh1 : h1 < N) (bh2 : h2 < N) (bh3 : h3 < N) :
-    ∑ k ∈ Finset.range N, (if R k then (2 : ℤ) ^ k else 0) = G N - 2 ^ h1 - 2 ^ h2 - 2 ^ h3 := by
-  have key : ∀ k ∈ Finset.range N, (if R k then (2 : ℤ) ^ k else 0) =
-      (2 : ℤ) ^ k - (if k = h1 then (2 : ℤ) ^ k else 0) - (if k = h2 then (2 : ℤ) ^ k else 0) - (if k = h3 then (2 : ℤ) ^ k else 0) := by
-    intro k hk
-    have hk' := Finset.mem_range.mp hk
-    by_cases c1 : k = h1
-    · have hr : ¬ R k := by
-        rw [c1]
-        exact nh1
-      have c2 : ¬ k = h2 := by omega
-      have c3 : ¬ k = h3 := by omega
-      rw [if_neg hr, if_pos c1, if_neg c2, if_neg c3]
-      ring
-    · by_cases c2 : k = h2
-      · have hr : ¬ R k := by
-          rw [c2]
-          exact nh2
-        have c3 : ¬ k = h3 := by omega
-        rw [if_neg hr, if_neg c1, if_pos c2, if_neg c3]
-        ring
-      · by_cases c3 : k = h3
-        · have hr : ¬ R k := by
-            rw [c3]
-            exact nh3
-          rw [if_neg hr, if_neg c1, if_neg c2, if_pos c3]
-          ring
-        · have hr : R k := hpos k hk' c1 c2 c3
-          rw [if_pos hr, if_neg c1, if_neg c2, if_neg c3]
-          ring
-  rw [Finset.sum_congr rfl key, Finset.sum_sub_distrib, Finset.sum_sub_distrib, Finset.sum_sub_distrib, G_sum,
-    Finset.sum_ite_eq', if_pos (Finset.mem_range.mpr bh1),
-    Finset.sum_ite_eq', if_pos (Finset.mem_range.mpr bh2),
-    Finset.sum_ite_eq', if_pos (Finset.mem_range.mpr bh3)]
+private lemma a_le8_vals :
+    a 0 = 1 ∧ a 1 = 3 ∧ a 2 = 5 ∧ a 3 = 13 ∧ a 4 = 21 ∧
+    a 5 = 53 ∧ a 6 = 93 ∧ a 7 = 205 ∧ a 8 = 381 := by
+  have h : ∀ n ≤ 8, a n = ∑ i ∈ Finset.range (n + 1), (memo n ((i : ℤ) - n) 0).toNat * 2 ^ (n - i) := by
+    intro n hn
+    rw [a]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    rw [state_eq_memo n (by omega)]
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+    · rw [h _ (by omega)]; decide
 
-theorem aval0 (v : ℕ) (hn : (v + 3) % 4 = 0) (h0 : 8 ≤ v + 3) :
-    (a (v + 3) : ℤ) = G (v + 4) - 2 ^ (v + 2) - 2 ^ 1 := by
-  rw [a_sum (v + 3) (fun k => k = 0 ∨ (2 ≤ k ∧ k + 4 ≤ (v + 3)) ∨ k + 3 = (v + 3) ∨ k + 2 = (v + 3) ∨ k = (v + 3))
-    (fun k _ => ax0 (v + 3) hn h0 k)]
-  exact holes2 (v + 3 + 1) (v + 2) 1
-    (fun k => k = 0 ∨ (2 ≤ k ∧ k + 4 ≤ (v + 3)) ∨ k + 3 = (v + 3) ∨ k + 2 = (v + 3) ∨ k = (v + 3))
-    (by intro k hk c1 c2; omega) (by omega) (by omega) (by omega) (by omega) (by omega)
+private lemma a_diff_ge10 (n : ℕ) (hn : 10 ≤ n) :
+    (a n : ℤ) - a (n - 1) =
+      (2 : ℤ) ^ (n - 4) *
+        (if n % 4 = 0 then 11
+         else if n % 4 = 1 then 16
+         else if n % 4 = 2 then 10
+         else 14) := by
+  rw [a_ge9_formula n (by omega), a_ge9_formula (n - 1) (by omega)]
+  have hIco : ∑ k ∈ Finset.Ico 2 (n - 3), (2 : ℤ) ^ k =
+      (∑ k ∈ Finset.Ico 2 (n - 4), (2 : ℤ) ^ k) + (2 : ℤ) ^ (n - 4) := by
+    have hsplit : Finset.Ico 2 (n - 3) = Finset.Ico 2 (n - 4) ∪ {n - 4} := by
+      ext k; simp only [Finset.mem_union, Finset.mem_singleton, Finset.mem_Ico]; omega
+    rw [hsplit, Finset.sum_union (by simp), Finset.sum_singleton]
+  have hn13 : n - 1 - 3 = n - 4 := by omega
+  have hn12 : n - 1 - 2 = n - 3 := by omega
+  have hn11 : n - 1 - 1 = n - 2 := by omega
+  have hp1 : (2 : ℤ) ^ (n - 3) = (2 : ℤ) ^ (n - 4) * 2 := by
+    rw [← pow_succ]; congr 1; omega
+  have hp2 : (2 : ℤ) ^ (n - 2) = (2 : ℤ) ^ (n - 4) * 4 := by
+    rw [show n - 2 = (n - 4) + 2 by omega, pow_add]; norm_num
+  have hp3 : (2 : ℤ) ^ (n - 1) = (2 : ℤ) ^ (n - 4) * 8 := by
+    rw [show n - 1 = (n - 4) + 3 by omega, pow_add]; norm_num
+  have hp4 : (2 : ℤ) ^ n = (2 : ℤ) ^ (n - 4) * 16 := by
+    rw [show n = (n - 4) + 4 by omega, pow_add]; norm_num
+  rw [hIco, hn13, hn12, hn11]
+  have hcases : n % 4 = 0 ∨ n % 4 = 1 ∨ n % 4 = 2 ∨ n % 4 = 3 := by omega
+  rcases hcases with h | h | h | h
+  · have hm14 : (n - 1) % 4 = 3 := by omega
+    have hm02 : n % 2 = 0 := by omega
+    have hm12 : (n - 1) % 2 = 1 := by omega
+    simp only [h, hm14, hm02, hm12, hp1, hp2, hp3, hp4]
+    norm_num; ring
+  · have hm14 : (n - 1) % 4 = 0 := by omega
+    have hm02 : n % 2 = 1 := by omega
+    have hm12 : (n - 1) % 2 = 0 := by omega
+    simp only [h, hm14, hm02, hm12, hp1, hp2, hp3, hp4]
+    norm_num; ring
+  · have hm14 : (n - 1) % 4 = 1 := by omega
+    have hm02 : n % 2 = 0 := by omega
+    have hm12 : (n - 1) % 2 = 1 := by omega
+    simp only [h, hm14, hm02, hm12, hp1, hp2, hp3, hp4]
+    norm_num; ring
+  · have hm14 : (n - 1) % 4 = 2 := by omega
+    have hm02 : n % 2 = 1 := by omega
+    have hm12 : (n - 1) % 2 = 0 := by omega
+    simp only [h, hm14, hm02, hm12, hp1, hp2, hp3, hp4]
+    norm_num; ring
 
-theorem aval1 (v : ℕ) (hn : (v + 3) % 4 = 1) (h0 : 8 ≤ v + 3) :
-    (a (v + 3) : ℤ) = G (v + 4) - 2 ^ (v + 1) - 2 ^ 1 := by
-  rw [a_sum (v + 3) (fun k => k = 0 ∨ (2 ≤ k ∧ k + 4 ≤ (v + 3)) ∨ k + 3 = (v + 3) ∨ k + 1 = (v + 3) ∨ k = (v + 3))
-    (fun k _ => ax1 (v + 3) hn h0 k)]
-  exact holes2 (v + 3 + 1) (v + 1) 1
-    (fun k => k = 0 ∨ (2 ≤ k ∧ k + 4 ≤ (v + 3)) ∨ k + 3 = (v + 3) ∨ k + 1 = (v + 3) ∨ k = (v + 3))
-    (by intro k hk c1 c2; omega) (by omega) (by omega) (by omega) (by omega) (by omega)
-
-theorem aval2 (v : ℕ) (hn : (v + 3) % 4 = 2) (h0 : 8 ≤ v + 3) :
-    (a (v + 3) : ℤ) = G (v + 4) - 2 ^ (v + 2) - 2 ^ 1 := by
-  rw [a_sum (v + 3) (fun k => k = 0 ∨ (2 ≤ k ∧ k + 4 ≤ (v + 3)) ∨ k + 3 = (v + 3) ∨ k + 2 = (v + 3) ∨ k = (v + 3))
-    (fun k _ => ax2 (v + 3) hn h0 k)]
-  exact holes2 (v + 3 + 1) (v + 2) 1
-    (fun k => k = 0 ∨ (2 ≤ k ∧ k + 4 ≤ (v + 3)) ∨ k + 3 = (v + 3) ∨ k + 2 = (v + 3) ∨ k = (v + 3))
-    (by intro k hk c1 c2; omega) (by omega) (by omega) (by omega) (by omega) (by omega)
-
-theorem aval3 (v : ℕ) (hn : (v + 3) % 4 = 3) (h0 : 8 ≤ v + 3) :
-    (a (v + 3) : ℤ) = G (v + 4) - 2 ^ (v + 1) - 2 ^ v - 2 ^ 1 := by
-  rw [a_sum (v + 3) (fun k => k = 0 ∨ (2 ≤ k ∧ k + 4 ≤ (v + 3)) ∨ k + 1 = (v + 3) ∨ k = (v + 3))
-    (fun k _ => ax3 (v + 3) hn h0 k)]
-  exact holes3 (v + 3 + 1) (v + 1) v 1
-    (fun k => k = 0 ∨ (2 ≤ k ∧ k + 4 ≤ (v + 3)) ∨ k + 1 = (v + 3) ∨ k = (v + 3))
-    (by intro k hk c1 c2 c3; omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)
-
-theorem av0 : (a 0 : ℤ) = 1 := by
-  have h : a 0 = 1 := by
-    unfold a
-    rw [tabF0]
-    decide +kernel
-  exact_mod_cast h
-
-theorem av1 : (a 1 : ℤ) = 3 := by
-  have h : a 1 = 3 := by
-    unfold a
-    rw [tabF1]
-    decide +kernel
-  exact_mod_cast h
-
-theorem av2 : (a 2 : ℤ) = 5 := by
-  have h : a 2 = 5 := by
-    unfold a
-    rw [tabF2]
-    decide +kernel
-  exact_mod_cast h
-
-theorem av3 : (a 3 : ℤ) = 13 := by
-  have h : a 3 = 13 := by
-    unfold a
-    rw [tabF3]
-    decide +kernel
-  exact_mod_cast h
-
-theorem av4 : (a 4 : ℤ) = 21 := by
-  have h : a 4 = 21 := by
-    unfold a
-    rw [tabF4]
-    decide +kernel
-  exact_mod_cast h
-
-theorem av5 : (a 5 : ℤ) = 53 := by
-  have h : a 5 = 53 := by
-    unfold a
-    rw [tabF5]
-    decide +kernel
-  exact_mod_cast h
-
-theorem av6 : (a 6 : ℤ) = 93 := by
-  have h : a 6 = 93 := by
-    unfold a
-    rw [tabF6]
-    decide +kernel
-  exact_mod_cast h
-
-theorem av7 : (a 7 : ℤ) = 205 := by
-  have h : a 7 = 205 := by
-    unfold a
-    rw [tabF7]
-    decide +kernel
-  exact_mod_cast h
-
-theorem av8 : (a 8 : ℤ) = 381 := by
-  have h : a 8 = 381 := by
-    unfold a
-    rw [tabF8]
-    decide +kernel
-  exact_mod_cast h
-
-theorem av9 : (a 9 : ℤ) = 893 := by
-  have h : a 9 = 893 := by
-    unfold a
-    rw [tabF9]
-    decide +kernel
-  exact_mod_cast h
-
-theorem av10 : (a 10 : ℤ) = 1533 := by
-  have h : a 10 = 1533 := by
-    unfold a
-    rw [tabF10]
-    decide +kernel
-  exact_mod_cast h
-
-theorem av11 : (a 11 : ℤ) = 3325 := by
-  have h : a 11 = 3325 := by
-    unfold a
-    rw [tabF11]
-    decide +kernel
-  exact_mod_cast h
-
-theorem av12 : (a 12 : ℤ) = 6141 := by
-  have h : a 12 = 6141 := by
-    unfold a
-    rw [tabF12]
-    decide +kernel
-  exact_mod_cast h
-
-theorem recN (n : ℕ) (hn : 8 < n) : (a n : ℤ) = a (n - 1) + 16 * a (n - 4) - 16 * a (n - 5) := by
-  rcases (by omega : n = 9 ∨ n = 10 ∨ n = 11 ∨ n = 12 ∨ 13 ≤ n) with
-    h | h | h | h | h
-  · subst h
-    have e : (a 9 : ℤ) = a 8 + 16 * a 5 - 16 * a 4 := by
-      linarith [av4, av5, av8, av9]
-    exact e
-  · subst h
-    have e : (a 10 : ℤ) = a 9 + 16 * a 6 - 16 * a 5 := by
-      linarith [av5, av6, av9, av10]
-    exact e
-  · subst h
-    have e : (a 11 : ℤ) = a 10 + 16 * a 7 - 16 * a 6 := by
-      linarith [av6, av7, av10, av11]
-    exact e
-  · subst h
-    have e : (a 12 : ℤ) = a 11 + 16 * a 8 - 16 * a 7 := by
-      linarith [av7, av8, av11, av12]
-    exact e
-  · obtain ⟨u, rfl⟩ : ∃ u, n = u + 13 := ⟨n - 13, by omega⟩
-    rcases (by omega : u % 4 = 0 ∨ u % 4 = 1 ∨ u % 4 = 2 ∨ u % 4 = 3) with
-      hu | hu | hu | hu
-    · have A0 : (a (u + 13) : ℤ) = G (u + 14) - 2 ^ (u + 11) - 2 ^ 1 :=
-        aval1 (u + 10) (by omega) (by omega)
-      have A1 : (a (u + 12) : ℤ) = G (u + 13) - 2 ^ (u + 11) - 2 ^ 1 :=
-        aval0 (u + 9) (by omega) (by omega)
-      have A4 : (a (u + 9) : ℤ) = G (u + 10) - 2 ^ (u + 7) - 2 ^ 1 :=
-        aval1 (u + 6) (by omega) (by omega)
-      have A5 : (a (u + 8) : ℤ) = G (u + 9) - 2 ^ (u + 7) - 2 ^ 1 :=
-        aval0 (u + 5) (by omega) (by omega)
-      rw [show u + 13 - 1 = u + 12 by omega, show u + 13 - 4 = u + 9 by omega, show u + 13 - 5 = u + 8 by omega,
-        A0, A1, A4, A5]
-      linear_combination GC (u + 14) - 1 * GC (u + 13) - 16 * GC (u + 10) + 16 * GC (u + 9)
-    · have A0 : (a (u + 13) : ℤ) = G (u + 14) - 2 ^ (u + 12) - 2 ^ 1 :=
-        aval2 (u + 10) (by omega) (by omega)
-      have A1 : (a (u + 12) : ℤ) = G (u + 13) - 2 ^ (u + 10) - 2 ^ 1 :=
-        aval1 (u + 9) (by omega) (by omega)
-      have A4 : (a (u + 9) : ℤ) = G (u + 10) - 2 ^ (u + 8) - 2 ^ 1 :=
-        aval2 (u + 6) (by omega) (by omega)
-      have A5 : (a (u + 8) : ℤ) = G (u + 9) - 2 ^ (u + 6) - 2 ^ 1 :=
-        aval1 (u + 5) (by omega) (by omega)
-      rw [show u + 13 - 1 = u + 12 by omega, show u + 13 - 4 = u + 9 by omega, show u + 13 - 5 = u + 8 by omega,
-        A0, A1, A4, A5]
-      linear_combination GC (u + 14) - 1 * GC (u + 13) - 16 * GC (u + 10) + 16 * GC (u + 9)
-    · have A0 : (a (u + 13) : ℤ) = G (u + 14) - 2 ^ (u + 11) - 2 ^ (u + 10) - 2 ^ 1 :=
-        aval3 (u + 10) (by omega) (by omega)
-      have A1 : (a (u + 12) : ℤ) = G (u + 13) - 2 ^ (u + 11) - 2 ^ 1 :=
-        aval2 (u + 9) (by omega) (by omega)
-      have A4 : (a (u + 9) : ℤ) = G (u + 10) - 2 ^ (u + 7) - 2 ^ (u + 6) - 2 ^ 1 :=
-        aval3 (u + 6) (by omega) (by omega)
-      have A5 : (a (u + 8) : ℤ) = G (u + 9) - 2 ^ (u + 7) - 2 ^ 1 :=
-        aval2 (u + 5) (by omega) (by omega)
-      rw [show u + 13 - 1 = u + 12 by omega, show u + 13 - 4 = u + 9 by omega, show u + 13 - 5 = u + 8 by omega,
-        A0, A1, A4, A5]
-      linear_combination GC (u + 14) - 1 * GC (u + 13) - 16 * GC (u + 10) + 16 * GC (u + 9)
-    · have A0 : (a (u + 13) : ℤ) = G (u + 14) - 2 ^ (u + 12) - 2 ^ 1 :=
-        aval0 (u + 10) (by omega) (by omega)
-      have A1 : (a (u + 12) : ℤ) = G (u + 13) - 2 ^ (u + 10) - 2 ^ (u + 9) - 2 ^ 1 :=
-        aval3 (u + 9) (by omega) (by omega)
-      have A4 : (a (u + 9) : ℤ) = G (u + 10) - 2 ^ (u + 8) - 2 ^ 1 :=
-        aval0 (u + 6) (by omega) (by omega)
-      have A5 : (a (u + 8) : ℤ) = G (u + 9) - 2 ^ (u + 6) - 2 ^ (u + 5) - 2 ^ 1 :=
-        aval3 (u + 5) (by omega) (by omega)
-      rw [show u + 13 - 1 = u + 12 by omega, show u + 13 - 4 = u + 9 by omega, show u + 13 - 5 = u + 8 by omega,
-        A0, A1, A4, A5]
-      linear_combination GC (u + 14) - 1 * GC (u + 13) - 16 * GC (u + 10) + 16 * GC (u + 9)
-
-def CF (n : ℕ) : Prop :=
-    (a n : ℤ) - (if 1 ≤ n then (a (n - 1) : ℤ) else 0) - 16 * (if 4 ≤ n then (a (n - 4) : ℤ) else 0) + 16 * (if 5 ≤ n then (a (n - 5) : ℤ) else 0)
-      = (if n = 0 then 1 else 0) + 2 * (if n = 1 then 1 else 0) + 2 * (if n = 2 then 1 else 0) + 8 * (if n = 3 then 1 else 0) - 8 * (if n = 4 then 1 else 0) + 8 * (if n = 6 then 1 else 0) - 16 * (if n = 7 then 1 else 0) + 48 * (if n = 8 then 1 else 0)
-
-theorem gf_lemma (h : ∀ n : ℕ, CF n) :
-    PowerSeries.mk (fun n => (a n : ℤ)) * ((1 - X) * (1 - 2 * X) * (1 + 2 * X) * (1 + 4 * X ^ 2)) =
-      (1 + 2 * X ^ 2) * (1 + 2 * X + 4 * X ^ 3 - 8 * X ^ 4 - 8 * X ^ 5 + 24 * X ^ 6) := by
-  have e1 : PowerSeries.mk (fun n => (a n : ℤ)) * ((1 - X) * (1 - 2 * X) * (1 + 2 * X) * (1 + 4 * X ^ 2))
-      = PowerSeries.mk (fun n => (a n : ℤ)) - PowerSeries.mk (fun n => (a n : ℤ)) * X ^ 1 - (16 : ℕ) • (PowerSeries.mk (fun n => (a n : ℤ)) * X ^ 4) + (16 : ℕ) • (PowerSeries.mk (fun n => (a n : ℤ)) * X ^ 5) := by
-    simp only [nsmul_eq_mul, Nat.cast_ofNat]
-    ring
-  have e2 : ((1 + 2 * X ^ 2) * (1 + 2 * X + 4 * X ^ 3 - 8 * X ^ 4 - 8 * X ^ 5 + 24 * X ^ 6) : ℤ⟦X⟧)
-      = 1 + (2 : ℕ) • X + (2 : ℕ) • X ^ 2 + (8 : ℕ) • X ^ 3 - (8 : ℕ) • X ^ 4 + (8 : ℕ) • X ^ 6 - (16 : ℕ) • X ^ 7 + (48 : ℕ) • X ^ 8 := by
-    simp only [nsmul_eq_mul, Nat.cast_ofNat]
-    ring
-  rw [e1, e2]
-  ext n
-  have hn := h n
-  unfold CF at hn
-  simp only [map_add, map_sub, map_nsmul]
-  simp only [coeff_mul_X_pow', coeff_mk, coeff_one, coeff_X, coeff_X_pow, nsmul_eq_mul,
-    Nat.cast_ofNat]
-  linarith [hn]
-
-theorem cf0 : CF 0 := by
-  unfold CF
-  norm_num [av0]
-
-theorem cf1 : CF 1 := by
-  unfold CF
-  norm_num [av0, av1]
-
-theorem cf2 : CF 2 := by
-  unfold CF
-  norm_num [av1, av2]
-
-theorem cf3 : CF 3 := by
-  unfold CF
-  norm_num [av2, av3]
-
-theorem cf4 : CF 4 := by
-  unfold CF
-  norm_num [av0, av3, av4]
-
-theorem cf5 : CF 5 := by
-  unfold CF
-  norm_num [av0, av1, av4, av5]
-
-theorem cf6 : CF 6 := by
-  unfold CF
-  norm_num [av1, av2, av5, av6]
-
-theorem cf7 : CF 7 := by
-  unfold CF
-  norm_num [av2, av3, av6, av7]
-
-theorem cf8 : CF 8 := by
-  unfold CF
-  norm_num [av3, av4, av7, av8]
-
-theorem cf_ge (n : ℕ) (hn : 9 ≤ n) : CF n := by
-  unfold CF
-  have h := recN n (by omega)
-  rw [if_pos (show 1 ≤ n by omega), if_pos (show 4 ≤ n by omega), if_pos (show 5 ≤ n by omega),
-    if_neg (show ¬ n = 0 by omega), if_neg (show ¬ n = 1 by omega), if_neg (show ¬ n = 2 by omega), if_neg (show ¬ n = 3 by omega), if_neg (show ¬ n = 4 by omega), if_neg (show ¬ n = 6 by omega), if_neg (show ¬ n = 7 by omega), if_neg (show ¬ n = 8 by omega)]
-  linarith
-
-theorem cf_all (n : ℕ) : CF n := by
-  rcases (by omega : n = 0 ∨ n = 1 ∨ n = 2 ∨ n = 3 ∨ n = 4 ∨ n = 5 ∨ n = 6 ∨ n = 7 ∨ n = 8 ∨ 9 ≤ n)
-    with h | h | h | h | h | h | h | h | h | h
-  · subst h
-    exact cf0
-  · subst h
-    exact cf1
-  · subst h
-    exact cf2
-  · subst h
-    exact cf3
-  · subst h
-    exact cf4
-  · subst h
-    exact cf5
-  · subst h
-    exact cf6
-  · subst h
-    exact cf7
-  · subst h
-    exact cf8
-  · exact cf_ge n h
-
-theorem main' : 
-    PowerSeries.mk (fun n => (a n : ℤ)) *
-      ((1 - X) * (1 - 2 * X) * (1 + 2 * X) * (1 + 4 * X ^ 2)) =
-      (1 + 2 * X ^ 2) * (1 + 2 * X + 4 * X ^ 3 - 8 * X ^ 4 - 8 * X ^ 5 + 24 * X ^ 6) ∧
-    (∀ n : ℕ, 8 < n → (a n : ℤ) = a (n - 1) + 16 * a (n - 4) - 16 * a (n - 5))
-    := by
-  exact ⟨gf_lemma cf_all, fun n hn => recN n hn⟩
-
-end OMA.OEISA283752C2
+private lemma rec_holds (n : ℕ) (hn : 8 < n) :
+    (a n : ℤ) = a (n - 1) + 16 * a (n - 4) - 16 * a (n - 5) := by
+  rcases a_le8_vals with ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8⟩
+  by_cases h14 : n ≤ 13
+  · interval_cases n
+    · rw [a_ge9_formula 9 (by omega), h8, h5, h4]
+      norm_num [Finset.sum_Ico_succ_top]
+    · rw [a_ge9_formula 10 (by omega), a_ge9_formula 9 (by omega), h6, h5]
+      norm_num [Finset.sum_Ico_succ_top]
+    · rw [a_ge9_formula 11 (by omega), a_ge9_formula 10 (by omega), h7, h6]
+      norm_num [Finset.sum_Ico_succ_top]
+    · rw [a_ge9_formula 12 (by omega), a_ge9_formula 11 (by omega), h8, h7]
+      norm_num [Finset.sum_Ico_succ_top]
+    · rw [a_ge9_formula 13 (by omega), a_ge9_formula 12 (by omega), a_ge9_formula 9 (by omega), h8]
+      norm_num [Finset.sum_Ico_succ_top]
+  · have hge14 : 14 ≤ n := by omega
+    have h1 := a_diff_ge10 n (by omega)
+    have h2 := a_diff_ge10 (n - 4) (by omega)
+    have hm4 : (n - 4) % 4 = n % 4 := by omega
+    have hn45 : n - 4 - 1 = n - 5 := by omega
+    have hp : (2 : ℤ) ^ (n - 4) = 16 * (2 : ℤ) ^ (n - 4 - 4) := by
+      rw [show (16 : ℤ) = 2 ^ 4 by norm_num, ← pow_add]
+      congr 1; omega
+    rw [hn45, hm4] at h2
+    rw [hp] at h1
+    linarith [h1, h2]
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a283752_c2.main := by
-  exact OMA.OEISA283752C2.main'
+  refine ⟨?_, rec_holds⟩
+  open PowerSeries in
+  have hden : ((1 - X) * (1 - 2 * X) * (1 + 2 * X) * (1 + 4 * X ^ 2) : PowerSeries ℤ) =
+      1 - X - 16 * X ^ 4 + 16 * X ^ 5 := by ring
+  rw [hden]
+  ext n
+  have hmul : ∀ c : ℤ, ∀ k : ℕ,
+      coeff n (PowerSeries.mk (fun m => (a m : ℤ)) * (C c * X ^ k)) =
+        if k ≤ n then c * (a (n - k) : ℤ) else 0 := by
+    intro c k
+    rw [mul_comm, mul_assoc, PowerSeries.coeff_C_mul]
+    by_cases hkn : k ≤ n
+    · rw [if_pos hkn]
+      have hnk : n = (n - k) + k := by omega
+      conv_lhs => rw [hnk]
+      rw [PowerSeries.coeff_X_pow_mul, PowerSeries.coeff_mk]
+    · rw [if_neg hkn, mul_eq_zero]
+      right
+      rw [PowerSeries.coeff_mul]
+      refine Finset.sum_eq_zero fun x hx => ?_
+      have hsum : x.1 + x.2 = n := by simpa using hx
+      simp [PowerSeries.coeff_X_pow, show x.1 ≠ k by omega]
+  have hlhs : coeff n (PowerSeries.mk (fun m => (a m : ℤ)) *
+      (1 - X - 16 * X ^ 4 + 16 * X ^ 5)) =
+      (a n : ℤ) - (if 1 ≤ n then (a (n - 1) : ℤ) else 0) -
+      (if 4 ≤ n then 16 * (a (n - 4) : ℤ) else 0) +
+      (if 5 ≤ n then 16 * (a (n - 5) : ℤ) else 0) := by
+    have hsplit : (1 - X - 16 * X ^ 4 + 16 * X ^ 5 : PowerSeries ℤ) =
+        C 1 * X ^ 0 + C (-1) * X ^ 1 + C (-16) * X ^ 4 + C 16 * X ^ 5 := by
+      simp [map_neg]; ring
+    rw [hsplit, mul_add, mul_add, mul_add]
+    simp only [map_add, hmul, Nat.zero_le, ↓reduceIte, Nat.sub_zero, one_mul]
+    split_ifs <;> ring
+  rw [hlhs]
+  have hrhs_eq : ((1 + 2 * X ^ 2) * (1 + 2 * X + 4 * X ^ 3 - 8 * X ^ 4 - 8 * X ^ 5 + 24 * X ^ 6) :
+      PowerSeries ℤ) =
+      C 1 + C 2 * X ^ 1 + C 2 * X ^ 2 + C 8 * X ^ 3 + C (-8) * X ^ 4 +
+      C 0 * X ^ 5 + C 8 * X ^ 6 + C (-16) * X ^ 7 + C 48 * X ^ 8 := by
+    simp [map_neg, map_zero]; ring
+  rw [hrhs_eq]
+  simp only [map_add, PowerSeries.coeff_C, PowerSeries.coeff_C_mul_X_pow]
+  by_cases hn9 : 9 ≤ n
+  · have h1 : 1 ≤ n := by omega
+    have h4 : 4 ≤ n := by omega
+    have h5 : 5 ≤ n := by omega
+    simp only [h1, h4, h5, ↓reduceIte]
+    have hr := rec_holds n (by omega)
+    have hn0 : n ≠ 0 := by omega
+    have hn1 : n ≠ 1 := by omega
+    have hn2 : n ≠ 2 := by omega
+    have hn3 : n ≠ 3 := by omega
+    have hn4 : n ≠ 4 := by omega
+    have hn5 : n ≠ 5 := by omega
+    have hn6 : n ≠ 6 := by omega
+    have hn7 : n ≠ 7 := by omega
+    have hn8 : n ≠ 8 := by omega
+    simp [hn0, hn1, hn2, hn3, hn4, hn5, hn6, hn7, hn8]
+    linarith
+  · rcases a_le8_vals with ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8⟩
+    interval_cases n <;> simp [h0, h1, h2, h3, h4, h5, h6, h7, h8]
