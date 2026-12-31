@@ -1,12 +1,16 @@
 # Parity-preserving 321-avoiding permutations
 
-Research note for [MO 424040](https://mathoverflow.net/questions/424040/321-avoiding-and-parity-alternating-permutations). This is an all-size counting argument and an exponential bound, not an all-size Lean formalization, a priority claim, or a determination of the exact growth rate.
+Research note for [MO 424040](https://mathoverflow.net/questions/424040/321-avoiding-and-parity-alternating-permutations). The personal research notes here concern bounds on the exponential growth rate. The exact rate and generating function are left open.
 
 Let a(n) count these permutations of [n], with a(0)=1. The growth constant L exists and satisfies
 
-**2.154948 < L ≤ (3+√5)/2 = 2.618033988… .**
+**2.251893 ≤ L ≤ 2.3832.**
 
-The integer certificate uses counts through n=50. The included C++ counter independently reproduced all 51 entries in [OEIS A354208](https://oeis.org/A354208); data through 50 are also [tabulated by Peter J. Taylor](https://oeis.org/A354208/b354208.txt). The [original discussion](https://mathoverflow.net/questions/424040/321-avoiding-and-parity-alternating-permutations) contains earlier search/bitmask enumeration, and [Oberwolfach Problem 3](https://publications.mfo.de/bitstream/handle/mfo/4019/OWR_2022_57.pdf#page=82) asks about growth and algebraicity.
+[New proof and verification notes](BOUNDS.md) · [Lean 4.19.0](QueueBounds.lean) · [Independent Python audit](audit_bounds.py)
+
+The lower bound uses a finite vector of return counts. The upper bound weights both ends of each queue and counts equal adjacent bits. Lean proves the resulting inequalities for every path length in the unbounded queue model. The bijection below and the limit argument are given in prose. The original estimates **2.154948 < L ≤ (3+√5)/2** are retained below for comparison.
+
+The original lower certificate uses counts through n=50. The included C++ counter independently reproduced all 51 entries in [OEIS A354208](https://oeis.org/A354208); data through 50 are also [tabulated by Peter J. Taylor](https://oeis.org/A354208/b354208.txt). The [original discussion](https://mathoverflow.net/questions/424040/321-avoiding-and-parity-alternating-permutations) contains earlier search/bitmask enumeration, and [Oberwolfach Problem 3](https://publications.mfo.de/bitstream/handle/mfo/4019/OWR_2022_57.pdf#page=82) asks about growth and algebraicity.
 
 ## Two FIFO queues: why the correspondence works
 
@@ -16,7 +20,7 @@ Scan position and value t simultaneously. Queue U holds first-class positions al
 
 When nonempty, the four possible moves are: push on both; swap the head for a new tail in U; do the same in V; or pop both. A move that pops requires the matching head(s). When empty there are two moves: push on both or match t to itself. Each accepted move sequence starts and ends empty and determines a unique permutation; the class of each position and value gives the inverse history.
 
-## Upper bound from the two heads
+## Earlier upper bound from the two heads
 
 Write φ=(1+√5)/2. For the state just before the next index, use weight 1 if empty and φ^m if nonempty, where m of the two heads match the next parity. The parity flips after a step, so an unchanged head changes its match status. Bounding the sum of successor weights gives:
 
@@ -29,11 +33,11 @@ Write φ=(1+√5)/2. For the state just before the next index, use weight 1 if e
 
 In the last row, the push forms no matches, either one-head swap produces at most one match, and the two-head pop has weight at most φ². The second-last row has only one possible swap. Since φ²=1+φ, every sum is at most φ² times the current weight. Starting at weight 1 gives total path weight at most φ^(2n). Every returning path weighs 1, so a(n)≤φ^(2n).
 
-## Strict lower bound from a finite subclass
+## Earlier strict lower bound from a finite subclass
 
 Direct sum preserves both conditions, so a(n+m)≥a(n)a(m); with the above finite upper bound, Fekete's lemma gives L=lim a(n)^(1/n). A permutation has a unique decomposition into nonempty direct-sum indecomposable blocks. If b(j) counts such blocks, then b(n)=a(n)−Σ_(1≤j<n) b(j)a(n−j). The subclass using blocks of size at most 50 has generating series Σ_(k≥0) B(z)^k for B(z)=Σ_(j=1..50) b(j)z^j. The exact integer test in certificate.py gives B(1000000/2154948)>1. Thus the root of B(z)=1 is smaller than that rational value. The subclass series diverges at the root, so L>2.154948.
 
-## Reproduce
+## Reproduce the earlier estimates
 
 ```sh
 g++ -O3 -std=c++17 count.cpp -o count
