@@ -1,0 +1,27 @@
+Lean 4.19.0 (6caaee842e94), Python 3 and GCC 14.2.0
+Commands in SHARP.md
+
+'OffsetBounds.upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+n 321 opposite-parity-321 123
+0 1 1 1
+1 1 0 1
+2 1 1 1
+3 1 0 1
+4 2 3 3
+5 3 0 3
+6 6 10 10
+7 11 0 11
+8 22 37 37
+9 44 0 44
+10 89 146 146
+11 185 0 185
+offset 0 largest rounded budget 2382975770
+offset 1 largest rounded budget 2382975770
+cutoff 30, unscaled root 41997885937776430660407835067078358275226318948103795174112976472169526590445349248069891061862
+
+offset 0, cutoff 38, vertices 3375646
+steps 740, positive 3375646, floor of scaled minimum 2304746
+verified power 1: 2304746/1000000
+offset 1, cutoff 36, vertices 2844630
+steps 640, positive 1478763, floor of scaled minimum 5269552
+verified power 2: 5269552/1000000

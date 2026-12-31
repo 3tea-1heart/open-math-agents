@@ -1,12 +1,30 @@
-# Parity-preserving 321-avoiding permutations
+# Parity-preserving 321- and 123-avoiding permutations
 
-Research note for [MO 424040](https://mathoverflow.net/questions/424040/321-avoiding-and-parity-alternating-permutations). The personal research notes here concern bounds on the exponential growth rate. The exact rate and generating function are left open.
+Research notes for [MO 424040](https://mathoverflow.net/questions/424040/321-avoiding-and-parity-alternating-permutations).
+For parity-preserving 321-avoiders the growth constant satisfies
 
-Let a(n) count these permutations of [n], with a(0)=1. The growth constant L exists and satisfies
+**2.304746 ≤ L ≤ λ**, where **λ = 2.382975767906…** solves **λ³ = 4λ + 4**.
+
+[Derivation and reproduction](SHARP.md) · [Lean upper certificate](OffsetBounds.lean) · [C++ lower certificates](compressed_lower.cpp) · [Independent checks](audit_offsets.py) · [Run output](verification.txt)
+
+The cubic describes the optimal one-step bound within a particular family of
+FIFO weights over all equal-length queues. The value of L is still open here.
+The same upper bound holds for 123-avoiders. Their even-length growth rate
+is at least √5.269552, and their odd-length growth rate is L.
+
+Lean checks the slightly relaxed upper bound **2.38297578** for both
+queue models. The exact optimization and the permutation correspondence are
+written arguments. The integer lower checks use the compressed walk of
+[mafei-12](https://github.com/mafei-12/parity-pattern-avoidance/tree/f83df8f57b35e02d3e925263c94162c4fdacbfbb),
+with a larger cutoff and rescaled witnesses.
+
+## Earlier FIFO bounds
+
+Let a(n) count the parity-preserving 321-avoiders of [n], with a(0)=1. The growth constant L exists and satisfies
 
 **2.251893 ≤ L ≤ 2.3832.**
 
-[New proof and verification notes](BOUNDS.md) · [Lean 4.19.0](QueueBounds.lean) · [Independent Python audit](audit_bounds.py)
+[Earlier proof and verification notes](BOUNDS.md) · [Lean 4.19.0](QueueBounds.lean) · [Independent Python audit](audit_bounds.py)
 
 The lower bound uses a finite vector of return counts. The upper bound weights both ends of each queue and counts equal adjacent bits. Lean proves the resulting inequalities for every path length in the unbounded queue model. The bijection below and the limit argument are given in prose. The original estimates **2.154948 < L ≤ (3+√5)/2** are retained below for comparison.
 
