@@ -1,388 +1,188 @@
 import OMAStatements.S_mo_195056_c2
-import Mathlib
-
-namespace OMA.P_mo_195056_c2
 
 open OMA.S_mo_195056_c2
+open scoped BigOperators
 
-private def e0 (q : ℕ) : ↑(stdSimplex ℝ (Fin (q + 1))) :=
-  ⟨fun j => if j.val = 0 then (1 : ℝ) else 0,
-   ⟨fun j => by dsimp only; split_ifs <;> norm_num,
-    by rw [Finset.sum_eq_single (0 : Fin (q + 1))] <;> simp⟩⟩
+private theorem coords {a b : ℕ} (f : Fin (a+1) → Fin (b+1))
+    (x : stdSimplex ℝ (Fin (a+1))) (j : Fin (b+1)) :
+    (faceMap f x).val j = ∑ i, if f i = j then x.val i else 0 := by
+  classical
+  change FunOnFinite.linearMap ℝ ℝ f x.val j = _
+  rw [FunOnFinite.linearMap_apply_apply, Finset.sum_filter]
 
-private def e1 : ↑(stdSimplex ℝ (Fin 2)) :=
-  ⟨fun i : Fin 2 => if i = 1 then (1 : ℝ) else 0,
-   ⟨fun i => by fin_cases i <;> norm_num, by simp [Fin.sum_univ_two]⟩⟩
-
-private def tailSum {q : ℕ} (t : Fin (1 + q + 1) → ℝ) : ℝ :=
-  ∑ j : Fin (q + 1), if j.val = 0 then 0 else t ⟨1 + j.val, by omega⟩
-
-private lemma tailSum_nonneg {q : ℕ} {t : ↑(stdSimplex ℝ (Fin (1 + q + 1)))} :
-    0 ≤ tailSum t.1 :=
-  Finset.sum_nonneg fun j _ => by split_ifs <;> [exact le_rfl; exact t.2.1 _]
-
-private lemma sum_eq_head_add_tail {q : ℕ} (t : Fin (1 + q + 1) → ℝ) :
-    ∑ i : Fin (1 + q + 1), t i = t ⟨0, by omega⟩ + t ⟨1, by omega⟩ + tailSum t := by
-  have hconv : ∑ i : Fin (1 + q + 1), t i = ∑ i : Fin (q + 2), t ⟨i.val, by omega⟩ :=
-    Fintype.sum_equiv (finCongr (by omega)) _ _ fun _ => rfl
-  have htail : ∑ k : Fin q, t ⟨k.val + 2, by omega⟩ = tailSum t := by
-    dsimp only [tailSum]
-    rw [Fin.sum_univ_succ]
-    simp only [Fin.val_zero, ↓reduceIte, zero_add]
-    refine Finset.sum_congr rfl fun k _ => ?_
-    simp only [Fin.val_succ, Nat.add_eq_zero_iff, one_ne_zero, and_false, ↓reduceIte]
-    exact congrArg t (Fin.ext (by dsimp; omega))
-  rw [hconv, Fin.sum_univ_succ, Fin.sum_univ_succ]
-  have h0 : t ⟨(0 : Fin (q + 2)).val, by omega⟩ = t ⟨0, by omega⟩ := rfl
-  have h1 : t ⟨(0 : Fin (q + 1)).succ.val, by omega⟩ = t ⟨1, by omega⟩ := rfl
-  have h2 : ∑ i : Fin q, t ⟨i.succ.succ.val, by omega⟩ = ∑ k : Fin q, t ⟨k.val + 2, by omega⟩ :=
-    Finset.sum_congr rfl fun k _ => rfl
-  rw [h0, h1, h2, htail]
-  ring
-
-private lemma tailSum_le_one {q : ℕ} (t : ↑(stdSimplex ℝ (Fin (1 + q + 1)))) :
-    tailSum t.1 ≤ 1 := by
-  have hsum := sum_eq_head_add_tail t.1
-  rw [t.2.2] at hsum
-  have h0 : 0 ≤ t.1 ⟨0, by omega⟩ := t.2.1 ⟨0, by omega⟩
-  have h1 : 0 ≤ t.1 ⟨1, by omega⟩ := t.2.1 ⟨1, by omega⟩
-  linarith
-
-private lemma tailSum_continuous (q : ℕ) :
-    Continuous (fun t : ↑(stdSimplex ℝ (Fin (1 + q + 1))) => tailSum t.1) := by
-  refine continuous_finsetSum _ fun j _ => ?_
-  split_ifs
-  · exact continuous_const
-  · exact (continuous_apply _).comp continuous_subtype_val
-
-private lemma clamp01_mem (r : ℝ) :
-    (fun i : Fin 2 => if i = 0 then max 0 (min 1 r) else 1 - max 0 (min 1 r)) ∈
-      stdSimplex ℝ (Fin 2) := by
-  refine ⟨fun i => ?_, by simp [Fin.sum_univ_two]⟩
-  fin_cases i
+private theorem coords_on {a b : ℕ} {f : Fin (a+1) → Fin (b+1)}
+    (hf : Function.Injective f) (x : stdSimplex ℝ (Fin (a+1))) (i : Fin (a+1)) :
+    (faceMap f x).val (f i) = x.val i := by
+  classical
+  rw [coords, Finset.sum_eq_single i]
   · simp
-  · simp only [Fin.mk_one, one_ne_zero, ↓reduceIte, sub_nonneg]
-    exact max_le (by norm_num) (min_le_left 1 r)
+  · intro j _ hj
+    exact if_neg (fun e => hj (hf e))
+  · simp
 
-private noncomputable def leftMap (q : ℕ) (t : ↑(stdSimplex ℝ (Fin (1 + q + 1)))) :
-    ↑(stdSimplex ℝ (Fin 2)) :=
-  let r := t.1 0 - tailSum t.1
-  ⟨fun i : Fin 2 => if i = 0 then max 0 (min 1 r) else 1 - max 0 (min 1 r), clamp01_mem r⟩
-
-private lemma leftMap_continuous (q : ℕ) : Continuous (leftMap q) := by
-  refine Continuous.subtype_mk (continuous_pi fun i => ?_) _
-  have hr : Continuous (fun t : ↑(stdSimplex ℝ (Fin (1 + q + 1))) => t.1 0 - tailSum t.1) :=
-    ((continuous_apply 0).comp continuous_subtype_val).sub (tailSum_continuous q)
-  have hc : Continuous (fun t : ↑(stdSimplex ℝ (Fin (1 + q + 1))) =>
-      max 0 (min 1 (t.1 0 - tailSum t.1))) :=
-    continuous_const.max (continuous_const.min hr)
-  fin_cases i
-  · exact hc
-  · exact continuous_const.sub hc
-
-private noncomputable def rightCoord (q : ℕ) (t : ↑(stdSimplex ℝ (Fin (1 + q + 1))))
-    (j : Fin (q + 1)) : ℝ :=
-  if j.val = 0 then
-    1 - ∑ k : Fin (q + 1), if k.val = 0 then 0 else
-      if tailSum t.1 = 0 then 0
-      else (max 0 (tailSum t.1 - t.1 0) / tailSum t.1) * t.1 ⟨1 + k.val, by omega⟩
-  else
-    if tailSum t.1 = 0 then 0
-    else (max 0 (tailSum t.1 - t.1 0) / tailSum t.1) * t.1 ⟨1 + j.val, by omega⟩
-
-private lemma rightCoord_mem (q : ℕ) (t : ↑(stdSimplex ℝ (Fin (1 + q + 1)))) :
-    rightCoord q t ∈ stdSimplex ℝ (Fin (q + 1)) := by
-  have hw_nn : 0 ≤ tailSum t.1 := tailSum_nonneg
-  have hu_nn : 0 ≤ t.1 0 := t.2.1 0
-  have hfac_nn : 0 ≤ (if tailSum t.1 = 0 then (0 : ℝ)
-      else max 0 (tailSum t.1 - t.1 0) / tailSum t.1) := by
-    split_ifs
-    · exact le_rfl
-    · exact div_nonneg (le_max_left _ _) hw_nn
-  have hfac_le1 : (if tailSum t.1 = 0 then (0 : ℝ)
-      else max 0 (tailSum t.1 - t.1 0) / tailSum t.1) ≤ 1 := by
-    split_ifs with hw0
-    · norm_num
-    · have hw_pos : 0 < tailSum t.1 := lt_of_le_of_ne hw_nn (Ne.symm hw0)
-      rw [div_le_one hw_pos]
-      exact max_le hw_nn (by linarith)
-  refine ⟨fun j => ?_, ?_⟩
-  · dsimp only [rightCoord]
-    split_ifs with hj0 hw0
-    · simp
-    · rw [sub_nonneg]
-      calc ∑ k : Fin (q + 1), (if k.val = 0 then (0 : ℝ) else
-              max 0 (tailSum t.1 - t.1 0) / tailSum t.1 * t.1 ⟨1 + k.val, by omega⟩)
-          ≤ ∑ k : Fin (q + 1), (if k.val = 0 then (0 : ℝ) else t.1 ⟨1 + k.val, by omega⟩) := by
-            refine Finset.sum_le_sum fun k _ => ?_
-            split_ifs with hk0
-            · exact le_rfl
-            · exact mul_le_of_le_one_left (t.2.1 _) (by
-                have hw_pos : 0 < tailSum t.1 := lt_of_le_of_ne hw_nn (Ne.symm hw0)
-                rw [div_le_one hw_pos]; exact max_le hw_nn (by linarith))
-        _ = tailSum t.1 := rfl
-        _ ≤ 1 := tailSum_le_one t
-    · exact le_rfl
-    · exact mul_nonneg (div_nonneg (le_max_left _ _) hw_nn) (t.2.1 _)
-  · rw [Fin.sum_univ_succ]
-    dsimp only [rightCoord]
-    simp only [Fin.val_zero, ↓reduceIte, Fin.val_succ, Nat.add_eq_zero_iff, one_ne_zero, and_false]
-    rw [Fin.sum_univ_succ]
-    simp only [Fin.val_zero, ↓reduceIte, zero_add, Fin.val_succ, Nat.add_eq_zero_iff, one_ne_zero, and_false]
-    ring
-
-private noncomputable def rightMap (q : ℕ) (t : ↑(stdSimplex ℝ (Fin (1 + q + 1)))) :
-    ↑(stdSimplex ℝ (Fin (q + 1))) :=
-  ⟨rightCoord q t, rightCoord_mem q t⟩
-
-private lemma rightMap_continuous (q : ℕ) : Continuous (rightMap q) := by
-  have hcomp_tail : ∀ k : Fin (q + 1), k.val ≠ 0 →
-      Continuous (fun t : ↑(stdSimplex ℝ (Fin (1 + q + 1))) =>
-        if tailSum t.1 = 0 then (0 : ℝ)
-        else (max 0 (tailSum t.1 - t.1 0) / tailSum t.1) * t.1 ⟨1 + k.val, by omega⟩) := by
-    intro k hk
-    rw [continuous_iff_continuousAt]
-    intro t
-    by_cases hwt : tailSum t.1 = 0
-    · have htk : t.1 ⟨1 + k.val, by omega⟩ = 0 := by
-        have hle : t.1 ⟨1 + k.val, by omega⟩ ≤ tailSum t.1 := by
-          have := Finset.single_le_sum
-            (f := fun j : Fin (q + 1) => if j.val = 0 then (0 : ℝ) else t.1 ⟨1 + j.val, by omega⟩)
-            (fun j _ => by split_ifs <;> [exact le_rfl; exact t.2.1 _])
-            (Finset.mem_univ k)
-          simpa [tailSum, hk] using this
-        linarith [t.2.1 ⟨1 + k.val, by omega⟩]
-      have hval : (if tailSum t.1 = 0 then (0 : ℝ)
-          else (max 0 (tailSum t.1 - t.1 0) / tailSum t.1) * t.1 ⟨1 + k.val, by omega⟩) = 0 := by
-        rw [if_pos hwt]
-      rw [ContinuousAt, hval]
-      refine squeeze_zero (g := fun s : ↑(stdSimplex ℝ (Fin (1 + q + 1))) => s.1 ⟨1 + k.val, by omega⟩)
-        (fun s => ?_) (fun s => ?_) ?_
-      · split_ifs
-        · exact le_rfl
-        · exact mul_nonneg (div_nonneg (le_max_left _ _) tailSum_nonneg) (s.2.1 _)
-      · by_cases hs : tailSum s.1 = 0
-        · rw [if_pos hs]; exact s.2.1 _
-        · rw [if_neg hs]
-          have hw_pos : 0 < tailSum s.1 := lt_of_le_of_ne tailSum_nonneg (Ne.symm hs)
-          exact mul_le_of_le_one_left (s.2.1 _) (by
-            rw [div_le_one hw_pos]; exact max_le tailSum_nonneg (by linarith [s.2.1 0]))
-      · have hc : ContinuousAt (fun s : ↑(stdSimplex ℝ (Fin (1 + q + 1))) =>
-            s.1 ⟨1 + k.val, by omega⟩) t :=
-          ((continuous_apply _).comp continuous_subtype_val).continuousAt
-        simpa [htk] using hc.tendsto
-    · have hcont : ContinuousAt (fun s : ↑(stdSimplex ℝ (Fin (1 + q + 1))) =>
-          (max 0 (tailSum s.1 - s.1 0) / tailSum s.1) * s.1 ⟨1 + k.val, by omega⟩) t := by
-        refine ContinuousAt.mul ?_ ((continuous_apply _).comp continuous_subtype_val).continuousAt
-        refine ContinuousAt.div ?_ (tailSum_continuous q).continuousAt hwt
-        exact continuousAt_const.max
-          ((tailSum_continuous q).continuousAt.sub ((continuous_apply 0).comp continuous_subtype_val).continuousAt)
-      have hev : (fun s : ↑(stdSimplex ℝ (Fin (1 + q + 1))) =>
-          if tailSum s.1 = 0 then (0 : ℝ)
-          else (max 0 (tailSum s.1 - s.1 0) / tailSum s.1) * s.1 ⟨1 + k.val, by omega⟩) =ᶠ[nhds t]
-          (fun s => (max 0 (tailSum s.1 - s.1 0) / tailSum s.1) * s.1 ⟨1 + k.val, by omega⟩) := by
-        have hopen : IsOpen {s : ↑(stdSimplex ℝ (Fin (1 + q + 1))) | tailSum s.1 ≠ 0} :=
-          isOpen_ne.preimage (tailSum_continuous q)
-        filter_upwards [hopen.mem_nhds hwt] with s hs
-        exact if_neg hs
-      exact hcont.congr hev.symm
-  refine Continuous.subtype_mk (continuous_pi fun j => ?_) _
-  dsimp only [rightCoord]
-  split_ifs with hj0
-  · refine continuous_const.sub (continuous_finsetSum _ fun k _ => ?_)
-    split_ifs with hk0
-    · exact continuous_const
-    · exact hcomp_tail k hk0
-  · exact hcomp_tail j hj0
-
-private noncomputable def glue {X : Type*} [TopologicalSpace X] {q : ℕ}
-    (γ : Simplex X 1) (σ : Simplex X q) (hgl : γ e1 = σ (e0 q)) :
-    Simplex X (1 + q) :=
-  ⟨fun t => if tailSum t.1 ≤ t.1 0 then γ (leftMap q t) else σ (rightMap q t), by
-    classical
-    refine Continuous.if_le (γ.continuous.comp (leftMap_continuous q))
-      (σ.continuous.comp (rightMap_continuous q))
-      (tailSum_continuous q) ((continuous_apply 0).comp continuous_subtype_val) ?_
-    intro t ht
-    have hL : leftMap q t = e1 := by
-      apply Subtype.ext; funext i
-      fin_cases i
-      · simp [leftMap, e1, ht]
-      · simp [leftMap, e1, ht]
-    have hR : rightMap q t = e0 q := by
-      apply Subtype.ext; funext j
-      dsimp only [rightMap, rightCoord, e0]
-      by_cases hj0 : j.val = 0
-      · rw [if_pos hj0, if_pos hj0]
-        have hs : ∑ k : Fin (q + 1), (if k.val = 0 then (0 : ℝ) else
-            if tailSum t.1 = 0 then 0
-            else max 0 (tailSum t.1 - t.1 0) / tailSum t.1 * t.1 ⟨1 + k.val, by omega⟩) = 0 :=
-          Finset.sum_eq_zero fun k _ => by split_ifs <;> simp [ht]
-        rw [hs, sub_zero]
-      · rw [if_neg hj0, if_neg hj0]
-        split_ifs <;> simp [ht]
-    rw [hL, hR, hgl]⟩
-
-private lemma glue_front {X : Type*} [TopologicalSpace X] {q : ℕ}
-    (γ : Simplex X 1) (σ : Simplex X q) (hgl : γ e1 = σ (e0 q)) :
-    (glue γ σ hgl).comp (faceMap (front 1 q)) = γ := by
-  ext s
-  change (if tailSum (stdSimplex.map (front 1 q) s).1 ≤ (stdSimplex.map (front 1 q) s).1 0
-      then γ (leftMap q (stdSimplex.map (front 1 q) s))
-      else σ (rightMap q (stdSimplex.map (front 1 q) s))) = γ s
-  have hval : ∀ k : Fin (1 + q + 1),
-      (stdSimplex.map (front 1 q) s).1 k =
-        if k.val = 0 then s.1 0 else if k.val = 1 then s.1 1 else 0 := by
-    intro k
-    change (FunOnFinite.linearMap ℝ ℝ (front 1 q) s.1) k = _
-    rw [FunOnFinite.linearMap_apply_apply, Finset.sum_filter, Fin.sum_univ_two]
-    have h0 : (front 1 q 0 = k) ↔ k.val = 0 := by
-      constructor
-      · intro h; rw [← h]; rfl
-      · intro h; ext; exact h.symm
-    have h1 : (front 1 q 1 = k) ↔ k.val = 1 := by
-      constructor
-      · intro h; rw [← h]; rfl
-      · intro h; ext; exact h.symm
-    by_cases hk0 : k.val = 0
-    · simp [h0.mpr hk0, mt h1.mp (by omega), hk0]
-    · by_cases hk1 : k.val = 1
-      · simp [mt h0.mp hk0, h1.mpr hk1, hk1]
-      · simp [mt h0.mp hk0, mt h1.mp hk1, hk0, hk1]
-  have hwt : tailSum (stdSimplex.map (front 1 q) s).1 = 0 := by
-    dsimp only [tailSum]
-    refine Finset.sum_eq_zero fun j _ => ?_
-    split_ifs with hj0
-    · rfl
-    · rw [hval, if_neg (show 1 + j.val ≠ 0 by omega), if_neg (show 1 + j.val ≠ 1 by omega)]
-  have hu : (stdSimplex.map (front 1 q) s).1 0 = s.1 0 := by rw [hval]; simp
-  rw [if_pos (by rw [hwt, hu]; exact s.2.1 0)]
-  congr 1
-  apply Subtype.ext; funext i
-  have hsum : s.1 0 + s.1 1 = 1 := by simpa [Fin.sum_univ_two] using s.2.2
-  have hs0_le1 : s.1 0 ≤ 1 := by linarith [s.2.1 1]
-  fin_cases i
-  · dsimp only [leftMap]
-    rw [hwt, hu, sub_zero]
-    simp [min_eq_right hs0_le1, max_eq_right (s.2.1 0)]
-  · dsimp only [leftMap]
-    rw [hwt, hu, sub_zero]
-    simp only [Fin.mk_one, one_ne_zero, ↓reduceIte, min_eq_right hs0_le1, max_eq_right (s.2.1 0)]
-    linarith
-
-private lemma glue_back {X : Type*} [TopologicalSpace X] {q : ℕ}
-    (γ : Simplex X 1) (σ : Simplex X q) (hgl : γ e1 = σ (e0 q)) :
-    (glue γ σ hgl).comp (faceMap (back 1 q)) = σ := by
-  ext s
-  change (if tailSum (stdSimplex.map (back 1 q) s).1 ≤ (stdSimplex.map (back 1 q) s).1 0
-      then γ (leftMap q (stdSimplex.map (back 1 q) s))
-      else σ (rightMap q (stdSimplex.map (back 1 q) s))) = σ s
-  have hval : ∀ k : Fin (1 + q + 1),
-      (stdSimplex.map (back 1 q) s).1 k =
-        if h : k.val = 0 then 0 else s.1 ⟨k.val - 1, by omega⟩ := by
-    intro k
-    change (FunOnFinite.linearMap ℝ ℝ (back 1 q) s.1) k = _
-    rw [FunOnFinite.linearMap_apply_apply]
-    split_ifs with hk0
-    · refine Finset.sum_eq_zero fun i hi => ?_
-      have heq := congrArg Fin.val (Finset.mem_filter.mp hi).2
-      dsimp only [back] at heq; omega
-    · rw [Finset.sum_eq_single ⟨k.val - 1, by omega⟩]
-      · intro i hi hne
-        have heq := congrArg Fin.val (Finset.mem_filter.mp hi).2
-        dsimp only [back] at heq
-        exact absurd (Fin.ext (by dsimp; omega)) hne
-      · intro hnot
-        exfalso; apply hnot
-        exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, Fin.ext (by dsimp only [back]; omega)⟩
-  have hu : (stdSimplex.map (back 1 q) s).1 0 = 0 := by rw [hval]; simp
-  have hw : tailSum (stdSimplex.map (back 1 q) s).1 =
-      ∑ j : Fin (q + 1), if j.val = 0 then 0 else s.1 j := by
-    dsimp only [tailSum]
-    refine Finset.sum_congr rfl fun j _ => ?_
-    split_ifs with hj0
-    · rfl
-    · rw [hval, dif_neg (show 1 + j.val ≠ 0 by omega)]
-      exact congrArg s.1 (Fin.ext (by dsimp; omega))
-  by_cases hw0 : tailSum (stdSimplex.map (back 1 q) s).1 = 0
-  · rw [if_pos (by rw [hw0, hu])]
-    have hL : leftMap q (stdSimplex.map (back 1 q) s) = e1 := by
-      apply Subtype.ext; funext i
-      fin_cases i <;> simp [leftMap, e1, hw0, hu]
-    rw [hL, hgl]
-    congr 1
-    apply Subtype.ext; funext j
-    have hsj_zero : ∀ k : Fin (q + 1), k.val ≠ 0 → s.1 k = 0 := by
-      intro k hk
-      have hle : s.1 k ≤ tailSum (stdSimplex.map (back 1 q) s).1 := by
-        rw [hw]
-        have := Finset.single_le_sum
-          (f := fun j : Fin (q + 1) => if j.val = 0 then (0 : ℝ) else s.1 j)
-          (fun j _ => by split_ifs <;> [exact le_rfl; exact s.2.1 _])
-          (Finset.mem_univ k)
-        simpa [hk] using this
-      linarith [s.2.1 k]
-    dsimp only [e0]
-    split_ifs with hj0
-    · have hj : j = 0 := Fin.ext hj0
-      subst hj
-      have hsum := s.2.2
-      rw [Fin.sum_univ_succ] at hsum
-      have hz : ∑ k : Fin q, s.1 k.succ = 0 :=
-        Finset.sum_eq_zero fun k _ => hsj_zero k.succ (by simp)
-      linarith
-    · exact (hsj_zero j hj0).symm
-  · rw [if_neg (by rw [hu]; intro hle; exact hw0 (le_antisymm hle tailSum_nonneg))]
-    congr 1
-    apply Subtype.ext; funext j
-    have hw_pos : 0 < tailSum (stdSimplex.map (back 1 q) s).1 :=
-      lt_of_le_of_ne tailSum_nonneg (Ne.symm hw0)
-    have hsimp : ∀ k : Fin (q + 1), k.val ≠ 0 →
-        (max 0 (tailSum (stdSimplex.map (back 1 q) s).1 - (stdSimplex.map (back 1 q) s).1 0) /
-          tailSum (stdSimplex.map (back 1 q) s).1) *
-          (stdSimplex.map (back 1 q) s).1 ⟨1 + k.val, by omega⟩ = s.1 k := by
-      intro k hk
-      rw [hu, sub_zero, max_eq_right tailSum_nonneg, div_self hw0, one_mul, hval,
-        dif_neg (show 1 + k.val ≠ 0 by omega)]
-      exact congrArg s.1 (Fin.ext (by dsimp; omega))
-    dsimp only [rightMap, rightCoord]
-    by_cases hj0 : j.val = 0
-    · rw [if_pos hj0]
-      have hsum_s : ∑ k : Fin (q + 1),
-          (if k.val = 0 then (0 : ℝ) else
-            if tailSum (stdSimplex.map (back 1 q) s).1 = 0 then 0
-            else (max 0 (tailSum (stdSimplex.map (back 1 q) s).1 - (stdSimplex.map (back 1 q) s).1 0) /
-              tailSum (stdSimplex.map (back 1 q) s).1) *
-              (stdSimplex.map (back 1 q) s).1 ⟨1 + k.val, by omega⟩) =
-          ∑ k : Fin (q + 1), if k.val = 0 then (0 : ℝ) else s.1 k := by
-        refine Finset.sum_congr rfl fun k _ => ?_
-        by_cases hk0 : k.val = 0
-        · simp [hk0]
-        · simp only [if_neg hk0, if_neg hw0]
-          exact hsimp k hk0
-      rw [hsum_s]
-      have hj : j = 0 := Fin.ext hj0
-      subst hj
-      have htot := s.2.2
-      rw [Fin.sum_univ_succ] at htot ⊢
-      simp only [Fin.val_zero, ↓reduceIte, zero_add, Fin.val_succ, Nat.add_eq_zero_iff, one_ne_zero,
-        and_false]
-      linarith
-    · rw [if_neg hj0, if_neg hw0]
-      exact hsimp j hj0
-
-end OMA.P_mo_195056_c2
+private theorem coords_off {a b : ℕ} {f : Fin (a+1) → Fin (b+1)}
+    (x : stdSimplex ℝ (Fin (a+1))) (j : Fin (b+1)) (hj : ∀ i, f i ≠ j) :
+    (faceMap f x).val j = 0 := by
+  rw [coords]
+  simp [hj]
 
 theorem OMA.solution : type_of% @OMA.S_mo_195056_c2.main := by
-  intro X _ _ _ n α β hnv hcup
-  have hβ0 : β = 0 := by
+  classical
+  intro X _ _ _ n α β h hzero
+  have vanish : β = 0 := by
     funext σ
-    obtain ⟨γ, hγend, hαν⟩ := hnv (σ (OMA.P_mo_195056_c2.e0 (1 + n)))
-    let τ := OMA.P_mo_195056_c2.glue γ σ hγend
-    have h0 : OMA.S_mo_195056_c2.cup α β τ = 0 := congrFun hcup τ
-    dsimp only [OMA.S_mo_195056_c2.cup, τ] at h0
-    rw [OMA.P_mo_195056_c2.glue_front γ σ hγend, OMA.P_mo_195056_c2.glue_back γ σ hγend] at h0
-    exact (mul_eq_zero.mp h0).resolve_left hαν
-  refine ⟨hβ0, fun _ => 0, ?_⟩
+    let q := 1+n
+    let D := ↥(stdSimplex ℝ (Fin (1+q+1)))
+    let vertex : stdSimplex ℝ (Fin (q+1)) :=
+      ⟨Fin.cons 1 (fun _ => 0), by
+        constructor
+        · intro i
+          refine Fin.cases ?_ (fun j => ?_) i <;> simp
+        · simp [Fin.sum_univ_succ]⟩
+    obtain ⟨γ, hend, hn⟩ := h (σ vertex)
+    let e : Fin (q+1+1) ≃ Fin (1+q+1) := finCongr (by omega)
+    have hsum (x : D) : (∑ i, x.val (e i)) = 1 :=
+      (e.sum_comp x.val).trans x.property.2
+    let t (x : D) := x.val (e 0)
+    have ht : Continuous t := (continuous_apply (e 0)).comp continuous_subtype_val
+    have hb (x : D) : 0 ≤ t x ∧ t x ≤ 1 := by
+      refine ⟨x.property.1 _, ?_⟩
+      have hs := hsum x
+      rw [Fin.sum_univ_succ] at hs
+      have hs' : 0 ≤ ∑ i : Fin (q+1), x.val (e i.succ) :=
+        Finset.sum_nonneg fun i _ => x.property.1 _
+      change x.val (e 0) ≤ 1
+      linarith
+    let w (x : D) (i : Fin q) := x.val (e i.succ.succ)
+    have hw (i : Fin q) : Continuous (fun x => w x i) :=
+      (continuous_apply _).comp continuous_subtype_val
+    let S (x : D) := ∑ i, w x i
+    have hS : Continuous S := continuous_finset_sum Finset.univ fun i _ => hw i
+    have hS₀ (x : D) : 0 ≤ S x := Finset.sum_nonneg fun i _ => x.property.1 _
+    let u (x : D) := max (t x - S x) 0
+    have hu : Continuous u := (ht.sub hS).max continuous_const
+    let A (x : D) : stdSimplex ℝ (Fin 2) :=
+      ⟨Fin.cons (u x) (fun _ => 1-u x), by
+        constructor
+        · intro i
+          refine Fin.cases ?_ (fun j => ?_) i
+          · exact le_max_right _ _
+          · simp only [Fin.cons_succ, sub_nonneg]
+            exact max_le (by linarith [(hb x).2, hS₀ x]) zero_le_one
+        · simp [Fin.sum_univ_two]⟩
+    have hA : Continuous A := by
+      apply Continuous.subtype_mk
+      rw [continuous_pi_iff]
+      intro i
+      refine Fin.cases ?_ (fun j => ?_) i
+      · simpa [A] using hu
+      · exact continuous_const.sub hu
+    let v (x : D) (i : Fin q) := max (w x i - t x) 0
+    have hv (i : Fin q) : Continuous (fun x => v x i) :=
+      ((hw i).sub ht).max continuous_const
+    let B (x : D) : stdSimplex ℝ (Fin (q+1)) :=
+      ⟨Fin.cons (1 - ∑ i, v x i) (v x), by
+        constructor
+        · intro i
+          refine Fin.cases ?_ (fun j => ?_) i
+          · have hs := hsum x
+            rw [Fin.sum_univ_succ, Fin.sum_univ_succ] at hs
+            have h₀ := x.property.1 (e 0)
+            have h₁ := x.property.1 (e (0 : Fin (q+1)).succ)
+            simp only [Fin.cons_zero]
+            have hvw : (∑ i, v x i) ≤ S x :=
+              Finset.sum_le_sum fun i _ => max_le (sub_le_self _ (hb x).1) (x.property.1 _)
+            dsimp [S, w] at hvw
+            linarith
+          · exact le_max_right _ _
+        · simp [Fin.sum_univ_succ]⟩
+    have hB : Continuous B := by
+      apply Continuous.subtype_mk
+      rw [continuous_pi_iff]
+      intro i
+      refine Fin.cases ?_ (fun j => ?_) i
+      · exact continuous_const.sub (continuous_finset_sum Finset.univ fun i _ => hv i)
+      · simpa [B] using hv j
+    have glue (x : D) (he : S x = t x) : γ (A x) = σ (B x) := by
+      have hv₀ (i : Fin q) : v x i = 0 := by
+        have hwi : w x i ≤ S x :=
+          Finset.single_le_sum (fun j _ => x.property.1 (e j.succ.succ)) (Finset.mem_univ i)
+        exact max_eq_right (sub_nonpos.mpr (he ▸ hwi))
+      have hB₀ : B x = vertex := by
+        apply Subtype.ext
+        funext i
+        refine Fin.cases ?_ (fun j => ?_) i
+        · simp [B, vertex, hv₀]
+        · simp [B, vertex, hv₀]
+      rw [hB₀]
+      convert hend using 2
+      apply Subtype.ext
+      funext i
+      fin_cases i <;> simp [A, u, he]
+    let s : Simplex X (1+q) :=
+      ⟨fun x => if S x ≤ t x then γ (A x) else σ (B x),
+        (γ.continuous.comp hA).if_le (σ.continuous.comp hB) hS ht glue⟩
+    have hfront : s.comp (faceMap (front 1 q)) = γ := by
+      ext y
+      let x := faceMap (front 1 q) y
+      have ht' : t x = y.val 0 := by
+        change x.val (front 1 q 0) = _
+        exact coords_on (f := front 1 q)
+          (fun _ _ he => Fin.ext (congrArg (fun j : Fin (1+q+1) => j.val) he)) y 0
+      have hS' : S x = 0 := by
+        apply Finset.sum_eq_zero
+        intro i _
+        apply coords_off
+        intro j hj
+        have hh := congrArg Fin.val hj
+        change j.val = i.val + 1 + 1 at hh
+        omega
+      change (if S x ≤ t x then γ (A x) else σ (B x)) = γ y
+      rw [if_pos (by rw [hS']; exact (hb x).1)]
+      congr 1
+      apply Subtype.ext
+      funext i
+      have hu' : u x = y.val 0 := by simp [u, ht', hS', y.property.1]
+      have hy := y.property.2
+      rw [Fin.sum_univ_two] at hy
+      fin_cases i
+      · exact hu'
+      · change 1 - u x = y.val 1
+        linarith
+    have hback : s.comp (faceMap (back 1 q)) = σ := by
+      ext y
+      let x := faceMap (back 1 q) y
+      have ht' : t x = 0 := by
+        apply coords_off
+        intro i hi
+        have hh := congrArg Fin.val hi
+        change 1 + i.val = 0 at hh
+        omega
+      have hv' (i : Fin q) : v x i = y.val i.succ := by
+        have hwi : w x i = y.val i.succ := by
+          have hh : back 1 q i.succ = e i.succ.succ := Fin.ext (by change 1 + (i.val + 1) = i.val + 1 + 1; omega)
+          rw [show w x i = x.val (e i.succ.succ) from rfl, ← hh]
+          exact coords_on (f := back 1 q) (fun _ _ he => Fin.ext (Nat.add_left_cancel (congrArg Fin.val he))) y _
+        simp [v, hwi, ht', y.property.1]
+      have hBy : B x = y := by
+        apply Subtype.ext
+        funext i
+        refine Fin.cases ?_ (fun j => ?_) i
+        · have hy := y.property.2
+          rw [Fin.sum_univ_succ] at hy
+          change 1 - (∑ j, v x j) = y.val 0
+          simp only [hv']
+          linarith
+        · exact hv' _
+      change (if S x ≤ t x then γ (A x) else σ (B x)) = σ y
+      split_ifs with he
+      · rw [glue x (le_antisymm he (by rw [ht']; exact hS₀ x)), hBy]
+      · rw [hBy]
+    have hz := congrFun hzero s
+    change α (s.comp (faceMap (front 1 q))) * β (s.comp (faceMap (back 1 q))) = 0 at hz
+    rw [hfront, hback] at hz
+    exact (mul_eq_zero.mp hz).resolve_left hn
+  refine ⟨vanish, 0, ?_⟩
+  rw [vanish]
   funext s
-  simp [hβ0, OMA.S_mo_195056_c2.cup]
+  simp [cup]
