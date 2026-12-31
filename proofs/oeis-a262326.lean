@@ -42,9 +42,9 @@ private def rowEquiv : Row ≃ Fin 3 where
   invFun := rowOfFin
   left_inv r := by
     rcases row_classify r.1 r.2 with ⟨heq, h0, h2⟩ | ⟨heq, h0, h2⟩ | ⟨heq, h0, h2⟩
-    · aesop
-    · aesop
-    · aesop
+    · apply Subtype.ext; simp [finOfRow, h0, h2, rowOfFin, heq]
+    · apply Subtype.ext; simp [finOfRow, h0, h2, rowOfFin, heq]
+    · apply Subtype.ext; simp [finOfRow, h0, rowOfFin, heq]
   right_inv i := by
     fin_cases i <;> decide
 
@@ -95,6 +95,11 @@ private def prevState (t : Fin 3) (s : ZMod 3 × ZMod 3) : ZMod 3 × ZMod 3 :=
   | 1 => (2 * s.1, 2 * (s.2 - 1))
   | 2 => (2 * (s.1 - 1), 2 * s.2)
 
+private lemma rowOfFin_bits (t : Fin 3) :
+    (if (rowOfFin t).1 0 then (1 : ZMod 3) else 0) = (if t = 2 then 1 else 0) ∧
+    (if (rowOfFin t).1 2 then (1 : ZMod 3) else 0) = (if t = 1 then 1 else 0) := by
+  fin_cases t <;> decide
+
 private lemma colState_snoc {h : ℕ} (r : Fin h → Row) (t : Fin 3) :
     colState (Fin.snoc (α := fun _ => Row) r (rowOfFin t)) =
       (2 * (colState r).1 + (if t = 2 then 1 else 0),
@@ -114,6 +119,18 @@ private lemma step_iff_prev (t : Fin 3) (u s : ZMod 3 × ZMod 3) :
   rcases u with ⟨u1, u2⟩
   rcases s with ⟨s1, s2⟩
   fin_cases t <;> fin_cases u1 <;> fin_cases u2 <;> fin_cases s1 <;> fin_cases s2 <;> decide
+
+private lemma cnt_zero (s : ZMod 3 × ZMod 3) : cnt 0 s = if s = (0, 0) then 1 else 0 := by
+  unfold cnt
+  by_cases hs : s = (0, 0)
+  · subst hs
+    have : Unique {r : Fin 0 → Row // colState r = (0, 0)} :=
+      { default := ⟨Fin.elim0, rfl⟩
+        uniq := fun ⟨r, _⟩ => Subtype.ext (funext fun i => i.elim0) }
+    simp [Fintype.card_unique]
+  · simp only [hs, ↓reduceIte]
+    rw [Fintype.card_eq_zero_iff]
+    exact ⟨fun ⟨r, hr⟩ => hs (by rw [← hr]; rfl)⟩
 
 private lemma cnt_succ (h : ℕ) (s : ZMod 3 × ZMod 3) :
     cnt (h + 1) s = cnt h (2 * s.1, 2 * s.2) + cnt h (2 * s.1, 2 * (s.2 - 1)) + cnt h (2 * (s.1 - 1), 2 * s.2) := by
@@ -165,7 +182,11 @@ private lemma cnt_even_odd (k : ℕ) :
     (∀ s, cnt (2 * k + 2) s = evenForm k s) ∧ (∀ s, cnt (2 * k + 3) s = oddForm k s) := by
   induction k with
   | zero =>
-    have h2 : ∀ s, cnt 2 s = evenForm 0 s := by decide
+    have h2 : ∀ s, cnt 2 s = evenForm 0 s := by
+      intro ⟨x, y⟩
+      rw [cnt_succ, cnt_succ, cnt_succ, cnt_succ]
+      simp only [cnt_zero, evenForm]
+      fin_cases x <;> fin_cases y <;> decide
     refine ⟨h2, ?_⟩
     intro ⟨x, y⟩
     rw [cnt_succ]
@@ -245,49 +266,22 @@ private lemma a_rec (n : ℕ) (hn : 4 ≤ n) :
     rw [h0, h1, h2, h3, e1, e2, e3, e0, f1, f2, f3, f0]
     push_cast; ring
 
-private lemma a_base : a 1 = 3 ∧ a 2 = 5 ∧ a 3 = 15 := by tauto
+private lemma a_base : a 1 = 3 ∧ a 2 = 5 ∧ a 3 = 15 := by
+  refine ⟨?_, ?_, ?_⟩
+  · have := a_odd 1 (by omega) (by omega); norm_num at this; exact this
+  · have := a_even 2 (by omega) (by omega); norm_num at this; exact this
+  · have := a_odd 3 (by omega) (by omega); norm_num at this; exact this
 
 private lemma gf_eq :
     (1 - C 3 * X) * (1 - C 3 * X ^ 2) * generatingSeries =
       X * (C 3 - C 4 * X - C 9 * X ^ 2) := by
-  have hlhs_exp : (1 - C 3 * X) * (1 - C 3 * X ^ 2) * generatingSeries =
-      generatingSeries - (3 : ℤ) • (X * generatingSeries) -
-        (3 : ℤ) • (X ^ 2 * generatingSeries) + (9 : ℤ) • (X ^ 3 * generatingSeries) := by
-    have hC3 : (C (3 : ℤ) : PowerSeries ℤ) = 3 := map_ofNat C 3
-    rw [hC3]
-    simp only [zsmul_eq_mul, Int.cast_ofNat]
-    ring
-  have hrhs_exp : (X * (C 3 - C 4 * X - C 9 * X ^ 2) : PowerSeries ℤ) =
-      (3 : ℤ) • X - (4 : ℤ) • X ^ 2 - (9 : ℤ) • X ^ 3 := by
-    have hC3 : (C (3 : ℤ) : PowerSeries ℤ) = 3 := map_ofNat C 3
-    have hC4 : (C (4 : ℤ) : PowerSeries ℤ) = 4 := map_ofNat C 4
-    have hC9 : (C (9 : ℤ) : PowerSeries ℤ) = 9 := map_ofNat C 9
-    rw [hC3, hC4, hC9]
-    simp only [zsmul_eq_mul, Int.cast_ofNat]
-    ring
-  rw [hlhs_exp, hrhs_exp]
-  ext n
-  have hX1 : (PowerSeries.coeff n) (X * generatingSeries) =
-      if 1 ≤ n then (PowerSeries.coeff (n - 1)) generatingSeries else 0 := by
-    have h1 : X * generatingSeries = X ^ 1 * generatingSeries := by simp
-    rw [h1, PowerSeries.coeff_X_pow_mul']
-  have hXk : ∀ k : ℕ, (PowerSeries.coeff n) (X ^ k * generatingSeries) =
-      if k ≤ n then (PowerSeries.coeff (n - k)) generatingSeries else 0 := by
-    intro k; simp [PowerSeries.coeff_X_pow_mul']
-  have hX1' : (PowerSeries.coeff n) (X : PowerSeries ℤ) = if n = 1 then 1 else 0 := by
-    simp [PowerSeries.coeff_X]
-  have hXk' : ∀ k : ℕ, (PowerSeries.coeff n) (X ^ k : PowerSeries ℤ) = if n = k then 1 else 0 := by simp
-  simp only [map_sub, map_add, map_zsmul]
-  rw [hX1, hXk 2, hXk 3]
-  simp only [zsmul_eq_mul, Int.cast_id, hX1', hXk', generatingSeries, PowerSeries.coeff_mk]
-  rcases a_base with ⟨h1, h2, h3⟩
-  by_cases hn : 4 ≤ n
-  · have hrec := a_rec n hn
-    have hne : n ≠ 0 ∧ n ≠ 1 ∧ n ≠ 2 ∧ n ≠ 3 ∧ n - 1 ≠ 0 ∧ n - 2 ≠ 0 ∧ n - 3 ≠ 0 := by omega
-    have hge : 1 ≤ n ∧ 2 ≤ n ∧ 3 ≤ n := by omega
-    simp only [hne, hge, ↓reduceIte]
-    omega
-  · grind
+  obtain ⟨h1,h2,h3⟩ := a_base
+  ext (_|_|_|_|m) <;>
+    simp [generatingSeries,h1,h2,h3,pow_succ,sub_mul,mul_sub,mul_assoc,
+      coeff_succ_X_mul,coeff_C_mul,coeff_X,-eq_intCast]
+  have h := a_rec (m+4) (by omega)
+  simp at h
+  linarith
 
 end ProofA262326
 

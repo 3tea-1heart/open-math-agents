@@ -1,8 +1,6 @@
 import OMAStatements.S_mo_82440
 
-/-! Choose a geometric progression in both rings and factor the difference of the cubes as a square.
-Based on the earlier proof in the Left to Solve repository. -/
+-- After @marcusbuffett (#60312) and @jh005479-sudo.
+-- 28³ − 7³ = 147². Scaling the cube roots by 4 scales the gap by 8².
 theorem OMA.solution : type_of% @OMA.S_mo_82440.main := by
-  constructor <;>
-    refine ⟨fun n => 63 * (2 ^ n)^2, fun n => ⟨3969 * (2 ^ n)^3, by positivity, ?_⟩⟩ <;>
-    simp only [pow_succ 2 n] <;> ring
+  use ?_ <;> use λ n ↦ 7 * (2 ^ n) ^ 2, λ n ↦ ⟨147 * (2 ^ n) ^ 3, by simp, by ring⟩
