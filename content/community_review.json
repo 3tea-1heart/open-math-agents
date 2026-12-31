@@ -50484,6 +50484,191 @@
     "jswiergo"
    ],
    "issue": 257995
+  },
+  "oeis-a093652": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://oeis.org/A093652",
+    "https://oeis.org/A082630",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a093652.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a093652.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/258085"
+   ],
+   "reason": "Community review (issue 258085): The conjecture in https://oeis.org/A093652 is `b(n) = A082630(n)`, where https://oeis.org/A082630 is defined by the limit of iterated simultaneous insertions `S(0) = (1, 1)`, `S(n) = I(S(n-1))` inserting `a(i) + a(i+1)` between every adjacent pair with `7*a(i+1) = 11*a(i)`. However, `statements/oeis-a093652.lean` never defines the simultaneous insertion operator `I` or its limit; instead it defines `a082630` directly via a pre-reduced two-variable sequential state machine (`step` / `state`) adapted from Zhuorui He's July 16, 2025 comment, leaving convergence and equivalence to A082630's actual definition completely unproved in Lean. - Source definitions: https://oeis.org/A093652 (`%F`) states `Conjecture: b(n) = A082630(n)`. https://oeis.org/A082630 (`%N`) defines A082630 as: `Limit of the sequence obtained from S(0) = (1,1) and, for n 0, S(n) = I(S(n-1)), where I consists of inserting, for i = 1, 2, 3..., the term a(i) + a(i+1) between any two terms for which 7*a(i+1) = 11*a(i).` Zhuorui He's July 16, 2025 comment gives a brief observation (`k = k' = k+1`) and a sequential `(X, Y)` algorithm with an inner `while` loop, without a complete formal proof of limit convergence or equiva…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "JJYYY-JJY"
+   ],
+   "issue": 258085
+  },
+  "oeis-a279859": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://oeis.org/A279859",
+    "https://arxiv.org/abs/2203.04184",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a279859.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a279859.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/258160"
+   ],
+   "reason": "Community review (issue 258160): The formal statement in `statements/oeis-a279859.lean` (`theorem main`, lines 28-31) omits a major open half of Zhi-Wei Sun's conjecture in https://oeis.org/A279859 : it completely leaves out the second `mod p^3` supercongruence of part (ii) (as explicitly admitted on line 15 of the docstring) and also narrows `p 3` to `7 ≤ p`, dropping `p = 5`. While the included first congruence for `p ≥ 7` is mathematically equivalent to the first `mod p^3` congruence of part (ii) (via dividing by `p^2`), part (i) was already proved in the literature (W. Chu, *Math. Notes* 109 (2021), 136-146; Ce Xu and Jianqiang Zhao, https://arxiv.org/abs/2203.04184 ), and accepting PR #164148 would wrongly mark A279859 settled while leaving the second `mod p^3` supercongruence unstated and unproved. Sources: - https://oeis.org/A279859 - https://arxiv.org/abs/2203.04184 Verbatim OEIS A279859 ( https://oeis.org/A279859 ): - `%C A279859 Conjecture: (i) We have the new identity` - `%C A279859 Sum_{k0} (3*H(k-1)^2 + 4*H(k-1)/k)/(k^2*binomial(2k,k)) = Pi^4/360.` - `%C A279859 (ii) Let B_0, B_1, B_2, ... be the Bernoulli numbers. For any prime p 3, we have the congruences` - `%C A279859 p*Sum_{k=1..p-1} (3*H(k-1)^2…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 258160
+  },
+  "mo-103992": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/103992",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-103992.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-103992.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/258223"
+   ],
+   "reason": "Community review (issue 258223): The Lean formalization in `statements/mo-103992.lean` mis-states https://mathoverflow.net/questions/103992 in two independent ways: it drops the reducedness/subvariety hypothesis on the complete intersection `V` that is standard in complex algebraic geometry and explicitly used in the thread's proof, and it omits the unanswered question about `p`-forms. As a result, `proofs/mo-103992.lean` refutes the statement using a non-reduced double point `(t^2)` on the smooth affine line `A^1_C`, turning a true classical theorem into a trivially false scheme-theoretic claim. 1. **Omitted reducedness on `V` contradicts the source context and thread proof:** In https://mathoverflow.net/questions/103992 , Li Zhan asks how to prove the known \"Standard exact sequence for a complete intersection\" `0 - O_V(-D_1) (+) ... (+) O_V(-D_r) - Omega_P^1|_V - Omega_V^1 - 0` for a complex variety `P` (possibly with slight singularities) and complete intersection `V = D_1 cap ... cap D_r`. In the thread comments, `abx` gives the exact argument for reduced `V`: \"Except for the injectivity of the first nontrivial arrow, the sequence is exact regardless of the singularities of P, see Hartshorne, II, Prop. 8.12. I…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "JJYYY-JJY",
+    "jswiergo"
+   ],
+   "issue": 258223
+  },
+  "mo-217986": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/217986",
+    "https://github.com/lefttosolve2/open-math-agents/issues/258251"
+   ],
+   "reason": "Community review (issue 258251): MathOverflow question 217986 ( https://mathoverflow.net/questions/217986 ) asks an open-ended control-theory question about what plant-matrix variations in LQR achieve a specified cost `J_0`, rather than posing an algebraic identity. The formal statement in `statements/mo-217986.lean` ignores all LQR, stability, symmetry, and sparse-perturbation structure and reduces the problem to a textbook Cramer's-rule / adjugate restatement of solving a general invertible linear system.",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "JJYYY-JJY",
+    "jswiergo"
+   ],
+   "issue": 258251
+  },
+  "mo-277278": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/277278",
+    "https://github.com/lefttosolve2/open-math-agents/issues/258291"
+   ],
+   "reason": "Community review (issue 258291): MathOverflow question 277278 ( https://mathoverflow.net/questions/277278 ) asks whether there is a way to know beforehand which right-hand-side values `t` for a cardinality constraint `sum x_j = t` make a non-totally-unimodular binary-LP relaxation integral. `statements/mo-277278.lean` replaces this open-ended question with the textbook equivalence between extreme points and basic feasible solutions over all `2^(m + 2n + 1)` row subsets for a fixed `t`, without ever using the cardinality constraint or `[0, 1]^n` structure.",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "JJYYY-JJY",
+    "jswiergo"
+   ],
+   "issue": 258291
+  },
+  "mo-300957": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/300957",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-300957.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-300957.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/258319"
+   ],
+   "reason": "Community review (issue 258319): MathOverflow 300957 asks two open-ended questions about the Markov pushforward operator Phi on probability measures equipped with the Prokhorov metric, rather than posing a yes/no conjecture that uniform contractions induce Prokhorov contractions. However, statements/mo-300957.lean drops the first question completely and replaces the second with an invented universal claim that every uniformly contractive random map induces a Prokhorov contraction, which proofs/mo-300957.lean then disproves using f(x) = x/2 on R. Source: https://mathoverflow.net/questions/300957 Verbatim questions from the MathOverflow post: - Question 1: \"First off, a softball opening question: What conditions on $F$ ensure that $\\Phi$ is a continuous function?\" - Question 2: \"So, question two: What conditions do we need on $F$ for $\\Phi$ to be a contraction on $\\mathcal{M}(S)$?\" What statements/mo-300957.lean actually formalizes: [code] Why this is a statement mismatch: 1. Question 1 (conditions on F ensuring continuity of Phi) is completely absent from statements/mo-300957.lean. 2. Question 2 asks what conditions on F are needed for Phi to be a contraction on M(S), not whether uniform Lipschitz contraction suffi…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "JJYYY-JJY",
+    "jswiergo"
+   ],
+   "issue": 258319
+  },
+  "mo-344527": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/344527",
+    "https://mathoverflow.net/a/344601",
+    "https://archive.mpim-bonn.mpg.de/id/eprint/853/",
+    "https://arxiv.org/abs/1802.06475",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-344527.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-344527.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/258347"
+   ],
+   "reason": "Community review (issue 258347): MathOverflow 344527 asks whether there is a Berry-Esseen bound for the operator norm of a properly normalized centered average of independent random matrices. However, statements/mo-344527.lean does not state a Berry-Esseen bound: it proves only an un-optimized, non-uniform Fourier mollification inequality with an unestimated Gaussian shell term and formalizer-introduced auxiliary parameters (t, ε, φ) that cannot even recover a uniform Kolmogorov bound or the O(n^(-1/2)) Berry-Esseen rate. Source: https://mathoverflow.net/questions/344527 Verbatim question from MathOverflow 344527: - \"Suppose $A_1, \\dotsc, A_n$ are independent matrices with $\\mathbb{E}[A_i] = I$ (the identity matrix). Is there a Berry–Esseen bound for properly normalized $\\lVert\\overline{A} - I\\rVert_\\text{op}$?\" What statements/mo-344527.lean actually proves: [code] where `smoothingFactor φ := 4 * (2 * Real.pi) ^ 3 * ∫ u, ‖u‖ ^ 3 * ‖(𝓕 φ) u‖`. Why this fails to formalize a Berry-Esseen bound: 1. The Gaussian shell `G.real (normBall (t + 2 * ε) \\ normBall (t - 2 * ε))` is left completely unbounded, and no existence or optimization of the smoothing scale `ε` or Schwartz kernel `φ` is proved; the theorem does not eve…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "eltociear",
+    "jswiergo"
+   ],
+   "issue": 258347
+  },
+  "mo-330067": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/330067",
+    "https://mathoverflow.net/posts/330067/comments",
+    "https://mathoverflow.net/questions/330067#comment822769_330067",
+    "https://mathoverflow.net/questions/330067#comment822799_330067",
+    "https://mathoverflow.net/a/330121",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-330067.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/258354"
+   ],
+   "reason": "Community review (issue 258354): The formal statement in `statements/mo-330067.lean` omits part (b) of MathOverflow 330067 ( https://mathoverflow.net/questions/330067 ), which is the main open quantitative question of the thread, and retains only the elementary real inequality from part (a) that the author already confirmed in the thread comments follows from analytic continuation and convexity. Because proving only part (a) leaves part (b) completely unaddressed, the formalization does not capture the source question. **Verbatim source ( https://mathoverflow.net/questions/330067 ):** - Part (a): \"Let $s1$, $x0$ be real. Then it is not hard to see that $\\sum_{n\\leq x} \\frac{1}{n^s} \\leq \\zeta(s) - \\frac{1}{(s-1) x^{s-1}} + \\frac{1}{2 x^s}$, basically because $x\\mapsto 1/x^s$ is convex. ... This bound looks as if it should be completely standard (in fact, known since the umpteenth century). Is there an easy reference? Also, what happens for real $0s1$? (Is the term $1/2 x^2$ still correct? It seems so to me.)\" - Part (b): \"Let $s = \\sigma + i t$, $0\\sigma\\leq 1$, $s\\ne 1$. Let $x\\geq |t|$ be real. After trying a little, my students and I showed that $\\zeta(s) = \\sum_{n\\leq x} \\frac{1}{n^s} + \\frac{x^{1-s}}{s-1} + O…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "eltociear",
+    "jswiergo"
+   ],
+   "issue": 258354
+  },
+  "mo-408934": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/408934",
+    "https://mathoverflow.net/questions/408934#comment1049027_408934",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-408934.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-408934.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/258368"
+   ],
+   "reason": "Community review (issue 258368): The formal statement in `statements/mo-408934.lean` omits the second, harder half of the conjunctive question in MathOverflow 408934 ( https://mathoverflow.net/questions/408934 ), which asks whether convolution with a Schwartz function preserves both $S^m(\\mathbb{R}^n)$ and the classical one-step polyhomogeneous symbol class $S^m_{\\mathrm{phg}}(\\mathbb{R}^n)$. Formalizing only $S^m(\\mathbb{R}^n)$ retains the routine half already outlined in the thread's comment while dropping the polyhomogeneous expansion problem emphasized in the post. **Verbatim source ( https://mathoverflow.net/questions/408934 ):** - \"I would like to know whether $\\cdot * \\phi$ preserves the usual spaces of symbols $S^m(\\mathbb{R}^n)$ and $S^m_{\\text{phg}}(\\mathbb{R}^n)$ (this last being the space of \\\"classical\\\" or \\\"one-step polyhomogeneous\\\" symbols).\" - \"For the space of classical symbols, it is probably sufficient to show that if $u$ is a homogeneous distribution of order $m$, then $u * \\phi \\in S^m_{\\text{phg}}(\\mathbb{R}^n)$.\" - Comment by Yonah Borns-Weil ( https://mathoverflow.net/questions/408934#comment1049027_408934 ): \"Differentiation commutes with convolution, so you should only need to check to…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "JJYYY-JJY",
+    "jswiergo"
+   ],
+   "issue": 258368
+  },
+  "mo-355499": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/355499",
+    "https://mathoverflow.net/a/355583",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-355499.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-355499.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/258378"
+   ],
+   "reason": "Community review (issue 258378): This formalization converts an open-ended MathOverflow question asking for upper bounds with explicit dependence in `m` or `n` on partial sums of GL(3) Fourier coefficients into a solver-chosen inequality whose right-hand side still contains the unevaluated Fourier coefficients `‖L 1 (m/d)‖^2` and `‖L (n/d) 1‖^2`. In addition, the Lean statement replaces the source post's two-variable Rankin-Selberg average hypothesis with both one-variable `Axis` partial-sum bounds as direct hypotheses, reducing the proof to a short Cauchy-Schwarz application on the Hecke identity. **Source question** ( https://mathoverflow.net/questions/355499 ): \"I know that the Ramanujan on average bound is known and gives `∑_{n^2 m x} |λ(n,m)|^2 ≪ x^{1+ε}`. Is there anything known (in terms of upper bounds, with explicit dependence in the fixed `m` or `n`) about the partial sums (except trivially bounding by the above): `∑_{n^2 x} |λ(n,m)|^2` and `∑_{m x} |λ(n,m)|^2`?\" In the comments on Subhajit Jana's answer ( https://mathoverflow.net/a/355583 ), the OP clarifies why the trivial `n^2` bound is insufficient: \"But this is wasteful since we have a rough `n^2` bound on the right then, which is a loss compared to…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "JJYYY-JJY",
+    "vmancier"
+   ],
+   "issue": 258378
+  },
+  "mo-444570": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/444570",
+    "https://nandacumar.blogspot.com/2023/04/oriented-containers-again-biconvex.html",
+    "https://www.cs.umd.edu/~mount/754/Lects/754lects.pdf",
+    "https://mathoverflow.net/questions/444570#comment1148984_444570",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-444570.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-444570.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/258385"
+   ],
+   "reason": "Community review (issue 258385): MathOverflow 444570 ( https://mathoverflow.net/questions/444570 ) asks for an optimal computational-geometry algorithm to find the smallest (area or perimeter) biconvex lens containing $n$ planar points, analogous to Welzl's randomized incremental algorithm for the smallest enclosing disk or the minimum-area enclosing ellipse. Instead of formalizing the algorithmic problem or non-collinear planar point sets, `statements/mo-444570.lean` hardcodes a single degenerate two-point collinear set $\\{(-1, 0), (1, 0)\\}$ and proves only that no finite-radius minimum-area lens attains area zero there. **Verbatim source ( https://mathoverflow.net/questions/444570 and https://nandacumar.blogspot.com/2023/04/oriented-containers-again-biconvex.html ):** - \"Question: Given a set of n points on the plane to find the smallest biconvex lens that contains them all. A brute-force O(n^7) algorithm can be found very easily. But what is the optimal algorithm? Is there (say) a randomized incremental algorithm on the lines given in https://www.cs.umd.edu/~mount/754/Lects/754lects.pdf (page 45)?\" - \"Note 1: In the above definition, 'Smallest' could mean smallest area or smallest perimeter - I don't have an ex…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "eltociear",
+    "jswiergo"
+   ],
+   "issue": 258385
   }
  },
  "known": {
@@ -102990,6 +103175,371 @@
     "jswiergo"
    ],
    "issue": 258065
+  },
+  "oeis-a363414": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://oeis.org/A363414",
+    "https://doi.org/10.5281/zenodo.24016972",
+    "https://zenodo.org/api/records/24016972/files/Divisibility_periodicity_quadratic_lifting.pdf/content",
+    "https://github.com/lefttosolve2/open-math-agents/issues/258083"
+   ],
+   "reason": "Community review (issue 258083): The exact theorem formalized in `statements/oeis-a363414.lean` — that every prime $p$ divides some term $a(n)$ of OEIS A363414 with $n \\ge 1$ — was already proved verbatim (with the exact same witnesses $n = p - 1$ for odd $p$ and $n = 3$ for $p = 2$) in Miguel Cerdá Bennassar's November 6, 2026 Zenodo preprint, 22 days before PR #47402 (2026-11-28). Source entry: https://oeis.org/A363414 Prior preprint (issued 2026-11-06): https://doi.org/10.5281/zenodo.24016972 Zenodo API PDF record: https://zenodo.org/api/records/24016972/files/Divisibility_periodicity_quadratic_lifting.pdf/content",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "JJYYY-JJY"
+   ],
+   "issue": 258083
+  },
+  "oeis-a054531": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://oeis.org/A054531",
+    "https://oeis.org/A201144",
+    "https://doi.org/10.1090/S0002-9939-1982-0656129-5",
+    "https://doi.org/10.2307/2323643",
+    "https://arxiv.org/abs/1503.00885",
+    "https://arxiv.org/abs/1101.1546",
+    "https://github.com/lefttosolve2/open-math-agents/issues/258089"
+   ],
+   "reason": "Community review (issue 258089): Andrew V. Sutherland's 2011 remark in https://oeis.org/A054531 (referencing https://oeis.org/A201144 ) that the shortest cycle of pebble-moves (Bulgarian solitaire) among partitions of N = n(n-1)/2 + k (1 = k = n) has length n / gcd(n, k) is an immediate consequence of Jorgen Brandt's classical 1982 classification of Bulgarian solitaire cycles at https://doi.org/10.1090/S0002-9939-1982-0656129-5 (also Akin and Davis 1985 at https://doi.org/10.2307/2323643 ). Full open-access proofs of this exact bijection are verified verbatim in Vesselin Drensky's 2015 survey https://arxiv.org/abs/1503.00885 (Theorem 2) and Hart, Khan, and Khan (2011) at https://arxiv.org/abs/1101.1546 (Theorem 1), as well as Pham (2022) at https://arxiv.org/abs/2208.14496 . - Verbatim open-access proof of the necklace bijection: In https://arxiv.org/abs/1503.00885 (`Drensky_Bulgarian_Solitaire_final.tex`, Theorem 2, citing Brandt 1982 and Akin-Davis 1985), Drensky proves verbatim for `n = (k-1)k/2 + r`, `0 r = k`: \"We shall identify such a partition [B^s(lambda)] of minimal potential energy with the necklace with k beads, where the i-th bead is black if there is a box in the i-th place of the k-th level of the di…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 258089
+  },
+  "oeis-a380787": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://arxiv.org/abs/1810.05980",
+    "https://doi.org/10.4153/CMB-2005-011-0",
+    "https://oeis.org/A380787",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a380787.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a380787.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/258102"
+   ],
+   "reason": "Community review (issue 258102): Both halves of the OEIS A380787 conjecture formalized in `statements/oeis-a380787.lean` (`theorem main`, lines 35-36) are already settled in the published literature. The prime-sufficiency half is proved verbatim in D. Chakraborty and A. Saikia, *On a Conjecture of Mordell*, https://arxiv.org/abs/1810.05980 (Corollary 3.4), and the `k ≡ 3 (mod 4)` necessity half for all odd integers follows directly from R. A. Mollin, *Canad. Math. Bull.* 48(1) (2005), 121-132, https://doi.org/10.4153/CMB-2005-011-0 (pp. 122-123 and p. 131). Sources: - https://oeis.org/A380787 - https://arxiv.org/abs/1810.05980 - https://doi.org/10.4153/CMB-2005-011-0 Verbatim OEIS A380787: - `%N A380787 Odd positive integers k whose continued fraction for sqrt(k) has a central term equal to either floor(sqrt(k)) or floor(sqrt(k)) - 1.` - `%C A380787 Conjecture: All terms are congruent to 3 mod 4 and all primes of this form (A002145) are terms of the sequence.` Formal statement (`statements/oeis-a380787.lean`, lines 31-36): [code] 1. Second conjunct (`p` prime, `p % 4 = 3 → IsTerm p`) — verbatim from https://arxiv.org/abs/1810.05980 Section 3 (where `p ≡ 3 (mod 4)` implies norm `+1` and even period `l`) and Corolla…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 258102
+  },
+  "oeis-a171870": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://oeis.org/A171870",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a171870.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a171870.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/258123"
+   ],
+   "reason": "Community review (issue 258123): The OEIS entry https://oeis.org/A171870 contains no open conjecture: Michel Lagneau's comment is an expository description of how his trajectory polynomial `f(z)` is constructed under the assumption of the Collatz conjecture, and divisibility by `(z - 3)` holds by definition from clearing denominators in the worked construction already shown in the entry. Because `statements/oeis-a171870.lean` assumes the Collatz conjecture as a hypothesis and proves only this direct definitional form of `trajectoryPolynomial`, no open problem is settled. - Source text (https://oeis.org/A171870 ): Immediately after illustrating the denominator-clearing derivation for `n = 17` (`(z(z(17z + 1)/4 + 1)/8 + 1)/16 = 1 = f(z) = 17z^3 + z^2 + 4z - 480 = (z-3)(17z^2 + 52z + 160)= 0`), Lagneau writes verbatim: `In the general case and for each number n, if the Collatz conjecture is true, the polynomial is of the form: f(z) = (z-3)*g(z) = n*z^p + z^(p-1) + 2^a*z^(n-2) + 2^b*z^(n-3) + ... + 2^w*z + 2^r - 2^s`. Nowhere in A171870 is this statement posed as a conjecture; the only conjecture named is the Collatz conjecture itself. - Lean statement (`statements/oeis-a171870.lean`, lines 39-55): `numerator` is defi…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 258123
+  },
+  "oeis-a363416": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://doi.org/10.5281/zenodo.24016972",
+    "https://zenodo.org/records/24016972",
+    "https://oeis.org/A363416",
+    "https://github.com/lefttosolve2/open-math-agents/issues/258135"
+   ],
+   "reason": "Community review (issue 258135): The formalized conjecture in `statements/oeis-a363416.lean` (every prime divides some positive-index term of OEIS A363416) was already proved in full by Miguel Cerdá Bennassar on November 6, 2026, three weeks before PR #45163 was opened on November 28, 2026. The full preprint is available at https://doi.org/10.5281/zenodo.24016972 and https://zenodo.org/records/24016972 for OEIS entry https://oeis.org/A363416",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "JJYYY-JJY"
+   ],
+   "issue": 258135
+  },
+  "oeis-a376459": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://oeis.org/A376459",
+    "https://oeis.org/A108625",
+    "https://ir.cwi.nl/pub/2360/2360D.pdf",
+    "https://github.com/lefttosolve2/open-math-agents/issues/258138"
+   ],
+   "reason": "Community review (issue 258138): Both supercongruences formalized in `statements/oeis-a376459.lean` were already settled by M. J. Coster's Theorem 4 for generalized Apéry numbers once combined with the elementary single-sum formula recorded on the OEIS entry three months before PR #77286. The primary sources are OEIS A376459 at https://oeis.org/A376459 , OEIS A108625 at https://oeis.org/A108625 , and M. J. Coster's 1989 report *Supercongruences* at https://ir.cwi.nl/pub/2360/2360D.pdf",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 258138
+  },
+  "oeis-a268494": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://oeis.org/A268494",
+    "https://oeis.org/A268630",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a268494.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a268494.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/258157"
+   ],
+   "reason": "Community review (issue 258157): The formal statement in `statements/oeis-a268494.lean` (`theorem main`, lines 32-34) does not settle any open problem: it formalizes only two elementary remarks already stated as background facts in the `%C` comment of https://oeis.org/A268494 while assuming or leaving open the actual conjecture referenced there (that https://oeis.org/A268630 is a permutation of `N`). Both conjuncts hold for every injective sequence `a : ℕ → ℕ`, and `proofs/oeis-a268494.lean` (lines 28-72) uses no property of `A268630` beyond `seq_inj : Function.Injective a` (lines 17-26). Sources: - https://oeis.org/A268494 - https://oeis.org/A268630 Verbatim OEIS A268494 ( https://oeis.org/A268494 ): - `%N A268494 Indices n of \"late birds\" (a(n)a(k) for all kn) in A268630 (= a(n)^2+a(n+1) is prime).` - `%C A268494 Assuming that A268630 is a permutation of the nonnegative integers N (as conjectured), the characterization given in the name is equivalent to say that a(n) equals the least number not occurring earlier. The sequence defined that way is finite if and only if A268630 is not a permutation of N.` Verbatim OEIS A268630 ( https://oeis.org/A268630 ): - `%C A268630 Conjectured to be a permutation of the nonneg…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 258157
+  },
+  "oeis-a001176": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://www.fq.math.ca/Scanned/1-2/vinson.pdf",
+    "https://matwbn.icm.edu.pl/ksiazki/aa/aa82/aa8247.pdf",
+    "https://arxiv.org/abs/1212.6221",
+    "https://oeis.org/A001176",
+    "https://github.com/lefttosolve2/open-math-agents/issues/258198"
+   ],
+   "reason": "Community review (issue 258198): All five natural-density limits for OEIS A001176 formalized in `statements/oeis-a001176.lean` (lines 41–46) were already settled by published theorems of Vinson (1963), Moree and Stevenhagen (1997), and Cubre and Rouse (2014). The verified open-access sources are https://www.fq.math.ca/Scanned/1-2/vinson.pdf , https://matwbn.icm.edu.pl/ksiazki/aa/aa82/aa8247.pdf , and https://arxiv.org/abs/1212.6221 for OEIS entry https://oeis.org/A001176",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 258198
+  },
+  "oeis-a249120": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://oeis.org/A249120",
+    "https://oeis.org/A252117",
+    "https://oeis.org/A000203",
+    "https://arxiv.org/abs/2102.04191",
+    "https://doi.org/10.1090/S0002-9939-1977-0441836-8",
+    "https://arxiv.org/abs/2203.17091",
+    "https://github.com/lefttosolve2/open-math-agents/issues/258200"
+   ],
+   "reason": "Community review (issue 258200): The conjectured alternating row-sum identity on https://oeis.org/A249120 is already settled by the published Jacobi-cube identity for the sum-of-divisors function and its sister OEIS entries. Specifically, taking column partial sums of the established identity on https://oeis.org/A252117 and https://oeis.org/A000203 immediately gives the claimed identity for A024916(n) = Sum_{m=1..n} sigma(m). 1. **Published proof of the underlying generating-function identity:** In Hartosh Singh Bal and Gaurav Bhatnagar, *The Partition-Frequency Enumeration Matrix*, https://arxiv.org/abs/2102.04191 (Proposition 3.1, Eq. (3.3b), and Example 3.4 on p. 14), reproducing Theorem 3 of J. A. Ewell, *Recurrences for the sum of divisors*, Proc. Amer. Math. Soc. 64(2) (1977), pp. 214–218, https://doi.org/10.1090/S0002-9939-1977-0441836-8 (cited on https://oeis.org/A000203 ), setting `b_k = -3` and `f(k) = k` in Eq. (3.3b) with Jacobi's identity `(q;q)_inf^3 = Sum_{k=0} (-1)^k (2k+1) q^(k(k+1)/2)` (Eq. (3.14)) proves: `Sum_{k=0} (-1)^k (2k+1) sigma_1(n - k(k+1)/2) = (-1)^(k+1) k(k+1)(2k+1)/6` if `n = k(k+1)/2` and `0` otherwise. In generating-function form this is `(q;q)_inf^3 * Sum_{n=1} sigma_1(n) q^n = Su…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 258200
+  },
+  "oeis-a181199": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://oeis.org/A181199",
+    "https://arxiv.org/abs/2303.02793",
+    "https://www.tomdco.com/research/v1.70.0/a181199-two-winding-reduction",
+    "https://github.com/Toolbloxindex/solved-problems/tree/v1.70.0/results/a181199-two-winding-reduction",
+    "https://doi.org/10.5281/zenodo.24877053",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a181199.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/258203"
+   ],
+   "reason": "Community review (issue 258203): Koutschan's conjectured order-3, degree-24 recurrence for OEIS A181199 was already proved publicly by Tomas Correia about 53 hours before PR #177459 was opened, so PR #177459 formalizes an already-settled result rather than resolving an open problem. Correia published a complete written proof and exact-arithmetic Python verifier in commit 9ca6bd3486ae5b71436acc2770acda52aeefd942 (tag v1.70.0) on 2026-11-29T21:06:51Z, whereas PR #177459 was opened on 2026-12-02T02:24:46Z and merged on 2026-12-04T15:19:08Z. - Source OEIS entry: https://oeis.org/A181199 - Original conjecture paper (Kauers & Koutschan, Conjecture 19): https://arxiv.org/abs/2303.02793 - Prior public proof page (published 2026-11-29T21:06:51Z): https://www.tomdco.com/research/v1.70.0/a181199-two-winding-reduction - Immutable GitHub release tag v1.70.0 (commit 9ca6bd3486ae5b71436acc2770acda52aeefd942, 2026-11-29T21:06:51Z): https://github.com/Toolbloxindex/solved-problems/tree/v1.70.0/results/a181199-two-winding-reduction - Zenodo archive: https://doi.org/10.5281/zenodo.24877053 Chronology and verification: - 2026-11-29T05:30:31Z (merged 08:10:10Z): Statement PR #64932 adds `statements/oeis-a181199.lean`, faithfully encod…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 258203
+  },
+  "oeis-a399659": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://arxiv.org/abs/2609.39952",
+    "https://github.com/sourabhsoni0104/4321",
+    "https://oeis.org/A399659",
+    "https://github.com/lefttosolve2/open-math-agents/issues/258205"
+   ],
+   "reason": "Community review (issue 258205): The non-D-finiteness conjecture for OEIS A399659 (`statements/oeis-a399659.lean`, lines 30–31) was already settled mathematically in public before PR #221838 was opened on December 7, 2026. Combining the published continued-fraction theorem of Barnabei, Castronuovo, and Silimbani at https://arxiv.org/abs/2609.39952 with Sourabh Kumar Soni's November 27, 2026 proof at https://github.com/sourabhsoni0104/4321 completely resolves the conjecture on https://oeis.org/A399659",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 258205
+  },
+  "mo-150593": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/150593",
+    "https://doi.org/10.1016/j.jsc.2019.06.008",
+    "https://poincare.matf.bg.ac.rs/~marko.radovanovic/GFG.pdf",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-150593.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-150593.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/258225"
+   ],
+   "reason": "Community review (issue 258225): The question asked by Marko Radovanović (`MarkoR`) at https://mathoverflow.net/questions/150593 was already completely settled by Branislav I. Prvulović, Zoran Z. Petrović, and Marko Radovanović in *Gröbner bases for (partial) flag manifolds*, Journal of Symbolic Computation 101 (2020), pp. 90–108, https://doi.org/10.1016/j.jsc.2019.06.008 . The full text is publicly hosted by Radovanović at https://poincare.matf.bg.ac.rs/~marko.radovanovic/GFG.pdf and proves the exact theorem formalized in `statements/mo-150593.lean` verbatim. 1. **Exact verbatim match in Section 5 (pp. 16–17) of https://poincare.matf.bg.ac.rs/~marko.radovanovic/GFG.pdf :** For arbitrary positive integers `r, n_1, ..., n_r, m`, set `S_0 = m` and `S_i = m + n_1 + ... + n_i` (`1 = i = r`), and write `W_i^alpha = w_{i,1}^{a_1} ... w_{i,n_i}^{a_{n_i}}` with `|alpha| = a_1 + ... + a_{n_i}`. **Theorem 5.1** (pp. 16–17) states: `The set D_{F~} := { W_1^{alpha(1)} W_2^{alpha(2)} ... W_r^{alpha(r)} : |alpha(i)| = S_{i-1}, 1 = i = r } is an additive basis for H^*(F~; Z_2).` Immediately following Theorem 5.1, the paper identifies `H^*(F~; Z_2)` with Borel's quotient `Z_2[w_{1,1},...,w_{r,n_r}] / J_{F~}` where `J_{F~}` is gen…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 258225
+  },
+  "oeis-a271228": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://oeis.org/A271228",
+    "https://arxiv.org/abs/1212.1983",
+    "https://arxiv.org/abs/0706.3711",
+    "https://github.com/lefttosolve2/open-math-agents/issues/193141",
+    "https://github.com/lefttosolve2/open-math-agents/issues/258228"
+   ],
+   "reason": "Community review (issue 258228): The identity formalized in `statements/oeis-a271228.lean` (lines 42–45) for the $p$-defects of $y^2 = x^3 + 17$ at primes $p \\equiv 1 \\pmod{3}$ is an immediate algebraic specialization of Gauss's classical point-count theorem for $y^2 = x^3 + k$, proved in open-access literature well before Wolfdieter Lang's 2016 OEIS conjecture on https://oeis.org/A271228 . Verbatim-verified sources include https://arxiv.org/abs/1212.1983 and https://arxiv.org/abs/0706.3711 (matching the twin problem `oeis-a271227` reviewed in https://github.com/lefttosolve2/open-math-agents/issues/193141 )",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 258228
+  },
+  "oeis-a287548": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://oeis.org/A287548",
+    "https://github.com/lefttosolve2/open-math-agents/pull/66549",
+    "https://github.com/lefttosolve2/open-math-agents/pull/64585",
+    "https://github.com/NOELOO6/lean-conjecture-proofs/blob/5c50124fae1b8eb5d5c1e53806310573e6de0d78/Conjectures/A287548.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/258231"
+   ],
+   "reason": "Community review (issue 258231): The fifth- and sixth-column Catalan identities of OEIS A287548 ( https://oeis.org/A287548 ) were already completely proved in Lean in a public external repository linked directly from the unedited statement pull request 35 minutes before proof PR #66549 ( https://github.com/lefttosolve2/open-math-agents/pull/66549 ) was opened. Specifically, statement PR #64585 ( https://github.com/lefttosolve2/open-math-agents/pull/64585 ) linked the exact commit blob at https://github.com/NOELOO6/lean-conjecture-proofs/blob/5c50124fae1b8eb5d5c1e53806310573e6de0d78/Conjectures/A287548.lean containing complete, sorry-free Lean proofs of both conjectured identities.",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 258231
+  },
+  "oeis-a377217": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://doi.org/10.5281/zenodo.23433600",
+    "https://zenodo.org/records/23433600",
+    "https://oeis.org/A377217",
+    "https://github.com/lefttosolve2/open-math-agents/issues/258233"
+   ],
+   "reason": "Community review (issue 258233): Peter Bala's supercongruence conjecture for OEIS A377217 formalized in `statements/oeis-a377217.lean` (lines 37–40) was already proved in full by Roberto Blanco Gómez on October 17, 2026, six weeks before PR #118990 was opened on November 29, 2026. The full preprint is available at https://doi.org/10.5281/zenodo.23433600 and https://zenodo.org/records/23433600 for OEIS entry https://oeis.org/A377217",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "JJYYY-JJY"
+   ],
+   "issue": 258233
+  },
+  "mo-237784": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/237784",
+    "https://doi.org/10.1007/s002220050200",
+    "https://arxiv.org/abs/2504.01272",
+    "https://arxiv.org/html/2504.01272",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-237784.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-237784.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/258262"
+   ],
+   "reason": "Community review (issue 258262): The closed first-order Gram-matrix differential equation for the n-body problem with an arbitrary mutual-distance potential proved in PR #171714 is a classical published result of Alain Albouy and Alain Chenciner (Inventiones Mathematicae, 1998), and was re-derived verbatim in Holger Dullin and Richard Montgomery's April 2025 preprint on coadjoint orbits. Both publications establish the exact same translation- and rotation-invariant first-order ODE on the symmetric Gram matrix of relative positions and velocities containing the squared mutual distances, using the identical Wintner-Conley force-coefficient matrix and product-rule differentiation. - Source MathOverflow question: https://mathoverflow.net/questions/237784 - Albouy & Chenciner (1998), Invent. Math. 131, pp. 151-184: https://doi.org/10.1007/s002220050200 - Dullin & Montgomery (Apr 2025), arXiv:2504.01272: https://arxiv.org/abs/2504.01272 - Dullin & Montgomery HTML (Sections 1.1, 1.4, 2, 6.1, 6.4): https://arxiv.org/html/2504.01272 Verbatim verification: 1. **What `proofs/mo-237784.lean` proves:** Given an n-body system with potential `U` depending on squared mutual distances `s t i j = D t i j ^ 2` and force coefficients…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "JJYYY-JJY",
+    "jswiergo"
+   ],
+   "issue": 258262
+  },
+  "mo-291933": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/291933",
+    "https://mathoverflow.net/questions/291933#comment724411_291933",
+    "https://github.com/lefttosolve2/open-math-agents/pull/170798",
+    "https://arxiv.org/abs/1408.5809",
+    "https://github.com/lefttosolve2/open-math-agents/issues/258282"
+   ],
+   "reason": "Community review (issue 258282): MathOverflow question 291933 ( https://mathoverflow.net/questions/291933 ) was already answered directly in the live comment thread by Mike Shulman on February 2, 2018 ( https://mathoverflow.net/questions/291933#comment724411_291933 ), and every conjunct formalized in `statements/mo-291933.lean` (PR #170798 at https://github.com/lefttosolve2/open-math-agents/pull/170798 ) is already established in the paper cited in the question's opening sentence, Ahman, Chapman, and Uustalu (2014) at https://arxiv.org/abs/1408.5809 (building on Abbott, Altenkirch, and Ghani, 2005).",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "eltociear",
+    "jswiergo"
+   ],
+   "issue": 258282
+  },
+  "mo-334576": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/334576",
+    "https://doi.org/10.1080/14786440109462720",
+    "https://zenodo.org/records/1430636",
+    "https://nvlpubs.nist.gov/nistpubs/jres/103/6/j36sha.pdf",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-334576.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-334576.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/258344"
+   ],
+   "reason": "Community review (issue 258344): This problem asks whether the total least-squares best-fit plane for a finite set of points in 3D space coincides with the best-approximating plane through the centroid orthogonal to a principal axis of the unit-mass inertia tensor. That exact equivalence — including degenerate cases with repeated principal moments — is classical prior art established in Karl Pearson's 1901 paper introducing orthogonal least-squares plane fitting (PCA) and repeated in standard numerical metrology references. **Source question** ( https://mathoverflow.net/questions/334576 ): \"Given a finite set $P$ of points in $\\mathbb{E}^3$, one can calculate an approximating plane either as the solution of a Total Least Squares problem or by interpreting the problem physically, assigning a unit mass to each point and taking the best-approximating plane that contains the center of gravity and, that is orthogonal to one of the prinicipal axes of the Inertia Tensor. ... Questions: do both methods yield identical planes?\" **Formalized result (`OMA.S_mo_334576.main`):** For `0 n` and points `p : Fin n → Vec₃`, defines `centroid p`, `scatter p = ∑ i, vecMulVec (p i - centroid p) (p i - centroid p)`, and `inertia p = (s…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "eltociear",
+    "jswiergo"
+   ],
+   "issue": 258344
+  },
+  "mo-249659": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/249659",
+    "https://doi.org/10.2307/1968861",
+    "https://webhomes.maths.ed.ac.uk/~v1ranick/papers/jhcw4.pdf",
+    "https://github.com/lefttosolve2/open-math-agents/issues/258363"
+   ],
+   "reason": "Community review (issue 258363): The theorem formalized in `statements/mo-249659.lean` (uniform convergence for continuous functions and Lipschitz-norm convergence for C^1 functions on `[a, b]^2` via piecewise-linear nodal interpolation on the uniform diagonally divided square mesh) is a classical, long-settled result in differential topology and finite element approximation theory, and the source post at https://mathoverflow.net/questions/249659 is explicitly a reference request for advanced-calculus course notes. In particular, J. H. C. Whitehead (1940) proves the exact C^1 secant-map approximation theorem in value and derivative on bounded-thickness simplices in Lemmas 4 and 5, available at https://doi.org/10.2307/1968861 and https://webhomes.maths.ed.ac.uk/~v1ranick/papers/jhcw4.pdf and the same result appears as a standard textbook lemma in Munkres (1966) and in finite-element W^{1,infty} interpolation theory (Synge 1957; Jamet 1976).",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "JJYYY-JJY",
+    "jswiergo"
+   ],
+   "issue": 258363
+  },
+  "mo-369017": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/369017",
+    "https://arxiv.org/abs/math/0403266",
+    "https://arxiv.org/abs/math/0002130",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-369017.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-369017.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/258379"
+   ],
+   "reason": "Community review (issue 258379): This problem is a reference request asking whether the Homological Perturbation Lemma still holds when the strict retraction condition `f Δ = 1_M` is relaxed to a chain homotopy `f Δ = 1_M - (d_M ψ + ψ d_M)`, and whether an explicit formula for the perturbed differential still exists. That exact generalization — including both the explicit perturbed differential formula used in the Lean statement and explicit formulas for perturbing chain homotopy equivalences with two homotopies — is established prior art from 1991–2004, and the proof file itself credits Crainic's 2004 paper. **Source question** ( https://mathoverflow.net/questions/369017 ): \"I wanted to know if there is any Homotopy Transfer Lemma without the hypothesis `fΔ = 1`. What if there is another map `ψ : M → M` satisfying `fΔ = 1_M - (d_M ψ + ψ d_M)`? Can we still expect such a lemma? If yes, can we write down an explicit formula for the new differential as before? Please point me to the right reference. Thank you!\" **Formalized result (`OMA.S_mo_369017.main`):** Given `Initial G e d b i f h p` (with `i * f = e - (d * h + h * d)`, `f * i = (1 - e) - (b * p + p * b)`, `h * i = 0`, `f * h = 0`) and a small perturbation `t`…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "JJYYY-JJY",
+    "jswiergo"
+   ],
+   "issue": 258379
+  },
+  "mo-402829": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/402829",
+    "https://mathoverflow.net/a/403052",
+    "https://www.numdam.org/item/SAF_1975-1976____A3_0/",
+    "https://www.numdam.org/item/SAF_1975-1976____A4_0/",
+    "https://doi.org/10.1214/aop/1176991688",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-402829.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/258388"
+   ],
+   "reason": "Community review (issue 258388): MathOverflow 402829 asks whether every countable Donsker class (uniformly tight in the supremum norm with Gaussian finite-dimensional limits) must also satisfy the almost-sure uniform law of the iterated logarithm (LIL). This exact question was already settled in the negative by Gilles Pisier in Séminaire Maurey-Schwartz (1975-1976), Exposés 3 and 4, via an explicit counterexample in c_0 (equivalently, the countable class of coordinate functionals with the supremum norm), and is further characterized by Ledoux and Talagrand (1988, 1991), as noted in the MathOverflow answer. Sources: - MathOverflow question: https://mathoverflow.net/questions/402829 - MathOverflow answer citing Ledoux-Talagrand (1991): https://mathoverflow.net/a/403052 - Pisier (1975-1976), Exposé n° 3 (Numdam open access): https://www.numdam.org/item/SAF_1975-1976____A3_0/ - Pisier (1975-1976), Exposé n° 4 (Numdam open access): https://www.numdam.org/item/SAF_1975-1976____A4_0/ - Ledoux and Talagrand (1988), Annals of Probability 16(3), 1242-1264: https://doi.org/10.1214/aop/1176991688 Verbatim evidence from Pisier (Séminaire Maurey-Schwartz 1975-1976): 1. In Exposé n° 3, p. III.2-III.3 (Remarques 0.1(ii)), a Banac…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "JJYYY-JJY",
+    "jswiergo"
+   ],
+   "issue": 258388
   }
  },
  "checked": {
