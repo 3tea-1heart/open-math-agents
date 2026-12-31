@@ -50377,6 +50377,113 @@
     "jswiergo"
    ],
    "issue": 257818
+  },
+  "mo-53436": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/53436",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-53436.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-53436.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/257932"
+   ],
+   "reason": "Community review (issue 257932): MathOverflow question 53436 is an open-ended request for a natural, easily checkable condition on a permutation of `{b_k}` (motivated by group actions) ensuring that `{a_k + b_k L}` has the same asymptotics or order of growth as `{a_k L}` and `{b_k L}`. The formal statement answers this open-ended question with an ad-hoc, trivial condition of the formalizer's own choosing: that a fixed positive fraction of every prefix consists of exact fixed points `σ i = i`, which merely restricts the asker's own parenthetical increasing-order example to a positive-density subset. **Source** - MathOverflow question (Igor Rivin, 2011; 0 answers, 0 comments): https://mathoverflow.net/questions/53436 **Why the formal statement is unfaithful (open-ended self-chosen loophole)** 1. The source asks: \"is there some natural/easily checkable condition on the numbering of the $b$s, so that we can say that the cardinality of the set $C_L$ of $c_k = a_k + b_k$ smaller than $L$ has either the same asymptotics as the cardinalities of $A_L, B_L$ (with some different constant), or the same order of growth (for example, this is true if the $b$s are also numbered in increasing order.)\" 2. In `statements/mo-53436.le…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jagraj28",
+    "jswiergo"
+   ],
+   "issue": 257932
+  },
+  "mo-509066": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/509066",
+    "https://github.com/lefttosolve2/open-math-agents/issues/257937"
+   ],
+   "reason": "Community review (issue 257937): The MathOverflow post asks an open-ended methodological and literature question about extending a cycle-splitting surgery on products of two $n$-cycles to a sign-reversing involution on an enlarged signed space of permutations so that the involution closes and isolates fixed points. `statements/mo-509066.lean` instead invents an ad-hoc powerset decoration and a guarded involution specification that decouples fiber collapse from the involution and leaves uncancelled non-long fixed points that identically regenerate the moved long-cycle weights. Source question: https://mathoverflow.net/questions/509066",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jagraj28",
+    "jswiergo"
+   ],
+   "issue": 257937
+  },
+  "mo-81741": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/81741",
+    "https://github.com/lefttosolve2/open-math-agents/issues/257979"
+   ],
+   "reason": "Community review (issue 257979): The formal statement in `statements/mo-81741.lean` mis-states and trivializes the MathOverflow question at https://mathoverflow.net/questions/81741 . The full live post (including its Edit and all five comments) asks for a method to find a permutation matrix `P` minimizing `||Q B Q^T - P B P^T||_F`—specifically asking whether one can orthogonally project the unitary conjugation orbit of `B` onto its permutation conjugation orbit—after giving a 4x4 counterexample showing that minimizing `||Q - P||_F` fails. Instead of formalizing any orbit-projection or algorithmic characterization, `statements/mo-81741.lean` states only three elementary identities (entry reindexing of `P B P^T`, the inner-product expansion `||T - P B P^T||_F^2 = ||T||_F^2 + ||B||_F^2 - 2 Re T, P B P^T`, and existence of a minimum over the finite set `S_n`), ignoring both `Q * Qᴴ = 1` and `Bᵀ = B`.",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jagraj28",
+    "jswiergo"
+   ],
+   "issue": 257979
+  },
+  "mo-77949": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/77949",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-77949.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-77949.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/257983"
+   ],
+   "reason": "Community review (issue 257983): MathOverflow question 77949 is an open-ended question asking whether every connected `k`-map hypergraph admits a unique combinatorial or algebraic structure generalizing the unique cycle of a connected `1`-map. The formal statement omits the connectedness hypothesis entirely and instead proves a generic finite-digraph fact—that the union of all sink strongly connected components is the least forward-closed set reachable from every vertex—without ever using `k`, `|F(v)| = k`, or `v ∉ F(v)`. **Source** - MathOverflow question (Jacqueline de Beaudrap, 2011; 0 answers, 0 comments): https://mathoverflow.net/questions/77949 **Verbatim comparison** 1. The live closing question is open-ended: \"Question. Is there any unique structure of any sort which arises in every connected hypergraph H which corresponds to a k-map?\" 2. In footnote † of the same post, the asker already identifies closed strongly connected components and explicitly rejects them as non-unique for `k 1`: \"The fact that the 2-eigenspace has dimension 2 can be attributed to the fact that there are two such strongly connected components, which are closed under the action of the map F described by this matrix. (The cycle in a c…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jagraj28",
+    "jswiergo"
+   ],
+   "issue": 257983
+  },
+  "mo-87204": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/87204",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-87204.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-87204.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/257986"
+   ],
+   "reason": "Community review (issue 257986): The formal statement omits all actual questions asked on MathOverflow 87204 and formalizes only three routine setup observations from the post's preamble. The statement file's own header explicitly admits that the post's actual questions about product measures on `UM(X × Y)` are not what is stated. **Source:** https://mathoverflow.net/questions/87204 **Verbatim closing questions from MathOverflow 87204:** After introducing the preamble facts with \"It follows that $\\operatorname{UM}(\\langle X, \\mathcal{T}\\rangle)$ is a sigma-algebra on $X$\" and \"It follows that $\\langle X \\times Y, \\mathcal{T}_2\\rangle$ is a Tychonoff space and ... $S_0 \\times S_1 \\in \\operatorname{UM}(\\langle X \\times Y, \\mathcal{T}_2\\rangle)$\", the post defines property $(*)$ (existence of a unique product probability measure $\\mu_2$ on $\\operatorname{UM}(X \\times Y)$ with $\\mu_2(S_0 \\times S_1) = \\mu_0(S_0) \\cdot \\mu_1(S_1)$) and asks: - \"1. Does there provably-in-ZFC exist an example where (*) does not hold?\" - \"1a. If yes, how much of AC (beyond Countable Choice) does such a proof need to use?\" - \"2. What amount of Choice (beyond Countable Choice) and/or conditions on $\\langle X,\\mathcal{T}_0\\rangle$ and $\\lang…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 257986
+  },
+  "mo-91560": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/91560",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-91560.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-91560.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/257987"
+   ],
+   "reason": "Community review (issue 257987): MathOverflow 91560 asks for a simpler proof of a bulk boundedness estimate for orthogonal polynomial recurrence coefficients that the asker notes is already known from Riemann–Hilbert asymptotics. Rather than formalizing that question under well-defined orthogonal polynomials (where standard super-logarithmic growth $V(x)/\\log|x| \\to +\\infty$ ensures all moments exist), the formal statement puts existence of $P_{N+1,N}$ into the conclusion under the asker's weaker equilibrium-measure slip $V(x) - 2\\log|x| \\to +\\infty$, and the disproof exploits only the divergence of the $(2N+2)$-th moment without ever using orthogonality or the recurrence relation. **Source:** https://mathoverflow.net/questions/91560 **Verbatim closing text from MathOverflow 91560:** \"I'm looking for a (relatively simple) proof of such statement for general $\\mu_N$ as introduced above. In fact, it can be proved as a consequence of a Riemann-Hilbert asymptotic analysis that there exists functions $a$ and $b$ such that $\\lim_{k/N\\rightarrow s}a_{k,N}=a(s)$, $\\lim_{k/N\\rightarrow s}b_{k,N}=b(s)$, but it would be nice to be able to establish the more modest statement of the 'boudedness' with a simpler proof.\" **Mismat…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 257987
+  },
+  "mo-60901": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/60901",
+    "https://doi.org/10.4230/LIPIcs.CCC.2015.347",
+    "https://github.com/lefttosolve2/open-math-agents/issues/257995"
+   ],
+   "reason": "Community review (issue 257995): The MathOverflow question asks to determine the minimum projection norm $m_{n,d} = \\min_{\\dim L = d} \\max_{s \\in \\{0,1\\}^n \\setminus \\{0\\}} \\|P_L s\\|_2 / \\|s\\|_2$ for $d 1$. `statements/mo-60901.lean` does not determine $m_{n,d}$ (nor give any nontrivial upper bound or asymptotic estimate) for any pair $(n, d)$ not already settled by Samorodnitsky–Shkredov–Yekhanin (CCC 2015, Lemma 3.1); instead it substitutes a brute-force finite-grid $\\varepsilon$-net approximating the defining infimum together with an equality characterization of the known trace lower bound $\\sqrt{d/n}$. Source question: https://mathoverflow.net/questions/60901 Cited prior work (SSY CCC 2015, Lemma 3.1): https://doi.org/10.4230/LIPIcs.CCC.2015.347",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "JJYYY-JJY",
+    "jswiergo"
+   ],
+   "issue": 257995
   }
  },
  "known": {
@@ -102580,6 +102687,309 @@
     "jswiergo"
    ],
    "issue": 257860
+  },
+  "mo-489414": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/489414",
+    "https://math.stackexchange.com/questions/5044946/cut-locus-of-the-unitary-group",
+    "https://github.com/lefttosolve2/open-math-agents/issues/257910"
+   ],
+   "reason": "Community review (issue 257910): The exact result proved in `statements/mo-489414.lean` — that the cut locus of the identity in U(n) has Hausdorff dimension n^2 - 1 (codimension 1) — was already settled in March 2025 both in the comments of the MathOverflow thread itself and in two full answers on the identical Mathematics Stack Exchange cross-post linked in the first sentence of the question. Source thread: https://mathoverflow.net/questions/489414 Linked cross-post: https://math.stackexchange.com/questions/5044946/cut-locus-of-the-unitary-group",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jagraj28",
+    "jswiergo"
+   ],
+   "issue": 257910
+  },
+  "mo-497154": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/497154",
+    "https://mathoverflow.net/posts/497154/comments",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-497154.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-497154.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/257912"
+   ],
+   "reason": "Community review (issue 257912): The exact question formalized in `statements/mo-497154.lean` was already settled on the MathOverflow source page on the day it was posted. In a comment on the thread, Aleksei Kulikov gave a complete affirmative proof showing that $\\omega(s)$ is almost bounded while $\\omega(n) = \\omega(s) + \\omega(q) \\sim \\log\\log n \\to \\infty$ almost surely. **Source:** https://mathoverflow.net/questions/497154 **Verbatim comments:** https://mathoverflow.net/posts/497154/comments - Clarification by asker Andrej Leško (comment 1294709, 2025-07-03): \"$s$ and $q$ are pairwise prime integers, $(s,q)=1$, so in the case $2^3$ we have $s=2^3$ and $q=1$.\" - Proof by Aleksei Kulikov (comment 1294713, 2025-07-03): \"Almost surely $s$ is almost bounded ($\\le \\log\\log\\log n$ for example), so $\\omega(s)\\le s$ is also almost bounded (my answer to your previous question). On the other hand, $\\omega(n) = \\omega(s)+\\omega(q)$ is almost surely around $\\log \\log n$ which goes to $+\\infty$, so almost surely $\\omega(q) = \\omega(n)-\\omega(s)$ is bigger than $\\omega(s)$.\" **Formal statement (`statements/mo-497154.lean`, lines 34-35):** `main` asserts `Filter.Tendsto (fun x : ℕ = (cnt x : ℝ) / x) Filter.atTop (nhds 1)` whe…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jagraj28",
+    "jswiergo"
+   ],
+   "issue": 257912
+  },
+  "mo-485909": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/485909",
+    "https://arxiv.org/abs/2004.06712",
+    "https://doi.org/10.1016/j.jmaa.2020.124710",
+    "https://github.com/lefttosolve2/open-math-agents/issues/257915"
+   ],
+   "reason": "Community review (issue 257915): The question at https://mathoverflow.net/questions/485909 asks whether bilateral almost uniform (b.a.u.) convergence together with L_p-norm convergence for `p ≥ 2` implies almost uniform (a.u.) convergence in a semifinite von Neumann algebra `(M, τ)`. This was already settled in the negative in 2020/2021 by Example 3.1 of V. Chilin and S. Litvinov, 'On individual ergodic theorems for semifinite von Neumann algebras', preprint at https://arxiv.org/abs/2004.06712 and published in J. Math. Anal. Appl. 495 (2021), 124710 at https://doi.org/10.1016/j.jmaa.2020.124710 . Indeed, `statements/mo-485909.lean` itself notes on lines 27-29 that historical priority of its negative answer is not asserted.",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jagraj28",
+    "jswiergo"
+   ],
+   "issue": 257915
+  },
+  "mo-489980": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/489980",
+    "https://arxiv.org/abs/2312.09412",
+    "https://arxiv.org/html/2312.09412v3",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-489980.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-489980.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/257919"
+   ],
+   "reason": "Community review (issue 257919): MathOverflow question 489980 is not an open problem, but a reader's request to justify an intermediate real-part bound taken directly from Michaela Cully-Hugill and Nicol Leong, *Explicit estimates for the Riemann zeta function close to the 1-line* (submitted Dec 2023, revised Jun 2024, nine months before the March 2025 MathOverflow post). That exact inequality is already established in Section 4 of the cited paper as the horizontal real-part span of the closed disk in Lemma 2, and the accepted Lean theorem proves only that same elementary disk projection. **Source and prior-art links** - MathOverflow question: https://mathoverflow.net/questions/489980 - Prior paper (arXiv abstract): https://arxiv.org/abs/2312.09412 - Prior paper (v3 HTML): https://arxiv.org/html/2312.09412v3 **Verbatim comparison** 1. The MathOverflow post opens: \"I am reading the paper *Explicit estimates for the Riemann zeta function close to the 1-line* (arXiv:2312.09412), and I want to justify the following bound on the real part of $s'$: $1 - (\\beta c_1 - d(1 - \\beta)) \\frac{\\log \\log t'}{\\log t'} \\leq \\Re(s') \\leq 1 + (\\beta c_1 + d(1 + \\beta)) \\frac{\\log \\log t'}{\\log t'}$.\" 2. In Section 4 (*Bounding $|\\ze…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jagraj28",
+    "jswiergo"
+   ],
+   "issue": 257919
+  },
+  "mo-500810": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/500810",
+    "https://www.math.uni-bonn.de/people/scholze/Berkeley.pdf",
+    "https://github.com/lefttosolve2/open-math-agents/issues/257930"
+   ],
+   "reason": "Community review (issue 257930): The formalized theorem in `statements/mo-500810.lean` asserts only the pure existence of some commutative ring `R` whose Zariski spectrum is homeomorphic to `Spa(Z, Z)`. That exact existence statement is already settled in print by Huber (1993) and Hochster (1969) — in fact, it is stated directly on page 14 of the Scholze–Weinstein Berkeley Notes linked in the first sentence of the question. Source question: https://mathoverflow.net/questions/500810 Cited lecture notes: https://www.math.uni-bonn.de/people/scholze/Berkeley.pdf",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jagraj28",
+    "jswiergo"
+   ],
+   "issue": 257930
+  },
+  "mo-56913": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/56913",
+    "https://mathoverflow.net/posts/56913/comments",
+    "https://math.stackexchange.com/questions/18668",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-56913.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-56913.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/257942"
+   ],
+   "reason": "Community review (issue 257942): MathOverflow question 56913 asks for a proof of a published textbook exercise showing that `(S^2 × S^2) / [(x_1, x_2) ~ (R x_1, R x_2)]` (where `R` is equatorial reflection) is homeomorphic to `S^4`. The Lean statement `OMA.S_mo_56913.main` asserts only the existence of such a homeomorphism (`Nonempty (Quotient diagonalOrbits ≃ₜ ...)`), which was already settled both in the cited textbook and directly in Somnath Basu's 2011 comment on the MathOverflow page. **Source and prior-art links** - MathOverflow question: https://mathoverflow.net/questions/56913 - MathOverflow comments thread: https://mathoverflow.net/posts/56913/comments - Earlier Math.SE cross-post: https://math.stackexchange.com/questions/18668 **Verbatim evidence** 1. The question body cites the textbook source directly: \"The question is (Topology II: homotopy and homology: classical manifolds): Show that the quotient space $X = S^2 \\times S^2 / [(x_1,x_2) \\sim (Rx_1,Rx_2)]$ where R is the reflection in the equatorial plane, is homeomorphic to $S^4$.\" 2. In comment 142852 (2011-02-28), the asker confirms: \"As it happens it is an exercise problem in the book I mentioned.\" 3. In comment 142861 (2011-02-28, score 7), Somnat…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jagraj28",
+    "jswiergo"
+   ],
+   "issue": 257942
+  },
+  "mo-514883": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/514883",
+    "https://arxiv.org/abs/1712.01416",
+    "https://arxiv.org/abs/1710.05039",
+    "https://arxiv.org/abs/math/0606182",
+    "https://doi.org/10.1007/s00039-009-0702-2",
+    "https://github.com/lefttosolve2/open-math-agents/issues/257953"
+   ],
+   "reason": "Community review (issue 257953): The question at https://mathoverflow.net/questions/514883 asks whether eigenvalues or finite-order properties of `φ^{ab}` constrain those of `φ|_N^{ab}` for a finite-index characteristic subgroup `N` of a finitely generated free group `F` (concretely asking whether `M^k = I` for `φ^{ab}` forces finite order for `φ|_N^{ab}`), and `statements/mo-514883.lean` formalizes the `φ^{ab} = id` (`IA(F_n)`) test case. This negative answer was already known in the literature and explicitly given in the comments on the MathOverflow post itself: live Comment 1 by HJRW (2026-09-03) cites the theorems of Asaf Hadari ( https://arxiv.org/abs/1712.01416 ) and Yi Liu ( https://arxiv.org/abs/1710.05039 ), and moreover the exact `n = 3` `IA(F_3)` action with real eigenvalue `3 + 2*sqrt(2) 1` formalized in `proofs/mo-514883.lean` was already established by F. Grunewald and A. Lubotzky in 2006/2009 at https://arxiv.org/abs/math/0606182 (published in Geom. Funct. Anal. 18 (2009), 1564-1608, https://doi.org/10.1007/s00039-009-0702-2 ).",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jagraj28",
+    "jswiergo"
+   ],
+   "issue": 257953
+  },
+  "mo-510944": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/510944",
+    "https://doi.org/10.1007/BF01298340",
+    "https://doi.org/10.1512/iumj.1981.30.30067",
+    "https://arxiv.org/abs/1912.10115",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-510944.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-510944.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/257963"
+   ],
+   "reason": "Community review (issue 257963): The negative answer to this boundary weak Harnack question is a classical theorem in elliptic PDE dating back to Modica–Mortola (1980) and Caffarelli–Fabes–Kenig (1981). For $A$-harmonic functions with $0 \\le u \\le 1$ on $\\partial B_1$, a uniform interior upper bound $u(0) \\le 1 - c(\\delta, n, \\lambda, \\Lambda)$ whenever $\\mathcal{H}^{n-1}(\\{u \\le 0\\} \\cap \\partial B_1) \\ge \\delta$ is equivalent to a uniform lower bound $\\omega_A^0(K) \\ge c(\\delta, n, \\lambda, \\Lambda) 0$ on elliptic-harmonic measure, which fails even for smooth uniformly elliptic operators. **Source:** https://mathoverflow.net/questions/510944 **Classical prior art (verified verbatim):** - **Modica–Mortola (1980):** L. Modica and S. Mortola, *Construction of a singular elliptic-harmonic measure*, Manuscripta Math. 33(1):81–98, https://doi.org/10.1007/BF01298340 - **Caffarelli–Fabes–Kenig (1981):** L. A. Caffarelli, E. B. Fabes, and C. E. Kenig, *Completely singular elliptic-harmonic measures*, Indiana Univ. Math. J. 30(6):917–924, https://doi.org/10.1512/iumj.1981.30.30067 - **Open-access verbatim exposition:** B. Poggi (2019), https://arxiv.org/abs/1912.10115 Section 2 (Theorem 1 and Propositions 1–2) gives the e…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jagraj28",
+    "jswiergo"
+   ],
+   "issue": 257963
+  },
+  "mo-511007": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/511007",
+    "https://trotter.math.gatech.edu/papers/50.pdf",
+    "https://github.com/lefttosolve2/open-math-agents/issues/257968"
+   ],
+   "reason": "Community review (issue 257968): The question at https://mathoverflow.net/questions/511007 asks whether every nonempty bounded open set in `R^n` can be decomposed into closed cubes with pairwise disjoint interiors such that every cube meets the boundary. This exact problem (originally posed by Bennett and Sharpley in 1979) was completely settled in 1985 by William T. Trotter, Jr., 'Tiling Bounded Open Sets with Squares That Touch the Boundary', Annals of the New York Academy of Sciences 440 (1985), pp. 304-322, available at https://trotter.math.gatech.edu/papers/50.pdf . In fact, `proofs/mo-511007.lean` directly formalizes Trotter's Theorem 3 two-hole square counterexample (scaled by a factor of 100) and explicitly labels its core lemma on line 200 as `Trotter's tunnel argument`.",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jagraj28",
+    "jswiergo"
+   ],
+   "issue": 257968
+  },
+  "oeis-a092119": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://oeis.org/A092119",
+    "https://oeis.org/A173238",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a092119.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a092119.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/258013"
+   ],
+   "reason": "Community review (issue 258013): The claims formalized in `statements/oeis-a092119.lean` were not open conjectures, and the underlying generating-function theorem was proved in full generality for all shifts `t = 2` by Helmut Prodinger in February 2010 on the explicitly cross-referenced sister entry OEIS A173238. Because multiplying a column vector by the lower-triangular matrix `M = A173238` acts on formal power series by `F(x) ↦ P(x) F(x^2)`, the matrix-power limit `lim_{m→∞} M^m = A092119` is an immediate reformulation of iterating Prodinger's proved identity `A(x) = P(x) A(x^2)`, which is why A173238 records Prodinger's proof directly as settling the matrix-limit conjecture. **Source and prior-art links** - OEIS A092119: https://oeis.org/A092119 - Cross-referenced sister entry OEIS A173238 (containing Prodinger's proof): https://oeis.org/A173238 **Verbatim evidence** 1. On OEIS A092119, Gary W. Adamson's Feb 13 2010 comment states the `t = 2` case only as an example pointing to A173238: \"Let M = triangle A173238 as an infinite lower triangular matrix. Then A092119 = lim_{n-infinity} M^n. Let P(x) = polcoeff A000041 = (1 + x + 2x^2 + 3x^3 + ...), and A(x) = polcoeff A092119. Then P(x) = A(x) / A(x^2), an exampl…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 258013
+  },
+  "oeis-a185718": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://oeis.org/A185718",
+    "https://doi.org/10.1090/S0002-9939-1972-0292746-6",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a185718.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a185718.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/258015"
+   ],
+   "reason": "Community review (issue 258015): OEIS A185718 does not pose an open conjecture: the word \"conjecture\" appears only as the hypothesis (\"Assuming the twin prime conjecture\"), and the author explicitly records the conditional implication itself as already proved. Moreover, the proof formalized in `proofs/oeis-a185718.lean` is an immediate corollary of the entry's own `n = 2^3 * p_1 * ... * p_k` remark combined with Robert E. Dressler's 1972 theorem that every integer `= 10` is a sum of distinct odd primes. **Source and prior-art links** - OEIS A185718: https://oeis.org/A185718 - Robert E. Dressler, *A stronger Bertrand's postulate with an application to partitions*, Proc. Amer. Math. Soc. 33 (1972), 226–228: https://doi.org/10.1090/S0002-9939-1972-0292746-6 **Verbatim evidence** 1. The first comment on OEIS A185718 (Bobby Browning, Feb 10 2011) states the conditional claim as an already-proved fact, not an open conjecture: \"Assuming the twin prime conjecture, my advisor and I are able to prove there are infinitely many of these pairs. In other words, there are infinitely many n such that A_n and B_n are prime and B_n = A_n + 2.\" 2. The second comment on OEIS A185718 (Bobby Browning, Feb 14 2011) explicitly notes the…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 258015
+  },
+  "oeis-a188646": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://oeis.org/A188646",
+    "https://oeis.org/A188647",
+    "https://github.com/lefttosolve2/open-math-agents/pull/30340",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a188646.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a188646.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/258018"
+   ],
+   "reason": "Community review (issue 258018): This conjecture is already settled both on this repository and in the OEIS source entries. The exact same theorem covering both $y = 1$ and $y = -1$ was already proved earlier under `oeis-a188647` (PR #30340, merged 2026-11-28, before PR #44270 merged on 2026-11-29) and was already marked `known` in `content/open_review.json`. **Sources:** - https://oeis.org/A188646 - https://oeis.org/A188647 - https://github.com/lefttosolve2/open-math-agents/pull/30340 **1. Earlier identical solve on this site (`oeis-a188647`):** Charles L. Hohn's 2011 comment appears verbatim in both A188646 and A188647 and covers both $y = 1$ and $y = -1$. `statements/oeis-a188647.lean` (line 38) states `∀ x y : ℤ, 1 ≤ x → (y = 1 ∨ y = -1) → ∀ n : ℕ, ∃ z : ℤ, a x y n = z`, which is mathematically identical to `statements/oeis-a188646.lean` (lines 41–42). PR #30340 proved `oeis-a188647` on 2026-11-28 (prior to PR #44270 on 2026-11-29), and `content/open_review.json` already classifies `oeis-a188647` as `known`. **2. Explicit integer Chebyshev and binomial formulas in OEIS (Seiichi Manyama, Jan 2019):** - On https://oeis.org/A188646 (%C and %F, Jan 01 2019): \"Also square array A(n,k), n = 1, k = 0, read by antidia…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 258018
+  },
+  "oeis-a284004": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://oeis.org/A284004",
+    "https://oeis.org/A284003",
+    "https://oeis.org/A019565",
+    "https://oeis.org/A209281",
+    "https://github.com/lefttosolve2/open-math-agents/issues/258023"
+   ],
+   "reason": "Community review (issue 258023): The 2017 conjecture formalized in `statements/oeis-a284004.lean` — that `A002110(A001222(A284003(n))) = A002110(A209281(n+1))` — is already settled verbatim by three unhedged formulas across its sister OEIS entries A284003, A019565, and A209281 (including Kevin Ryde's 2022 inverse-Gray-code formula on A209281 added five years after A284004's conjecture tag). Source entry: https://oeis.org/A284004 Sister entries: https://oeis.org/A284003 , https://oeis.org/A019565 , https://oeis.org/A209281",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 258023
+  },
+  "oeis-a232441": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://oeis.org/A232441",
+    "https://oeis.org/A198632",
+    "https://cs.uwaterloo.ca/journals/JIS/VOL17/Barbero/barbero15.pdf",
+    "https://arxiv.org/abs/1601.07839",
+    "https://github.com/lefttosolve2/open-math-agents/issues/258025"
+   ],
+   "reason": "Community review (issue 258025): The conjectured identity in `statements/oeis-a232441.lean` — expressing half the closed-walk count on the path graph $P_{n-1}$ as a cosine power sum — was already settled in published literature cited directly on the sister OEIS entry A198632. Both Barbero (2014) and da Fonseca–Glasser–Kowalenko (2016) prove the exact spectral trace identity $\\mathrm{A198632}(n-1, k) = \\sum_{j=1}^{n-1} (2\\cos(j\\pi/n))^{2k}$ for all $n \\ge 3$ and $k \\ge 0$, from which Jeffery's half-trace identity follows immediately by pairing $j$ with $n - j$. Source entry: https://oeis.org/A232441 Sister entry: https://oeis.org/A198632 Barbero (2014): https://cs.uwaterloo.ca/journals/JIS/VOL17/Barbero/barbero15.pdf da Fonseca–Glasser–Kowalenko (2016): https://arxiv.org/abs/1601.07839",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 258025
+  },
+  "oeis-a082130": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://oeis.org/A082130",
+    "https://github.com/lefttosolve2/open-math-agents/issues/258036"
+   ],
+   "reason": "Community review (issue 258036): The theorem in `statements/oeis-a082130.lean` does not settle an open problem: it formalizes Robert Israel's already-stated routine conditional remark from the `%C` comment line of https://oeis.org/A082130 , assuming Dickson's conjecture only as a hypothesis. The source entry presents this implication as an established remark rather than a conjecture (indeed `statements/oeis-a082130.lean` line 33 notes `The entry has no other conjecture`), and the admissibility check and parity algebra are immediate.",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 258036
+  },
+  "oeis-a355259": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://doi.org/10.5281/zenodo.24406609",
+    "https://zenodo.org/api/records/24406609",
+    "https://github.com/lefttosolve2/open-math-agents/pull/34359",
+    "https://github.com/lefttosolve2/open-math-agents/pull/13588",
+    "https://oeis.org/A355259",
+    "https://oeis.org/A355257",
+    "https://github.com/lefttosolve2/open-math-agents/issues/258046"
+   ],
+   "reason": "Community review (issue 258046): The A355259 column-polynomial conjecture (that the degree = k Lagrange interpolating polynomial through (m, A355257(m, k+1)) for m = 0..k evaluates to A355257(n, k+1) for all n = 0) was already settled prior to PR #53784 (merged 2026-11-29T03:53:33Z) both in a public Zenodo preprint and in an earlier merged proof in this repository. Specifically, Haobo Ma and Wenlin Zhang's preprint (issued 2026-11-20) at https://doi.org/10.5281/zenodo.24406609 and companion API archive https://zenodo.org/api/records/24406609 explicitly proves the exact conjecture, and https://github.com/lefttosolve2/open-math-agents/pull/34359 (oeis-a355257, merged 2026-11-28T18:42:11Z) had already proved the character-for-character identical Lean proposition nine hours earlier. - Prior preprint (2026-11-20): Haobo Ma and Wenlin Zhang, \"Sharp quotients and column polynomials: alternative proofs for OEIS A355257, revision 37, Comments, after Benyattou-Mihoubi (2017) and Fried (2025)\", https://doi.org/10.5281/zenodo.24406609 (source archive `source-v2.zip` - `note.tex`, Section 4, equation (5) and Corollary 3). Equation (5) writes `P_k(z) = sum_{j=1}^k C(k, j) (j-1)! (2^j - 1) z^{\\overline{k-j}}` with `A(n, k) = P_k…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 258046
+  },
+  "oeis-a107267": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://oeis.org/A107267",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a107267.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a107267.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/258062"
+   ],
+   "reason": "Community review (issue 258062): Paul Barry's May 15, 2005 conjecture on OEIS A107267 (\"Conjecture: rows count weighted Motzkin paths\") was resolved the very next day on the same OEIS entry by Barry himself, and both sides of `OMA.S_oeis_a107267.main` are already recorded as established, non-conjecture formula lines on OEIS A107267. The Lean statement's own docstring acknowledges these prior OEIS entries, and the theorem simply equates Barry's 2005 binomial sum with Manyama's 2019 Catalan-binomial sum via a one-line factorial cancellation. **Source** - OEIS A107267: https://oeis.org/A107267 **Verbatim OEIS evidence** 1. Comment (May 16, 2005, one day after submission): \"Row k counts colored Motzkin paths, where H(1,0) and U(1,1) each have k colors and D(1,-1) one color. - _Paul Barry_, May 16 2005\" 2. Formula (May 15, 2005): \"Number array T(n,k) = Sum_{j=0..k} n^j * binomial(k,j) * binomial(j+1,k-j+1)/(j+1).\" (Formalized as `entry colors n` in `statements/oeis-a107267.lean`.) 3. Formula (Sep 21, 2017): \"G.f. of row k: 1/(1 - k*x - k*x^2/(1 - k*x - k*x^2/(1 - k*x - k*x^2/(1 - k*x - k*x^2/(1 - ...))))), a continued fraction. - _Ilya Gutkovskiy_, Sep 21 2017\" (the standard Flajolet Motzkin-path J-fraction for `k`-col…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 258062
+  },
+  "oeis-a321861": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://oeis.org/A321861",
+    "https://oeis.org/A071838",
+    "https://hal.science/hal-02938375v1",
+    "https://doi.org/10.7169/facm/1687",
+    "https://github.com/lefttosolve2/open-math-agents/issues/258065"
+   ],
+   "reason": "Community review (issue 258065): The conjecture formalized in `statements/oeis-a321861.lean` — that $a(n) = -\\sum_{i=1}^n (2/p_i) = \\pi(p_n; 8, 3) + \\pi(p_n; 8, 5) - \\pi(p_n; 8, 1) - \\pi(p_n; 8, 7)$ is negative for infinitely many $n \\ge 1$ — was already proved unconditionally in a peer-reviewed 2019 paper by Youness Lamzouri and Bruno Martin. Source entry: https://oeis.org/A321861 Sister entry: https://oeis.org/A071838 Lamzouri–Martin (2019) open-access PDF on HAL: https://hal.science/hal-02938375v1 Published journal DOI: https://doi.org/10.7169/facm/1687",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 258065
   }
  },
  "checked": {
