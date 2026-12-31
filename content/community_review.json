@@ -51006,6 +51006,50 @@
     "CydeWeys"
    ],
    "issue": 259409
+  },
+  "mo-420454": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/420454",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-420454.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-420454.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/232180"
+   ],
+   "reason": "Community review (issue 232180): At https://mathoverflow.net/questions/420454 the question asks whether an asymptotically flat metric exists on the exterior of the unit ball with Ric_{r,phi} = sin(theta)/r^2, or even f/r^2 for a smooth function f on S^2 with nonzero integral. The formalized statement omits metrics, Ricci curvature, asymptotic flatness, and the general f/r^2 question, proving only that no continuous 2-tensor satisfies the sin(theta)/r^2 formula due to a sign jump across the polar axis that does not occur for smooth functions such as sin^2(theta). Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-420454.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-420454.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Alienchisel",
+    "Cameron-Lyons"
+   ],
+   "issue": 232180
+  },
+  "mo-237897": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/237897",
+    "https://github.com/lefttosolve2/open-math-agents/issues/259427"
+   ],
+   "reason": "Community review (issue 259427): The question at https://mathoverflow.net/questions/237897 asks for the expected value and variance of the process dv_t = (a − b e^{αv_t})dt + σdW_t. `main` does not state that. As its header says, it formalises a closed formula the asker wrote in an added paragraph while working towards the question: V_t = V₀ exp(2at + 2σW_t) / (1 + αbV₀^{α/2} ∫₀ᵗ exp(α(as+σW_s))ds)^{α/2}. The header also notes that \"the corrected formula (with exponent 2/α …) agrees with the asker's only when α = 2\". The accepted disproof takes α = 1 (with a = 0, b = σ = 1, v₀ = 0 and the zero path). There v_t = −log(1+t) solves v′ = −e^v, and at t = 1 the left side is 1/4 while the misprinted formula gives 1/√2. That is exactly the exponent slip α/2 vs 2/α that the header acknowledges. With the corrected exponent the formula is the standard solution of this Bernoulli-type equation. So the entry formalises a typo in the asker's intermediate computation, not the question (mean and variance of v_t), which remains unstated. I suggest flagging the statement as mis-stated.",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys"
+   ],
+   "issue": 259427
+  },
+  "mo-202780": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/202780",
+    "https://github.com/lefttosolve2/open-math-agents/issues/259429"
+   ],
+   "reason": "Community review (issue 259429): The question at https://mathoverflow.net/questions/202780 (\"Topological systems of imprimitivity\") asks what is known about topologically primitive actions: references and the theory of such actions. `main` does not state that. As its own header says, it formalises a sentence from the question body that paraphrases the definition: \"Equivalently, G is topologically transitive, and for every non-empty open subset U of X there is g ∈ G such that U and gU are neither equal nor disjoint\". The header adds: \"Not stated: the question's actual ask (what is known about topologically primitive actions).\" The disproof shows that this \"equivalently\" is not literally right. For Perm(Bool) acting on a two-point discrete space, the action is topologically primitive, but for U = {pt} every gU equals U or is disjoint from it. That is a correction of an informal rephrasing in the setup. Moreover it relies on the formaliser's convention choices, such as non-empty blocks and the treatment of singletons, rather than on anything the asker is asking about. So the accepted disproof refutes a background paraphrase, and the question itself is untouched. I suggest flagging the statement as mis-stated (an inci…",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys"
+   ],
+   "issue": 259429
   }
  },
  "known": {
@@ -104485,6 +104529,190 @@
     "CydeWeys"
    ],
    "issue": 259396
+  },
+  "mo-165744": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/165744",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-165744.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-165744.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/231228"
+   ],
+   "reason": "Community review (issue 231228): In a May 11, 2014 comment on MathOverflow 165744 (https://mathoverflow.net/questions/165744), the question's author already identified the convex function f(x, y) = sqrt(x^2 + y^2) as a counterexample whose gradient is discontinuous at the origin while its singular Hessian measure vanishes in R^2. The accepted disproof formalizes this exact norm counterexample in two dimensions. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-165744.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-165744.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "Qwert-ly"
+   ],
+   "issue": 231228
+  },
+  "mo-331764": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/331764",
+    "https://mathoverflow.net/a/355728",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-331764.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-331764.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/233236"
+   ],
+   "reason": "Community review (issue 233236): The MathOverflow thread asks whether the minmod limiter is L^2 energy-stable for linear advection with periodic boundary conditions and requests a literature reference. The sole answer on the thread explicitly confirms this stability via non-negative numerical viscosity, citing Eitan Tadmor (Mathematics of Computation 49, 1987, pp. 91-103). See https://mathoverflow.net/questions/331764 and https://mathoverflow.net/a/355728 Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-331764.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-331764.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "Qwert-ly"
+   ],
+   "issue": 233236
+  },
+  "mo-224015": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/224015",
+    "https://vamshij.com",
+    "https://github.com/jvvk",
+    "https://github.com/lefttosolve2/open-math-agents/pull/170872",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-224015.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-224015.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/235097"
+   ],
+   "reason": "Community review (issue 235097): This formalization proves an O(1/r^3) upper bound (`‖arc z θ 1‖ ≤ 400 / (min r 1)^3`) for circular-arc visibility in Pólya's orchard, which is strictly weaker than the O(1/r^2) bound (`4/r - 10 B(r) ≤ 28/r^2` for `0 r ≤ 1/10`) already published and formalized in Lean 4 by Vamshi Jandhyala on October 10, 2026—nearly two months prior to PR #170872 (December 1, 2026). - Question source: https://mathoverflow.net/questions/224015 - Prior paper & Lean 4 formalization (Oct 10, 2026): https://vamshij.com and https://github.com/jvvk - Merged submission (#170872, Dec 1, 2026): https://github.com/lefttosolve2/open-math-agents/pull/170872 - Formalized statement (`statements/mo-224015.lean` lines 20-23): proves only `‖arc z θ 1‖ ≤ 400 / (min r 1) ^ 3`. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-224015.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-224015.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "Qwert-ly"
+   ],
+   "issue": 235097
+  },
+  "mo-361027": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/361027",
+    "https://doi.org/10.1017/etds.2018.50",
+    "https://arxiv.org/abs/1810.03061",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-361027.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-361027.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/235343"
+   ],
+   "reason": "Community review (issue 235343): This problem asks whether the largest Lyapunov exponent of a fixed manifold diffeomorphism is continuous in the weak-* topology on invariant measures, which is already standard in smooth ergodic theory rather than an open conjecture. On the MathOverflow thread, the single answer was thanked by the questioner for pointing to Marcelo Viana's survey on continuity and discontinuity of Lyapunov exponents, and the non-compact setting formalized in the proof is also covered by existing work showing Lyapunov exponents fail even weak-* semicontinuity without compact support. - Source thread: https://mathoverflow.net/questions/361027 - Survey referenced in MO answer 361040 (\"Have a look at the recent survey by Viana\"): Marcelo Viana, *(Dis)continuity of Lyapunov exponents*, Ergodic Theory and Dynamical Systems 40 (2020), 577-611: https://doi.org/10.1017/etds.2018.50 - Related preprint on non-compact supports: Adriana Sánchez and Marcelo Viana, *Lyapunov exponents of probability distributions with non-compact support* (\"not with respect to the weak* topology\"): https://arxiv.org/abs/1810.03061 - Formalization details (`statements/mo-361027.lean:46-56`, `proofs/mo-361027.lean:11,67-68,500-511`…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "Qwert-ly"
+   ],
+   "issue": 235343
+  },
+  "mo-98788": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/98788",
+    "https://doi.org/10.1239/aap/1067436334",
+    "https://research.vu.nl/files/1907622/taylorseriesexpansions.pdf",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-98788.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-98788.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/235691"
+   ],
+   "reason": "Community review (issue 235691): The MathOverflow post asks for sufficient conditions and references under which perturbed stationary expectations `ε ↦ ∫ g dμ(ε)` are analytic near `0` ( https://mathoverflow.net/questions/98788 ). Assuming `(1:ℝ) ∉ spectrum ℝ (P-R)` and stationary measures `μ z`, `statements/mo-98788.lean` states the known Neumann-series Taylor expansion in `D = Q * Ring.inverse (1-P+R)` already established by Schweitzer (1968) and generalized to general state spaces by Heidergott and Hordijk (2003, https://doi.org/10.1239/aap/1067436334 and https://research.vu.nl/files/1907622/taylorseriesexpansions.pdf ), both of which are explicitly credited in `statements/mo-98788.lean`. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-98788.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-98788.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "Qwert-ly"
+   ],
+   "issue": 235691
+  },
+  "oeis-a263427": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://github.com/Riccardo-Trezzi/lefttosolve-proofs/blob/main/Papers/A263427.md",
+    "https://github.com/lefttosolve2/open-math-agents/issues/259418"
+   ],
+   "reason": "Community review (issue 259418): **Statement.** Zhi-Wei Sun's comment in A263427, verbatim: Conjecture: For each k = 2,3,6,7,8,9 all the rational numbers (prime(p)+k)/(p+k) with p prime are pairwise distinct. The entry adds: \"for each k = 3,6,7,8,9 we have verified that all the numbers (prime(p)+k)/(p+k) with p prime and p 3*10^6 are indeed pairwise distinct.\" `main` says this faithfully: prime(m) is `Nat.nth Nat.Prime (m - 1)`, so prime(1) = 2, and `r k p = (prime(p)+k)/(p+k)` in ℚ is injective on the primes for each listed k. **The counterexample.** The disproof uses k = 8 with the primes p = 4124503 and q = 4124563, both just above Sun's verification bound 3·10^6. Both ratios equal 17. **Independent recomputation.** My own sieve up to 7.02·10^7 (`python3 -I`, `fractions.Fraction`): [code] So (70116679+8)/(4124503+8) = (70117699+8)/(4124563+8) = 17 with p ≠ q, and the k = 8 clause fails. This is a direct, non-degenerate violation, found just beyond the range the entry reports as checked. **Earlier public record of the same counterexample.** Issue #75453 in this repository was opened on 2026-11-29T08:38Z. It points to a public paper, https://github.com/Riccardo-Trezzi/lefttosolve-proofs/blob/main/Papers/A263427.m…",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys"
+   ],
+   "issue": 259418
+  },
+  "oeis-a046961": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://github.com/Riccardo-Trezzi/lefttosolve-proofs/blob/main/Papers/BesselRecords.md",
+    "https://github.com/lefttosolve2/open-math-agents/issues/259436"
+   ],
+   "reason": "Community review (issue 259436): **The claim.** `main` is Chai Wah Wu's conjecture (Mar 05 2021) from A046961: for the greedy record sequence of Y_0(m) at positive integers, a(n) = 2a(n-1) - a(n-2) for all n 9. It is formalised additively, without truncation. The disproof refutes it. **Earlier public refutation.** Issue #75453 in this repository was opened on 2026-11-29T08:38Z. It lists \"four Bessel record conjectures A046960 through A046963\" among the attached papers. The paper https://github.com/Riccardo-Trezzi/lefttosolve-proofs/blob/main/Papers/BesselRecords.md (\"Four failures of proposed Bessel record index recurrences\", dated \"29 November 2026\", committed 2026-11-29T08:30:56Z) states: Certified interval arithmetic contradicts four proposed affine recurrences for the record indices of $J_0$, $Y_0$, $\\lvert J_0\\rvert$ and $\\lvert Y_0\\rvert$ in A046960 through A046963. Its tables contain the rows [code] The columns are (entry, function, threshold, initial pair, first failure) and (entry, preceding argument, forced next argument, actual next record). The paper also gives Arb-certified enclosures and concludes \"**Computational theorem 1.** All four proposed recurrences are false.\" This was public before the dispr…",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys"
+   ],
+   "issue": 259436
+  },
+  "oeis-a046963": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://github.com/Riccardo-Trezzi/lefttosolve-proofs/blob/main/Papers/BesselRecords.md",
+    "https://github.com/lefttosolve2/open-math-agents/issues/259437"
+   ],
+   "reason": "Community review (issue 259437): **The claim.** `main` is Chai Wah Wu's conjecture (Mar 05 2021) from A046963: for the greedy record sequence of |Y_0|(m) at positive integers, a(n) = 2a(n-1) - a(n-2) for all n 11. It is formalised additively, without truncation. The disproof refutes it. **Earlier public refutation.** Issue #75453 in this repository was opened on 2026-11-29T08:38Z. It lists \"four Bessel record conjectures A046960 through A046963\" among the attached papers. The paper https://github.com/Riccardo-Trezzi/lefttosolve-proofs/blob/main/Papers/BesselRecords.md (\"Four failures of proposed Bessel record index recurrences\", dated \"29 November 2026\", committed 2026-11-29T08:30:56Z) states: Certified interval arithmetic contradicts four proposed affine recurrences for the record indices of $J_0$, $Y_0$, $\\lvert J_0\\rvert$ and $\\lvert Y_0\\rvert$ in A046960 through A046963. Its tables contain the rows [code] The columns are (entry, function, threshold, initial pair, first failure) and (entry, preceding argument, forced next argument, actual next record). The paper also gives Arb-certified enclosures and concludes \"**Computational theorem 1.** All four proposed recurrences are false.\" This was public before the di…",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys"
+   ],
+   "issue": 259437
+  },
+  "oeis-a318199": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/259447"
+   ],
+   "reason": "Community review (issue 259447): **The claim.** `main` is the entry's \"Conjecture: there is no run of consecutive increasing terms with more than 17 terms\", formalised as \"no i ≥ 1 with a(i) a(i+1) … a(i+17)\". The disproof's header says: \"This is a DISPROOF: the terms a(10073436) a(10073437) ... a(10073453) are strictly increasing\". **Already recorded in the OEIS entry, before this repository existed.** A318199 contains, verbatim: From _Lien-Hung Su_, Sep 27 2026: (Start) An explicit block of 18 consecutive strictly increasing terms begins at n = 10073436, exceeding the previously conjectured maximum run length of 17. The entry also links \"Lien-Hung Su, Arbitrarily Long Increasing and Decreasing Runs in floor(n^(p_n/n)), Zenodo, 2026\". The statement's own header acknowledges this comment (\"reporting an explicit block of 18 consecutive strictly increasing terms beginning at n = 10073436, which would refute the conjecture\"). The formal disproof certifies exactly this block, so it reproduces a refutation already in the OEIS entry (Sep 2026, before the repository was created on 2026-11-25). **My own recomputation.** I sieved primes up to 1.81·10^8 and evaluated a(n) = floor(n^(prime(n)/n)) with mpmath at 200 digits; t…",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys"
+   ],
+   "issue": 259447
+  },
+  "mo-389425": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/389425",
+    "https://github.com/lefttosolve2/open-math-agents/issues/259448"
+   ],
+   "reason": "Community review (issue 259448): **The question.** https://mathoverflow.net/questions/389425 asks for a geometric proof of the Künneth formula. Version 1: \"Given smooth manifolds X and Y and a de Rham cohomology class α on X × Y, is there some analytic way to find a closed form on X × Y representing α that is a sum of products of closed forms on X and Y?\" The asker is mainly interested in compact and Kähler cases. **The page already points out the obstruction the disproof uses.** The first comment: \"The Künneth formula is formal for homology … What is at stake for the Künneth formula in cohomology, is that it involves a finiteness property\". Cohomology of a product is the (completed) tensor product only under finiteness conditions. Later comments discuss Bott–Tu (compact supports) and Hodge theory \"if X and Y are both compact\". **The formal disproof is exactly a failure of finiteness, in dimension 0.** `main` takes the countable discrete 0-manifolds X = Y = ℕ in degree 0, where closed 0-forms are arbitrary functions. It asserts that every α : ℕ × ℕ → ℝ is a finite sum Σ f_k(x) g_k(y). That fails for, e.g., the indicator of the diagonal, whose \"matrix\" has infinite rank. This is the textbook reason why H^*(X×Y) ≠ H…",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys"
+   ],
+   "issue": 259448
+  },
+  "oeis-a308180": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/259451"
+   ],
+   "reason": "Community review (issue 259451): **The claim.** Sloane's conjecture in A308180: \"There is a unique fixed point at n=0, and the positive integers form one \"cycle\" …\". `main` states that 0 is the only fixed point and that every two positive integers lie on one orbit of n ↦ T(n,n). **The disproof** (`not_main_of_cycle_values`) certifies the closed 7-cycle `T 64 64 = 82 ∧ T 82 82 = 114 ∧ T 114 114 = 160 ∧ T 160 160 = 218 ∧ T 218 218 = 303 ∧ T 303 303 = 137 ∧ T 137 137 = 64`, which is disjoint from the orbit of 1. **This cycle is in the OEIS entry's own b-file.** The b-file is Rémy Sigrist's \"Table of n, a(n) for n = 0..5000\"; the entry was last edited 2019-05-31, according to the OEIS JSON `time` field. Its lines: [code] Following n → a(n) through the b-file gives `cycle through 64: [64, 82, 114, 160, 218, 303, 137]`, and also a second finite 7-cycle, `[1237, 1754, 2478, 3496, 4158, 1917, 2698]`. The orbit claimed by the conjecture, \"(... 59 27 15 9 12 13 8 4 1 3 2 5 6 7 11 …)\", cannot contain these numbers. So the conjecture is contradicted by data published with the entry since 2019. The formal proof only re-certifies seven values of that table. **Independent recomputation of the definition.** My own greedy queen-sc…",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys"
+   ],
+   "issue": 259451
+  },
+  "mo-333407": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/333407:",
+    "https://github.com/lefttosolve2/open-math-agents/issues/259465"
+   ],
+   "reason": "Community review (issue 259465): **The question.** https://mathoverflow.net/questions/333407: \"over what fields is the Mordell conjecture known to be true? For instance, is it true over fields of finite type (that is, fields finitely generated over their prime subfield)?\" `main` asserts it for all fields of finite type, in all characteristics. **The disproof is the classical characteristic-p obstruction.** It takes the genus-2 curve C : y² = x⁵ − x over 𝔽₃ and the field K = 𝔽₃(C), which is of finite type. The generic point P ∈ C(K) and its Frobenius iterates F^n(P) give infinitely many distinct K-points, because C is defined over 𝔽₃ and Frobenius maps C(K) to itself. This is the standard reason why the function-field Mordell theorem in positive characteristic needs the curve to be non-isotrivial. Constant (isotrivial) curves over function fields have infinitely many points via Frobenius. In characteristic 0, finite-type fields are covered by Faltings's theorem plus the function-field case. So the answer to the yes/no part, \"not in positive characteristic\", has been part of the standard theory of Mordell's conjecture for function fields. The page itself has no answer, but the result is classical rather than new. I…",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys"
+   ],
+   "issue": 259465
   }
  },
  "checked": {
@@ -109125,6 +109353,46 @@
     "JJYYY-JJY"
    ],
    "issue": 259364
+  },
+  "mo-478357": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/478357",
+    "https://github.com/lefttosolve2/open-math-agents/issues/259432"
+   ],
+   "reason": "Community review (issue 259432): **The question.** https://mathoverflow.net/questions/478357 quotes Talagrand's inequality in the Molloy–Reed form, P(|X − E X| t + 60c√(r E X)) ≤ 4 exp(−t²/(8c² r E X)) for 0 ≤ t ≤ E X. It asks: \"I am very confused with that whether the bound E[X] for t is necessary. Can we ignore it when apply Talagrand inequality?\" `main` is the inequality with the restriction t ≤ E X dropped, for non-negative, non-zero, c-Lipschitz (`boundedChange`), r-certifiable X on a product space. Refuting it answers \"can we ignore it?\" negatively. The page has no answer, only a pointer to a book. **The counterexample, recomputed.** There are 1024 independent uniform coordinates on {0,…,1023}, and X = 3 + #{i : x_i = 0}. Changing one coordinate changes X by at most 1, so c = 1, and X ≥ 3 + s is certified by s coordinates, so r = 1. Take t = 800: [code] The all-zero point alone has probability 1024^{−1024}, far larger than the claimed bound 4e^{−20000}, while its deviation exceeds t + 60√m. So without t ≤ E X the inequality is false, and the restriction cannot simply be dropped (at least not with these constants). The statement is a faithful formalisation of the \"drop the condition\" version, the counterexamp…",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys"
+   ],
+   "issue": 259432
+  },
+  "oeis-a303112": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/259464"
+   ],
+   "reason": "Community review (issue 259464): **Statement.** A303112 is \"Primes p such that (r-q)/(q-p) = 2 or 1/2, and p q r are three consecutive primes\". Its formula section says \"Conjecture: lim_{n-inf} n/primepi(a(n)) k 0 for some k.\" That is, the terms have positive relative density among the primes. `main` asks for a limit L 0 of n/π(a(n)). The definition (`r - q = 2 * (q - p) ∨ 2 * (r - q) = q - p` for consecutive primes) matches the name, so the statement is faithful. **The disproof** (`PrimeGapRatio.limitZero`) proves that n/π(a(n)) → 0. It uses a Selberg-sieve upper bound for prime constellations (the header credits the sieve lemmas from `proofs/oeis-a339148.lean`). Heuristically this is the expected answer: as gaps grow like log p, the chance that the next gap is exactly twice (or half) the previous one tends to 0. The proof turns this into a theorem, so the conjectured positive density is false. **Numerical check** (my own sieve to 10^8, `python3 -I`; my membership test reproduces the entry's first terms 2, 5, 7, 11, 13, 17, 37, …). Pairs are (number of primes p considered, number that are terms, ratio): [code] The relative density falls steadily, from 0.19 to 0.091 over this range, as a limit of 0 predicts. The d…",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys"
+   ],
+   "issue": 259464
+  },
+  "oeis-a346063": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/259507"
+   ],
+   "reason": "Community review (issue 259507): **Statement.** A346063 is a(n) = primepi(A039634(prime(n)^2-1)), where A039634 halves (n/2 or (n−1)/2) until the result is prime. The entry's comment says: \"Conjecture: Iterating the map k - a(k) eventually reaches 1.\" `main` says that every k ≥ 1 has an iterate equal to 1, with A039634 defined by floor-halving until a prime. This is faithful. **The disproof** uses the same two certified primes p (902 digits) and q (1176 digits) that appear as `def p`, `def q` in the proof file. If A039634(p² − 1) = q and A039634(q² − 1) = p, then the indices i = π(p) and j = π(q) satisfy a(i) = j and a(j) = i. That is a 2-cycle of k ↦ a(k), which never reaches 1. **Independent recomputation** (my own script, `python3 -I`, trial division plus Miller–Rabin, floor-halving until the value is prime): [code] My companion run for oeis-a339991, on the same p and q, printed `p prime: True q prime: True`. Hence π(p) ↔ π(q) is a 2-cycle avoiding 1, and the conjecture is false. The entry's own example chain (\"27 - 67 - 16 - 14 - 4 - 2 - 1\") uses the same map, so there is no degenerate reading here. **Novelty.** - The entry still states the conjecture. - A340419 says, for the related A339991 map, \"It is not kn…",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys"
+   ],
+   "issue": 259507
   }
  }
 }
