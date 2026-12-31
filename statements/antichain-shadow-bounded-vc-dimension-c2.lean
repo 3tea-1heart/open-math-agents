@@ -1,8 +1,8 @@
 -- corrects: antichain-shadow-bounded-vc-dimension
 import Mathlib
 
-/-! Note: For convenience in machine formalization, [n] will mean {0, ..., n-1}, while the
-literature might instead define [n] = {1, ..., n}. However, this problem should generalize
+/-! Note: For convenience in machine formalization, `[n]` will mean `{0, ..., n-1}`, while the
+literature might instead define `[n] = {1, ..., n}`. However, this problem should generalize
 well to any set of size n. -/
 namespace OMA.S_antichain_shadow_bounded_vc_dimension_c2
 
