@@ -50920,6 +50920,92 @@
     "CydeWeys"
    ],
    "issue": 259230
+  },
+  "mo-472018": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/472018",
+    "https://oeis.org/A329369",
+    "https://oeis.org/A373183",
+    "https://oeis.org/A373183/a373183.pdf",
+    "https://oeis.org/A373183/a373183_5.txt",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-472018.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/200412"
+   ],
+   "reason": "Community review (issue 200412): Live MathOverflow 472018 (https://mathoverflow.net/questions/472018) conjectures 'b(n, m, q) = a(2^m n + q)' with no bound on q (and the same formula on https://oeis.org/A329369 Conjecture 6 explicitly specifies 'for n = 0, m = 0, q = 0'). That statement fails at (n, m, q) = (2, 0, 1), where b(2, 0, 1) = 7 != 1 = a(3), and at (2, 1, 2), where b(2, 1, 2) = 17 != 7 = a(6). Adding q 2 ^ m in statements/mo-472018.lean turns a false open-domain claim into a provable theorem. Moreover, even with 0 = q 2^m added, Julien Lecras had already noted the correction and published both a proof and a Lean formalization in https://oeis.org/A373183 (https://oeis.org/A373183/a373183.pdf and https://oeis.org/A373183/a373183_5.txt , Nov 2026) citing MO 472018 before this entry merged. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-472018.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-472018.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "Qwert-ly"
+   ],
+   "issue": 200412
+  },
+  "mo-262250": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/262250",
+    "https://github.com/lefttosolve2/open-math-agents/issues/259272"
+   ],
+   "reason": "Community review (issue 259272): **The question is asymptotic.** https://mathoverflow.net/questions/262250 assumes \"each a_i ≈ n\" and asks whether \"for every prime p ≈ n^{ℓ′+η}\" there is m with n^{η+ℓ′−1} m p − n^{η+ℓ′−1} such that each m·a_i mod p lies in [0, n^{ℓ′}]. It asks whether discrepancy theory (Erdős–Turán–Koksma) gives this. The \"≈\" and the whole set-up are about large n. **What is formalised and how it is refuted.** By its own \"READING CHOICES\", the formalisation turns \"≈\" into fixed-factor windows (n ≤ a_i ≤ 2n, n^{ℓ+η} ≤ p ≤ 2n^{ℓ+η}) and demands the conclusion for every n ≥ 1. The accepted disproof works at n = 1 (\"The uniform statement fails at the scale one\"): a single entry a₁ = 1, η = 1/2, ℓ = 1 and p = 2. There the required interval n^{η+ℓ−1} m p − n^{η+ℓ−1}, i.e. 1 m 1, is empty. So the disproof says nothing about the regime the question is about: it is an artefact of evaluating an asymptotic statement at n = 1. I suggest flagging the statement as mis-stated (asymptotic ≈ read uniformly down to n = 1; degenerate witness). A faithful version would quantify \"for all sufficiently large n\", with implied constants.",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys"
+   ],
+   "issue": 259272
+  },
+  "mo-134711": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/259309"
+   ],
+   "reason": "Community review (issue 259309): **This \"disproves\" Barnette's conjecture using the empty graph.** The statement is Barnette's conjecture (1969): every 3-connected cubic bipartite planar graph has a Hamiltonian cycle. It is a well-known open problem. The accepted `OMA.disproof` instantiates `main` with `V := Empty` and `G := ⊥`. Every hypothesis is then vacuous: - `IsPlanar` holds via `Empty.elim`; - \"every vertex has degree 3\" holds vacuously; - the graph is bipartite with s = t = ∅; - `IsKVertexConnected G 3` holds because every induced subgraph is trivially preconnected. But there is no vertex `a` from which to start a Hamiltonian cycle, so the conclusion `∃ a (p : G.Walk a a), p.IsCycle ∧ p.IsHamiltonian` is false. Nothing about cubic planar graphs is involved. **Why this is a mis-statement, not a resolution.** In the conjecture, a \"3-connected graph\" has at least 4 vertices: by the standard definition a k-connected graph has more than k vertices. A cubic graph has at least 4 vertices too. The definition `IsKVertexConnected` used here allows the empty graph (and tiny graphs), via \"or the empty graph\" and the `≤ 1` clause, and `main` has no non-emptiness or `Fintype.card V 3` hypothesis. So `main` is false for…",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys"
+   ],
+   "issue": 259309
+  },
+  "oeis-a348352": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/259357"
+   ],
+   "reason": "Community review (issue 259357): **What the formal statement defines.** `IsA348352 p := ∃ m, Nat.nth Nat.Prime m = p ∧ Nat.nth IsA328596 m = p - 1`. That is, p - 1 must be the m-th member of A328596 in increasing numeric order. The header claims: \"Its known terms are $2, 3, 5, 7, 13, 233, 433, 27361, 121553, 30536929$\". With this definition, that claim is false. **Recomputation** (my own script, `python3 -I`). I generated all binary Lyndon words (Duval's algorithm), mapped each LSB-first word to an integer, and sieved the primes: [code] For the formal `IsA348352`, the only members below 2^27 are `A348352 terms 2^27: [2, 3, 5, 7, 13]`. Five of the entry's ten terms (233, 433, 27361, 121553, 30536929) fail the formal definition. **Where the entry's terms come from.** The entry's MATLAB program does not use numeric order. It builds `lyndonw` as the word \"1\" followed by `lyndonwords(n)` for n = 2, 3, …. That list is sorted by word length and then lexicographically on the LSB-first word, and its n-th element is compared with p(n) - 1. Reproducing that ordering gives exactly the entry's data: `terms with MATLAB (length, then lexicographic) ordering, p2^26: [2, 3, 5, 7, 13, 233, 433, 27361, 121553, 30536929]` **Why the d…",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys"
+   ],
+   "issue": 259357
+  },
+  "oeis-a182167": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/259362"
+   ],
+   "reason": "Community review (issue 259362): **The entry's claim.** The entry says: \"Conjecture: the most frequent values are 0,1,2,3,5,8,13,21,34,... i.e Fibonacci numbers.\" This is an observation about which values dominate the counts. `main` formalises \"most frequent\" as \"k has the largest limsup of freq(k, N)/N\", and then requires every such maximiser to be a Fibonacci number. **Why that makes the statement degenerate.** The proof's key lemma is [code] So *every* value has asymptotic frequency 0. Every k then satisfies the hypothesis \"limsup for k ≥ limsup for all m\", and `main` collapses to \"every natural number is a Fibonacci number\". The disproof just instantiates k = 4 (`obtain ⟨i, hi⟩ := h 4 ...`), a value that is extremely rare. The limsup-density reading cannot rank the values at all, so it does not capture the conjecture, which is about relative frequencies. **The value frequencies themselves** (my own script, `python3 -I`, fast-doubling Fibonacci mod n): [code] - In the sense the entry means, the top values up to 10^6 are all Fibonacci numbers. - The witness value 4 occurs only twice up to 10^6. - Even the commonest value, 1, has a falling share. For example a(p) = 1 for every prime p ≠ 5, since F(p) ≡ ±1 (mod p)…",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys"
+   ],
+   "issue": 259362
+  },
+  "mo-279281": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/279281",
+    "https://github.com/lefttosolve2/open-math-agents/issues/259409"
+   ],
+   "reason": "Community review (issue 259409): **The question.** https://mathoverflow.net/questions/279281 asks how to find x with a·Φ(−x+σ√τ) − (b+c e^{−dτ})·Φ(−x) = 0: closed forms or convergent numerical approximations for |x| 5. The only answer gives a numerical method (Mathematica's Reduce). **What is formalised.** `main` states the asker's side remark from the \"Update\", made while paraphrasing a comment: with g(x) = aΦ(−x+s) − Φ(−x) and x* = (s²/2 − ln a)/s, \"if g[x*] 0 there is no zero, if g[x*] = 0 this is the only zero, and if g[x*] 0 there are two zeros\". This heuristic ignores the limits g(−∞) = a − 1 and g(+∞) = 0. The disproof takes a = 1 and s = −1: [code] So g(x*) 0 but g has no zero at all, and the third clause fails. This refutes an informal remark in the update, not the question, which asks for a method to compute the root(s). The page's answer addresses that numerically, and the formalisation does not state it. I suggest flagging the statement as mis-stated: an incidental heuristic was formalised instead of the root-finding question.",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys"
+   ],
+   "issue": 259409
   }
  },
  "known": {
@@ -104152,6 +104238,253 @@
     "CydeWeys"
    ],
    "issue": 259232
+  },
+  "mo-283975": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/283975",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-283975.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-283975.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/231208"
+   ],
+   "reason": "Community review (issue 231208): MathOverflow 283975 asks whether Noether normalization holds for finitely generated flat algebras over the integers without localizing the base ring. The MathOverflow thread cites Jouanolou's localized version and Hochster's notes, and Math StackExchange already documents standard flat counterexamples over the integers where inverting 2 prevents module-finiteness over any integer polynomial subring. https://mathoverflow.net/questions/283975 Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-283975.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-283975.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "Qwert-ly"
+   ],
+   "issue": 231208
+  },
+  "mo-208548": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/208548",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-208548.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-208548.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/231245"
+   ],
+   "reason": "Community review (issue 231245): In a comment on https://mathoverflow.net/questions/208548 from 2015, Keith Conrad already provided the exact cyclic degree-4 counterexample Q_5(50^(1/4)) over Q_5 (with maximal unramified subextension Q_5(sqrt(2))). The formal disproof credits Keith Conrad and certifies that exact counterexample. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-208548.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-208548.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "Qwert-ly"
+   ],
+   "issue": 231245
+  },
+  "oeis-a296299": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://oeis.org/A296299",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a296299.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a296299.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/233691"
+   ],
+   "reason": "Community review (issue 233691): The formal statement encodes Michel Dekking's morphism conjecture b = 1221 mu(b) for the graded dimensions of the Lie algebra generated by two pivot derivations over F_2 (https://oeis.org/A296299). Jean-Paul Allouche and Victor Petrogradsky already proved this exact conjecture in Journal of Algebra Vol. 639 (2024), pp. 708-719. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a296299.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a296299.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "Qwert-ly"
+   ],
+   "issue": 233691
+  },
+  "mo-383213": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/383213",
+    "https://github.com/lefttosolve2/open-math-agents/pull/178043",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-383213.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-383213.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/234779"
+   ],
+   "reason": "Community review (issue 234779): The question of whether the normalizer of a finite subgroup of an arithmetic group is again arithmetic is already answered in the affirmative on the source MathOverflow thread. The posted answer shows how the finite subgroup structure preserves arithmeticity over the rationals. Source thread: https://mathoverflow.net/questions/383213 Merged batch PR: https://github.com/lefttosolve2/open-math-agents/pull/178043 Details: - The MathOverflow answer on https://mathoverflow.net/questions/383213 proves that a finite subgroup `H` turns the underlying lattice into a `Z[H]`-module and the rational ambient space into a `Q[H]`-module, so the normalizer `N(H)` corresponds to a `Q`-algebraic normalizer and remains arithmetic. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-383213.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-383213.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "Qwert-ly"
+   ],
+   "issue": 234779
+  },
+  "mo-295586": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/295586",
+    "https://github.com/lefttosolve2/open-math-agents/pull/180347",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-295586.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-295586.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/235190"
+   ],
+   "reason": "Community review (issue 235190): An answer by thaya on MathOverflow already explained why a Schwartz kernel theorem fails for Euclidean Sobolev spaces due to lack of nuclearity and continuous-spectrum weighted L^2 obstructions to measurable kernels. Both the formal statement header and the merged PR description explicitly cite thaya's answer. Source thread https://mathoverflow.net/questions/295586 and merged PR https://github.com/lefttosolve2/open-math-agents/pull/180347 Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-295586.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-295586.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "Qwert-ly"
+   ],
+   "issue": 235190
+  },
+  "mo-92969": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/92969",
+    "https://mathoverflow.net/questions/90233",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-92969.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-92969.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/236440"
+   ],
+   "reason": "Community review (issue 236440): The single-radius non-harmonic mean value property theorem in `statements/mo-92969.lean` is already settled in prior MathOverflow discussions and classical potential theory (including Delsarte's theorem and Hansen-Nadirashvili 1994). Please see https://mathoverflow.net/questions/92969 and https://mathoverflow.net/questions/90233 for the MathOverflow discussions. - MathOverflow discussions on \"Can there be a non-harmonic function f which satisfies MVP for spheres of some radii?\" already establish that for a single fixed radius `r 0`, smooth non-harmonic solutions exist (for example periodic functions in 1D and exponential-trigonometric solutions from complex roots of the spherical mean multiplier), contrasting with two-radius rigidity (Delsarte's theorem) and pointwise radii (Hansen and Nadirashvili, *J. London Math. Soc.* 50, 1994). - `statements/mo-92969.lean` lines 13 and 21-28 omits classifying sets of radii and states only `∃ r 0` for which a `C^2` non-harmonic function satisfies the constant-radius spherical MVP. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-92969.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proof…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "Qwert-ly"
+   ],
+   "issue": 236440
+  },
+  "mo-447365": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/447365,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/259267"
+   ],
+   "reason": "Community review (issue 259267): **What is formalised.** Per its header, `main` states the asker's initial expectation in https://mathoverflow.net/questions/447365, question 1: there exist an ℓ-group G and smooth representations V, W with Hom_G(W ⊗ V, 1) ≇ Hom_G(W, V̂), V̂ being the contragredient. The disproof shows the two spaces are always isomorphic. Any G-map W → V* lands in the smooth vectors, because the stabiliser of Φ(w) contains that of w. So Hom(W, V*) = Hom(W, V̂), combined with the usual tensor–hom adjunction. **The asker retracted the expectation on the page with the same argument.** In the comments the asker writes: \"I was probably mistaken, since Hom(W, V*) ≅ Hom(W, V̂) as images of smooth representations should be smooth too: if I have a morphism Φ : V → W with V smooth and an element Φ(v), then Stab_G(Φ(v)) should contain Stab_G(v) …\" So the negation of the formalised expectation, the isomorphism, is already stated and justified on the page (2023), exactly as in the proof. The Tannakian part of the question is not stated here, and the comments discuss it separately: admissible representations are not closed under ⊗. I suggest classing the result as known (settled on the page by the asker's own co…",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "eltociear"
+   ],
+   "issue": 259267
+  },
+  "oeis-a332101": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/259283"
+   ],
+   "reason": "Community review (issue 259283): `main` is the conjunction of two claims: - (i) `firstSum n = round(n / log 2) + 2` for every n; - (ii) the exceptions to `firstSum n = firstDoubling n + 2` have density 0. The accepted disproof refutes (i). Its witness is `on := (ocf 658 os od).1 / 2`, where `os / od` is a 4200-bit rational approximation of log 2 and `ocf 658` gives the numerator of its convergent. **Recomputation.** I wrote my own script (`python3 -I`, Python `decimal` at 3200 digits). It evaluates the proof's definitions and computes the continued fraction of log 2 independently. Output: [code] So the witness is n = p_658/2, a 330-digit number, where p_658/q_658 is the convergent of log 2. **Prior record.** This counterexample is already published. The paper is E. Mehdi-Nezhad and A. M. Rahimi, \"A two-sided continued-fraction criterion for the Erdős-Moser equation and Erdős's 1949 problem\", arXiv:2611.28637. It was submitted on 21 Nov 2026, before this repository existed, and the A332101 entry links it: \"See p. 7\". From its TeX source, Remark on A332101/A078607/A332097: The conjecture $b(n)=\\operatorname{round}(n/L)+2$, also recorded in A332101, is that of A072633 and fails at the same $330$-digit $n$. The same p…",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys"
+   ],
+   "issue": 259283
+  },
+  "oeis-a392603": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/259302"
+   ],
+   "reason": "Community review (issue 259302): **The OEIS states one conjecture in three entries.** - A392603: \"It is conjectured that A267263(a(n)), and equally, A276150(a(n)), is always = 4. See A380475.\" and \"a(n) = A276156(A392604(n)).\" - A392604: \"It is conjectured that A000120(a(n)) is always = 4. See A380475.\" - A380468 (Karttunen, Feb 2026): \"Sequence A276086(A392603(.)), or equally, A019565(A392604(.)), sorted into ascending order.\" Under these maps, a term of A392603 with digits in {0,1} has its 1-digits at the prime indices of a squarefree N in A380468. A term of A392604 has its 1-bits at the same indices. So \"at most 4 nonzero primorial digits\" (A392603), \"binary weight at most 4\" (A392604) and \"omega(N) = 4\" are one statement. A380475's \"a(4) is the last term\", formalised as `card ≤ 4`, is the same statement too. **That statement was already disproved on main.** - `proofs/oeis-a392604.lean` (#35685, merged 2026-11-28T19:20:42Z) uses `S = [2, 3, 541, 3221, 1434164555051]`, with \"digits sit at the prime indices of 2, 3, 541, 3221 and 1434164555051\". - `proofs/oeis-a380475.lean` (#33328, merged 2026-11-28T18:00:10Z) is a further five-prime counterexample. The a392603 disproof (#179985, 2026-12-06) came eight days late…",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys"
+   ],
+   "issue": 259302
+  },
+  "oeis-a357390": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/259333"
+   ],
+   "reason": "Community review (issue 259333): **Statement.** A357390 is \"Numbers k such that A071626(k) A071626(k+1)\". Its comment reads verbatim: Conjecture: This sequence has an asymptotic density 0.028..., which is the same as the asymptotic density of A357388 (see A357385). `main` asks for d with natural densities `HasNatDensity A357390 d` and `HasNatDensity A357388 d`, and `0.028 ≤ d 0.029`. Its definitions match the entry: - A071626 is the number of distinct exponents in n!; - A357390 is the set of k ≥ 1 with A071626(k+1) A071626(k); - A357388 is the set of k ≥ 1 with A071626(k) A071626(k+1). Reading \"0.028...\" as a density whose decimal expansion starts 0.028 is the natural reading, so the statement is faithful. **Recomputation of the definitions.** My own incremental sieve (`python3 -I`) recomputes the definitions and reproduces the entry's data and the counting table in A357385: [code] These agree with A357390's data (64, 113, 132, 151, 216, 247, 278, 309, 340, 371, ...) and with A357385's table (\"5 3159 ... 3411\", \"6 27853 ... 28576\"). The empirical value of about 0.028 is therefore real up to 10^6. **What the disproof shows.** 1. `decrease_witness`: for k ≥ 10000·t², a decrease at k forces a \"middle\" or \"large\" prim…",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys"
+   ],
+   "issue": 259333
+  },
+  "mo-281072": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/281072:",
+    "https://github.com/lefttosolve2/open-math-agents/issues/259339"
+   ],
+   "reason": "Community review (issue 259339): **The question.** https://mathoverflow.net/questions/281072: for finite sets C, C′ of closed points of the same order in projective space Pⁿ (n ≥ 2), \"Are C and C′ considered to be isomorphic k-varieties?\" **The page answers it.** The only comment: \"If C is isomorphic to C′, then for every field extension L/k, then the set of L-rational points C(L) is in bijection with C′(L). Even if C and C′ have the same length as k-schemes, it can easily happen that for some L/k, the sets C(L) and C′(L) do not have the same number of …\" So finite point sets of the same cardinality need not be isomorphic when residue fields differ. **The formal disproof is exactly this.** `main` asserts that over any field k, two finite sets of closed points with the same cardinality have k-isomorphic reduced coordinate rings. The proof takes k = ℝ, n = 2 and two single closed points: the origin, with residue field ℝ, and the point cut out by the kernel of X₀ ↦ i, X₁ ↦ 0, with residue field ℂ. Their coordinate rings ℝ and ℂ are not ℝ-isomorphic. These are precisely \"C(L) and C′(L) of different sizes\" for L = ℝ. The negative answer and its mechanism are on the page from 2017. I suggest classing the result as known…",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "eltociear"
+   ],
+   "issue": 259339
+  },
+  "mo-334417": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/334417:",
+    "https://github.com/lefttosolve2/open-math-agents/issues/259340"
+   ],
+   "reason": "Community review (issue 259340): **The question.** https://mathoverflow.net/questions/334417: for E(w) = −log det(D W Dᵀ + γ 11ᵀ) with edge weights w, \"can E(w) be written as a polynomial? (Should I choose the way of applying Taylor series for log?)\" **The page answers it.** The first comment: \"It seems clear that E is not a polynomial, but the last (parenthetical) sentence in your question suggests that maybe you intended to ask instead about approximating E by polynomials.\" The asker does not object; the follow-up comments only fix notation. **The formal disproof is the obvious instance.** With one edge on two vertices and γ = 1/4, the determinant equals the edge weight x, so E = −log x. A polynomial cannot agree with −log x for all x 0. The proof derives a contradiction from the growth or derivative behaviour of a polynomial versus log. The negative answer (\"clearly not a polynomial\") is on the page (2019). The formalisation proves the immediate special case, so I suggest classing the result as known. The asker's apparent real interest, polynomial approximation, is not stated.",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys"
+   ],
+   "issue": 259340
+  },
+  "mo-422682": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/422682:",
+    "https://github.com/lefttosolve2/open-math-agents/issues/259349"
+   ],
+   "reason": "Community review (issue 259349): **The question.** https://mathoverflow.net/questions/422682: \"Suppose now that the action of G on X is free. Then the category of G-sheaves on X is equivalent to the category of sheaves on X/G. I need this statement …\" **The page already corrects the hypothesis.** A comment: \"You do need the action to be free and proper in general for this to be true.\" The asker replies that in their case the action is a non-ramified covering of smooth manifolds. Another comment describes G-sheaves as sheaves on the transformation groupoid G ⋉ X, which is equivalent to Sh(X/G) under properness-type hypotheses. **The formal disproof is a free but non-proper action.** `main` asserts the equivalence for every group G acting on itself by left translation, with the indiscrete topology on G. Sheaves on a one-open basis are sets, so G-sheaves are G-sets, and Sh(X/G) is Set. The proof takes G = ℤ/2 and shows that G-Sets ≄ Sets: there is no map from the trivial G-set to the regular one, whereas in Set every non-empty set receives a map from a point. The action is free, but the indiscrete group is not a proper (Hausdorff) G-space, which is exactly the case the comment excludes. The failure for free, non-prop…",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys"
+   ],
+   "issue": 259349
+  },
+  "mo-54338": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/54338",
+    "https://github.com/lefttosolve2/open-math-agents/issues/259353"
+   ],
+   "reason": "Community review (issue 259353): **The page answers the question, and the statement header says so.** https://mathoverflow.net/questions/54338 asks whether every non-compact weakly pseudoconvex complex manifold has a smooth psh exhaustion φ with dφ ≠ 0 outside a compact set. Tim Perutz's answer and a comment explain that this fails: Stein manifolds with a psh exhaustion function with compact critical set are called \"finite-type\", and they \"include affine algebraic manifolds but not, say, Riemann surfaces of infinite genus\". The statement's own header records: \"Already answered on MathOverflow by Tim Perutz, using Riemann surfaces of infinite genus.\" **The formal disproof does not even use that example; it uses a 0-dimensional \"manifold\".** The proof takes the model space E = PUnit, i.e. ℂ⁰, and X = ℕ with the discrete topology (`ChartedSpace.ofDiscreteTopology`), a countable discrete set of points. The function n ↦ n is an exhaustion, the plurisubharmonicity condition is vacuous, and at every point the derivative into the zero-dimensional chart is 0. So \"dφ never zero outside a compact set\" fails trivially. This is a degenerate dimension-0 witness, while the question concerns complex manifolds of positive dimensio…",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys"
+   ],
+   "issue": 259353
+  },
+  "oeis-a328549": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/259375"
+   ],
+   "reason": "Community review (issue 259375): **The claim.** A328549 is \"1, together with the numbers that are simultaneously superior highly composite (A002201), colossally abundant (A004490), deeply composite (A095848), and miserable average divisor numbers (A263572)\". Its data stop at 1441440, with the comment \"Presumably there are no further terms.\" `main` formalises this as \"membership iff n is in the 12 listed terms\". The disproof exhibits `witness : ℕ := 321253732800` = 2^6·3^3·5^2·7·11·13·17·19·23, which is in all four classes. **The OEIS already records this number in each component.** I downloaded the b-files; the lines containing the witness are: [code] - Superior highly composite (A002201) and colossally abundant (A004490): it is term 17 of each. - A224078 (\"Numbers that are superior highly composite and colossally abundant\", last revised 2025-07-23) lists it in its data section. - Deeply composite (A095848): it is term 51 of T. D. Noe's b-file \"(terms 10^100)\". - Miserable average divisor number (A263572): it is in the entry's data section (…, 13967553600, 321253732800, 2248776129600, …), revision of 2022-08-12, and in W. C. Jagy's b-file. - A328549's own comment says the sequence \"is most rapidly constructed as t…",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "eltociear"
+   ],
+   "issue": 259375
+  },
+  "oeis-a301757": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/259381"
+   ],
+   "reason": "Community review (issue 259381): **The claim.** `main` formalises the \"conjectured optimal matrix\" of A301757/A301372: every 9-tuple whose 9! placements give 10080 distinct determinants (5040 positive) has greatest entry ≥ 99, the maximum of A301372 = 0, 1, 20, 54, 61, 87, 89, 97, 99. **The disproof** uses the tuple 0, 3, 19, 65, 75, 83, 88, 93, 94, whose maximum is 94. The proof even names it `a316601`. **This is OEIS A316601**, created 2018-07-28 by Hugo Pfoertner: - name: \"Optimal solution for the problem stated in A098072.\" - data: `0,3,19,65,75,83,88,93,94` - comment: \"The nonexistence of solutions with maximum matrix element 94 was proved by exhaustive search.\" The OEIS search for `0,3,19,65,75,83,88,93,94` returns only A316601. A301372's own conjecture of optimality was therefore refuted, with the exact witness the proof uses, in the OEIS in 2018. **Recomputation** (my own script, `python3 -I`, all 9! permutations): [code] The witness indeed meets the hypotheses with a greatest entry of 94 99. The counterexample is correct, and it was already recorded in the OEIS as A316601.",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys"
+   ],
+   "issue": 259381
+  },
+  "oeis-a293453": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/259396"
+   ],
+   "reason": "Community review (issue 259396): **Statement.** The conjecture in A293453, verbatim: \"Conjecture: Any four consecutive Zumkeller numbers include at least one term of the present sequence (verified for the first 10^5 Zumkeller numbers).\" `main` says this faithfully: - `IsZumkeller` means that the divisors split into two parts with equal sums (A083207); - a term is a Zumkeller k with σ(k)/2 Zumkeller; - the windows are `Nat.nth IsZumkeller (j + i)` for i 4. **The same conjecture was already disproved on main, with the same window.** - `statements/oeis-a175582.lean` formalises A175582's identical conjecture: \"Any 4 consecutive terms include at least one Zumkeller number\". There a(n) = σ(n-th Zumkeller number)/2, so this is word for word the A293453 claim. - Its disproof, #53609, was merged on 2026-11-29. It uses the window n = 62767..62770, i.e. the Zumkeller numbers 273456, 273460, 273462, 273468, whose σ/2 values 397606, 318402, 331776, 343784 are not Zumkeller. - Review #185015 already confirmed that oeis-a175582 disproof. - The a293453 disproof (#225868, opened 2026-12-08) uses exactly the same four numbers (`zum_A … zum_D`, `not_zum_H1 … not_zum_H4`). **My own recomputation** (`python3 -I`, exact subset-sum test…",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys"
+   ],
+   "issue": 259396
   }
  },
  "checked": {
@@ -108736,6 +109069,62 @@
     "JJYYY-JJY"
    ],
    "issue": 259169
+  },
+  "oeis-a379044": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://oeis.org/A379044/b379044.txt",
+    "https://github.com/lefttosolve2/open-math-agents/issues/259288"
+   ],
+   "reason": "Community review (issue 259288): **What `main` says.** `main` says that every positive integer occurs in A379044. The entry raises this question in its comment, quoted verbatim: Whereas we may suppose that all numbers in A125703 will eventually appear, the blocking of full decremetation cycles of q produces a \"firewall\" effect opposing this possibility. By A125703's own comment, \"The concatenated sequence is a permutation of the positive integers\", \"all numbers in A125703\" means all positive integers. The entry leaves the question open, so `main` is a fair formal reading of it. **Fidelity of the definition.** I wrote an independent Python implementation of the entry's name: \"a(n) is the smallest positive integer k, not already a term in the sequence, such that A053669(k) = A006530(a(n-1))\". The candidates for the least non-divisor prime q are the multiples of the product of the primes below q that are not divisible by q. I compared the result with De Vlieger's b-file (https://oeis.org/A379044/b379044.txt): [code] The formal `next` searches below `primorial q * (len + 1)`. That window contains at least (q-1)(len+1) len members of row q, so it always contains a novel candidate, and the bounded search agrees with the…",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys"
+   ],
+   "issue": 259288
+  },
+  "mo-361022": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/361022",
+    "https://github.com/lefttosolve2/open-math-agents/issues/259336"
+   ],
+   "reason": "Community review (issue 259336): **Faithfulness.** https://mathoverflow.net/questions/361022 defines Q(z) = zⁿ·conj(P(1/conj z)) and recalls |P′| ≤ |Q′| on |z| = 1 when P has no zeros in |z| 1. It then asserts: \"If the polynomial has all its zeros on |z|=K, then |P′(z)|Kⁿ ≤ |Q′(z)|\", and guesses a general f(K). `main` is exactly the asserted claim: P ≠ 0 of degree n, 0 K ≤ 1, all roots of modulus K, and Kⁿ|P′(z)| ≤ |Q′(z)| for all |z| = 1. Q is implemented as Σ conj(a_k) z^{n−k}. The page has no answer. **The counterexample, checked by hand and numerically.** Take P(z) = z² − z/2 + 1/4, with roots (1 ± i√3)/4 of modulus 1/2, so K = 1/2 and n = 2. Then Q(z) = z²/4 − z/2 + 1, Q′(z) = z/2 − 1/2 and P′(z) = 2z − 1/2. At z = 1: [code] The left side is positive while Q′(1) = 0, so the asserted inequality fails. In fact Q′ can vanish on the unit circle while P′ does not, so no inequality of the form f(K)|P′| ≤ |Q′| with f(K) 0 can hold for this class without further restrictions. This also affects the asker's guessed f(K), which reduces to Kⁿ here, since |a₀|/|a_n| = Kⁿ. The statement is faithful, the counterexample is correct, and the page records no answer.",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "JJYYY-JJY"
+   ],
+   "issue": 259336
+  },
+  "mo-358031": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/358031",
+    "https://github.com/lefttosolve2/open-math-agents/issues/259356"
+   ],
+   "reason": "Community review (issue 259356): **The question.** https://mathoverflow.net/questions/358031 defines Y as the maps f(x) = exp(Σ_i f_i(x)A_i)·x with f_i ∈ C_c(ℝᵈ,[0,1]) and A_i ∈ 𝔤𝔩_d(ℝ). After the edit it asks whether, possibly with extra constraints on f_i, \"Y is dense in the subset of C^∞(ℝᵈ,ℝᵈ) of diffeomorphisms fixing 0\". `main` states the unconstrained density in the C^k-on-compacts topology. The page has only comments, questioning whether elements of Y are even diffeomorphisms. No answer. **The obstruction, checked by hand.** Take d = 1 and φ(x) = −x, a diffeomorphism fixing 0, with K = {1}. In dimension one every f ∈ Y has f(x) = e^{s(x)}·x with s(x) = Σ f_i(x)a_i ∈ ℝ, so f(1) 0. Hence |f(1) − φ(1)| = f(1) + 1 1 for every f ∈ Y, and Y is not even C⁰-dense near the orientation-reversing diffeomorphism φ. The accepted proof uses exactly this with ε = 1. In dimension one, then, the closure of Y misses every orientation-reversing diffeomorphism, so the unconstrained density claim is false. A natural repaired target is density among orientation-preserving diffeomorphisms fixing 0, or the asker's \"additional constraints\". The statement is faithful to the question as edited, the refutation is correct, and the pag…",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "JJYYY-JJY"
+   ],
+   "issue": 259356
+  },
+  "mo-326055": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/326055:",
+    "https://github.com/lefttosolve2/open-math-agents/issues/259364"
+   ],
+   "reason": "Community review (issue 259364): **Faithfulness.** https://mathoverflow.net/questions/326055: φ : k[x₁…x_n] → k[y₁…y_p] is a surjection, k Noetherian (ultimately ℤ), and ker φ is generated by n − p elements f_{p+1}, …, f_n ∈ (x₁, …, x_n). The question is: \"Must f_{p+1}, …, f_n be a regular sequence?\" `main` states exactly this, with the sequence taken in the given order, k a non-zero Noetherian ring, and the f_i in (x) generating ker φ. The page has comments but no answer. **The counterexample, checked by hand.** Take k = ℤ, n = 3, p = 0, φ(x_i) = 0 (so φ g = constant term, which is surjective onto ℤ), and f = (x(1−z), y(1−z), z). - The f_i lie in (x, y, z) and generate ker φ = (x, y, z), since x = x(1−z) + x·z, and likewise for y. - The sequence is not regular in this order. Modulo (x(1−z)), the element y(1−z) is a zero divisor: x·y(1−z) = y·x(1−z) ≡ 0, while x ∉ (x(1−z)). So the answer, as asked, is no: n − p generators of the kernel need not form a regular sequence. This is the classical phenomenon that regularity of a sequence in a non-local ring depends on the order. The permutation (z, x(1−z), y(1−z)) is regular, so the asker may have meant \"after reordering\", or a local or graded setting, where the answer c…",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "JJYYY-JJY"
+   ],
+   "issue": 259364
   }
  }
 }
