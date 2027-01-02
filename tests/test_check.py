@@ -13,8 +13,10 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 ACCEPTED = "kernel accepted; axioms within propext, Classical.choice, Quot.sound"
 STATEMENT_ACCEPTED = "the statement compiles; it now needs a human review of the translation"
-NO_AXIOMS = "'OMA.solution' does not depend on any axioms\n"
-ALLOWED_AXIOMS = "'OMA.solution' depends on axioms: [propext,\n Classical.choice, Quot.sound]\n"
+RAW_NO_AXIOMS = "'OMA.solution' does not depend on any axioms\n"
+AUDIT_MARKER = "@OMA_TEST_NONCE@\n"
+NO_AXIOMS = AUDIT_MARKER + RAW_NO_AXIOMS
+ALLOWED_AXIOMS = AUDIT_MARKER + "'OMA.solution' depends on axioms: [propext,\n Classical.choice, Quot.sound]\n"
 LONG_WARNINGS = "Fixture.lean:1:1: warning: λ from fake Lean\n" * 5120
 
 FAKE_LAKE = """#!/usr/bin/env bash
@@ -26,7 +28,10 @@ if [[ -n "$OMA_TEST_AUDIT_LINE" ]]; then
   grep -Fxq "$OMA_TEST_AUDIT_LINE" "$src" || exit 98
 fi
 : > "$OMA_TEST_COMPILED"
-cat "$OMA_TEST_LOG"
+nonce="$(grep -E '^#print "OMA_AUDIT_[0-9a-f]{32}"$' "$src" | cut -d '"' -f 2)"
+[[ $nonce =~ ^OMA_AUDIT_[0-9a-f]{32}$ ]] || exit 99
+printf '%s\\n' "$nonce" > "$OMA_TEST_COMPILED.nonce"
+sed "s/@OMA_TEST_NONCE@/$nonce/g" "$OMA_TEST_LOG"
 exit "$OMA_TEST_COMPILER_EXIT"
 """
 
@@ -152,7 +157,10 @@ class CheckTest(unittest.TestCase):
             self.assertEqual(result.returncode, status, context)
             self.assertEqual(data["verdict"], verdict, context)
             self.assertEqual(data["reason"], reason)
-            self.assertEqual(data["log"], log.rstrip("\n")[-6000:])
+            nonce = (work / "compiled.nonce").read_text(encoding="utf-8").strip()
+            self.assertRegex(nonce, r"^OMA_AUDIT_[0-9a-f]{32}$")
+            expected_log = log.replace("@OMA_TEST_NONCE@", nonce)
+            self.assertEqual(data["log"], expected_log.rstrip("\n")[-6000:])
             if not stdout:
                 self.assertEqual(result.stdout, "")
             data["_flags"] = (work / "compiled.flags").read_text(encoding="utf-8").strip()
@@ -210,13 +218,23 @@ class CheckTest(unittest.TestCase):
 
     def test_forbidden_axiom(self):
         self.check(
-            LONG_WARNINGS + "'OMA.solution' depends on axioms: [Classical.choice, sorryAx]\n",
+            LONG_WARNINGS + AUDIT_MARKER + "'OMA.solution' depends on axioms: [Classical.choice, sorryAx]\n",
             1, "rejected", "uses forbidden axioms: sorryAx",
         )
 
     def test_missing_report(self):
         self.check(
-            "'OMAxsolution' does not depend on any axioms\n", 1, "rejected", "no axiom report for OMA.solution",
+            AUDIT_MARKER + "'OMAxsolution' does not depend on any axioms\n", 1, "rejected", "no axiom report for OMA.solution",
+        )
+
+    def test_markerless_report(self):
+        self.check(RAW_NO_AXIOMS, 1, "rejected", "no axiom report for OMA.solution")
+
+    def test_report_before_marker_is_not_trusted(self):
+        self.check(RAW_NO_AXIOMS + AUDIT_MARKER, 1, "rejected", "no axiom report for OMA.solution")
+        self.check(
+            RAW_NO_AXIOMS + AUDIT_MARKER + "'OMA.solution' depends on axioms: [sorryAx]\n",
+            1, "rejected", "uses forbidden axioms: sorryAx",
         )
 
     def test_early_compiler_error(self):
